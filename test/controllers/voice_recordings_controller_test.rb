@@ -305,6 +305,41 @@ class VoiceRecordingsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "the recordings list shows the 15 most used tags" do
+    names = (1..16).map { |i| format("tag%02d", i) }
+    @voice_recording.tag_list.add(*names)
+    @voice_recording.save!
+    voice_recordings(:two).tap { |recording| recording.tag_list.add("tag16") }.save!
+    expected = VoiceRecording.tag_counts_on(:tags).most_used(15).map(&:name)
+
+    get voice_recordings_url
+
+    assert_response :success
+    pills = css_select("a[data-turbo-frame='recordings']").select { |link| link.at_css("span.opacity-75") }
+    assert_equal expected, pills.map { |link| link.children.first.text.strip }
+    assert_equal "tag16", pills.first.children.first.text.strip
+    assert_equal "(2)", pills.first.at_css("span").text
+  end
+
+  test "the tags page searches, filters by letter, sorts by name and paginates" do
+    @voice_recording.tag_list.add("zebra_tag", "apple_tag", "avocado")
+    @voice_recording.save!
+
+    get tags_voice_recordings_url(order: "name")
+    assert_equal %w[apple_tag avocado zebra_tag], css_select("h3").map { |h3| h3.text.strip }
+
+    get tags_voice_recordings_url(search: "tag")
+    assert_equal %w[apple_tag zebra_tag], css_select("h3").map { |h3| h3.text.strip }.sort
+
+    get tags_voice_recordings_url(letter: "a", order: "name")
+    assert_equal %w[apple_tag avocado], css_select("h3").map { |h3| h3.text.strip }
+
+    @voice_recording.tag_list.add(*(1..50).map { |i| "extra#{i}" })
+    @voice_recording.save!
+    get tags_voice_recordings_url(page: 2)
+    assert_equal 3, css_select("h3").size
+  end
+
   private
 
   def add_timed_entries(count)

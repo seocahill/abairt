@@ -52,7 +52,7 @@ class VoiceRecordingsController < ApplicationController
     @pagy, @recordings = pagy(records.distinct.includes(:tags, :users).with_attached_media, items: PAGE_SIZE)
     @line_matches = matching_lines(@recordings) if search_to_moment? && params[:search].present?
     # @regions = set_regions if @voice_recording
-    @tags = VoiceRecording.tag_counts_on(:tags).most_used(15)
+    @tags = TagCounts.new(VoiceRecording).call.first(15)
 
     @pins = place_pages? ? PlacePins.new.call : recording_pins
 
@@ -76,8 +76,7 @@ class VoiceRecordingsController < ApplicationController
   end
 
   def tags
-    # Get all tags with counts using acts-as-taggable-on's built-in method
-    all_tags = VoiceRecording.tag_counts_on(:tags).to_a
+    all_tags = TagCounts.new(VoiceRecording).call
 
     # Apply letter filter (A-Z)
     if params[:letter].present? && params[:letter].match?(/^[A-Za-z]$/)

@@ -27,8 +27,7 @@ class DictionaryEntriesController < ApplicationController
       records = records.has_recording
     end
 
-    # Get all tags with counts
-    @tags = DictionaryEntry.tag_counts_on(:tags).order(taggings_count: :desc)
+    @tags = TagCounts.new(DictionaryEntry).call
 
     if current_user
       @new_dictionary_entry = current_user.dictionary_entries.build(speaker: current_user)
