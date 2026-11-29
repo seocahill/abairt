@@ -17,7 +17,7 @@ class TagCountsTest < ActiveSupport::TestCase
     assert_equal 2, result.first.taggings_count
   end
 
-  test "only counts the model's own tags" do
+  test "lists only the tags the model uses" do
     assert_equal ["comhrá"], TagCounts.new(VoiceRecording).call.map(&:name)
   end
 

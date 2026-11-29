@@ -52,12 +52,10 @@ class VoiceRecordingsController < ApplicationController
     @pagy, @recordings = pagy(records.distinct.includes(:tags, :users).with_attached_media, items: PAGE_SIZE)
     @line_matches = matching_lines(@recordings) if search_to_moment? && params[:search].present?
     # @regions = set_regions if @voice_recording
-    @tags = TagCounts.new(VoiceRecording).call.first(15)
-
     @pins = place_pages? ? PlacePins.new.call : recording_pins
 
     respond_to do |format|
-      format.html
+      format.html { @tags = TagCounts.new(VoiceRecording).call.first(15) }
       format.turbo_stream do
         render turbo_stream: [
           turbo_stream.append(

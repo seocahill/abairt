@@ -113,6 +113,13 @@ class DictionaryEntriesControllerTest < ActionDispatch::IntegrationTest
     assert_select "span", text: "2 tags"
   end
 
+  test "CSV and JSON requests don't count tags" do
+    tag_entries
+
+    assert_empty tag_count_queries { get dictionary_entries_url(format: :csv) }
+    assert_empty tag_count_queries { get dictionary_entries_url(format: :json) }
+  end
+
   private
 
   def tag_entries

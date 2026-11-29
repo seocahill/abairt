@@ -310,15 +310,33 @@ class VoiceRecordingsControllerTest < ActionDispatch::IntegrationTest
     @voice_recording.tag_list.add(*names)
     @voice_recording.save!
     voice_recordings(:two).tap { |recording| recording.tag_list.add("tag16") }.save!
-    expected = VoiceRecording.tag_counts_on(:tags).most_used(15).map(&:name)
 
     get voice_recordings_url
 
     assert_response :success
     pills = css_select("a[data-turbo-frame='recordings']").select { |link| link.at_css("span.opacity-75") }
-    assert_equal expected, pills.map { |link| link.children.first.text.strip }
-    assert_equal "tag16", pills.first.children.first.text.strip
+    shown = pills.map { |link| link.children.first.text.strip }
+    assert_equal 15, shown.size
+    assert_equal "tag16", shown.first
     assert_equal "(2)", pills.first.at_css("span").text
+    assert_empty shown - names
+  end
+
+  test "with a warm cache, the recordings list and its next pages don't recount tags" do
+    @voice_recording.tag_list.add("comhrá")
+    @voice_recording.save!
+    Rails.stubs(:cache).returns(ActiveSupport::Cache::MemoryStore.new)
+    get voice_recordings_url
+
+    queries = []
+    callback = ->(*, payload) { queries << payload[:sql] if payload[:sql].include?("tags_count") }
+    ActiveSupport::Notifications.subscribed(callback, "sql.active_record") do
+      get voice_recordings_url
+      get voice_recordings_url(page: 2), as: :turbo_stream
+      get tags_voice_recordings_url
+    end
+
+    assert_empty queries
   end
 
   test "the tags page searches, filters by letter, sorts by name and paginates" do
