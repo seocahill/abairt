@@ -21,6 +21,7 @@
     <link rel="apple-touch-icon" href="<%= asset_path("pwa/icon-192.png") %>">
     <%= yield :head %>
     <%= javascript_importmap_tags %>
+    <%= listening_controller_preload_tags %>
   </head>
   <body>
     <% admin_shell = admin_user? && admin_page? %>

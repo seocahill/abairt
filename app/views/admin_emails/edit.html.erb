@@ -1,3 +1,5 @@
+<%# The rich-text editor is loaded only here, not on every page (#210). %>
+<%= javascript_import_module_tag "trix", "@rails/actiontext" %>
 <div class="max-w-2xl">
   <%= admin_page_header "Cuir Ríomhphost in Eagar",
         subtitle: "Cruthaithe ar #{@email.created_at.strftime("%d/%m/%Y ag %H:%M")}",

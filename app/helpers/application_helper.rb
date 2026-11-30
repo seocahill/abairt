@@ -3,6 +3,15 @@
 module ApplicationHelper
   include Pagy::Frontend
 
+  # Stimulus controllers are lazily loaded (#210), so a page fetches a
+  # controller only once it sees it in the DOM. The ones on the listening path
+  # get a modulepreload on every page, so the player never waits a round trip.
+  LISTENING_CONTROLLERS = %w[waveform audio_player card_player infinite_scroll drawer collapse].freeze
+
+  def listening_controller_preload_tags
+    javascript_module_preload_tag(*LISTENING_CONTROLLERS.map { asset_path("controllers/#{it}_controller.js") })
+  end
+
   def current_user_can_edit
     current_user
   end
