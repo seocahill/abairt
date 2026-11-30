@@ -10,7 +10,7 @@ class SentryInitializerTest < ActiveSupport::TestCase
     Sentry.configuration.environment = "production"
 
     assert Sentry.configuration.sending_allowed?
-    assert Sentry.configuration.enable_logs
+    assert Sentry.configuration.rails.structured_logging.enabled?
     assert_equal [:logger], Sentry.configuration.enabled_patches
   end
 
@@ -19,7 +19,7 @@ class SentryInitializerTest < ActiveSupport::TestCase
     Sentry.configuration.environment = "production"
 
     refute Sentry.configuration.sending_allowed?
-    refute Sentry.configuration.enable_logs
+    refute Sentry.configuration.rails.structured_logging.enabled?
     assert_empty Sentry.configuration.enabled_patches
   end
 
