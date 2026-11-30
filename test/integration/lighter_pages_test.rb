@@ -27,6 +27,9 @@ class LighterPagesTest < ActionDispatch::IntegrationTest
     assert_response :success
 
     preloads = css_select("link[rel=modulepreload]").pluck("href")
+    %w[controllers/index controllers/application].each do |name|
+      assert(preloads.any? { it.include?("/#{name}-") }, "#{name} should be preloaded")
+    end
     ApplicationHelper::LISTENING_CONTROLLERS.each do |name|
       assert(preloads.any? { it.include?("/controllers/#{name}_controller-") }, "#{name} should be preloaded")
     end
@@ -69,7 +72,7 @@ class LighterPagesTest < ActionDispatch::IntegrationTest
 
   test "home, sign-in and sign-up use the lighter images" do
     get home_path
-    assert_select "video[poster*='person-speaking-'][poster$='.webp']"
+    assert_select "video[poster*='person-speaking-'][poster$='.webp'][width=960][height=692]"
     %w[turassiar fng gi].each do |logo|
       assert_select "img[src*='/#{logo}-'][src$='.webp'][width][height=72].grayscale.opacity-70"
     end
