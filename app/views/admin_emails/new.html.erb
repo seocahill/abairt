@@ -1,3 +1,5 @@
+<%# The rich-text editor is loaded only here, not on every page (#210). %>
+<%= javascript_import_module_tag "trix", "@rails/actiontext" %>
 <div class="max-w-2xl">
   <%= admin_page_header "Seol Ríomhphost chuig na hÚsáideoirí", back: ["Siar", admin_emails_path] %>
 
