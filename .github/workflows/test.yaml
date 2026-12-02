@@ -14,9 +14,9 @@ jobs:
       - name: Brakeman (static security scan)
         run: bin/brakeman --no-pager
       - name: bundler-audit (known gem CVEs)
-        # Advisory only until the dependency updates in #78 land; remove
-        # continue-on-error then so new CVEs fail the build.
-        continue-on-error: true
+        # Fails the build, and so blocks the deploy, on any known gem CVE.
+        # With no patched release yet, add the advisory to
+        # config/bundler-audit.yml `ignore:` with the issue and a review date.
         run: bin/bundler-audit check --update
 
   test:
