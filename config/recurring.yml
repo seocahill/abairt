@@ -39,6 +39,25 @@ production:
     queue: default
     schedule: every day at 4:00am
 
+  # Consistent, verified copies of the databases that can't be rebuilt (#230).
+  # The backup container uploads the newest of each to S3.
+  snapshot_primary_database:
+    class: DatabaseSnapshotJob
+    args: [ "primary" ]
+    queue: default
+    schedule: every 6 hours
+
+  snapshot_vectors_database:
+    class: DatabaseSnapshotJob
+    args: [ "vectors" ]
+    queue: default
+    schedule: every 6 hours at minute 15
+
+  database_restore_check:
+    class: DatabaseRestoreCheckJob
+    queue: default
+    schedule: "0 5 1 * *" # 5am on the 1st of every month
+
 development:
   # nightly_transcribe:
   #   class: NightlyTranscribeJob

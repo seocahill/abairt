@@ -55,8 +55,17 @@ services:
   #       litestream restore -if-db-not-exists /data/production.sqlite3
   #       litestream replicate
 
+  # Uploads the newest verified snapshot of each database (#230). The Rails
+  # app writes them to storage/backups/ (DatabaseSnapshotJob, every 6 hours)
+  # with VACUUM INTO, so this never copies a live database file. A snapshot
+  # without its .sha256 is unfinished and is skipped. Any failure exits
+  # non-zero, so the container restarts and the failure shows in its logs.
   backup:
     image: amazon/aws-cli:latest
+    deploy:
+      restart_policy:
+        condition: any
+        delay: 10m
     volumes:
       - db:/data:ro
     env_file:
@@ -65,38 +74,45 @@ services:
       - /bin/sh
       - -c
       - |
-        # Install dependencies
-        yum install -y tar gzip findutils
+        set -eu
+        yum install -y gzip findutils
 
-        # Backup function
-        backup() {
-          BACKUP_DATE=$$(date +%Y%m%d-%H%M)
-          BACKUP_DIR="/tmp/db-backup"
-          S3_BUCKET="s3://abairt-db/backups"
+        S3_BUCKET="s3://abairt-db/backups"
+        SNAPSHOTS="/data/backups"
 
-          mkdir -p $$BACKUP_DIR
+        upload() {
+          db=$$1
+          checksum=$$(ls -1 $$SNAPSHOTS/$$db-*.sqlite3.sha256 2>/dev/null | sort | tail -n 1)
+          if [ -z "$$checksum" ]; then
+            echo "$$(date): no verified $$db snapshot in $$SNAPSHOTS" >&2
+            exit 1
+          fi
+          snapshot=$$(basename "$$checksum" .sha256)
 
-          # Copy database files
-          cp /data/production.sqlite3 $$BACKUP_DIR/ 2>/dev/null || true
-          cp /data/production.sqlite3-wal $$BACKUP_DIR/ 2>/dev/null || true
-          cp /data/production.sqlite3-shm $$BACKUP_DIR/ 2>/dev/null || true
+          # Re-check before upload: the file on the volume must match its checksum.
+          (cd $$SNAPSHOTS && sha256sum -c "$$snapshot.sha256")
 
-          # Create tarball
-          cd $$BACKUP_DIR
-          tar czf /tmp/abairt-db-backup-$$BACKUP_DATE.tar.gz production.sqlite3*
-
-          # Upload to S3
-          aws s3 cp /tmp/abairt-db-backup-$$BACKUP_DATE.tar.gz $$S3_BUCKET/abairt-db-backup-$$BACKUP_DATE.tar.gz
-
-          # Cleanup
-          rm -rf $$BACKUP_DIR /tmp/abairt-db-backup-$$BACKUP_DATE.tar.gz
-
-          echo "$$(date): Backup completed - abairt-db-backup-$$BACKUP_DATE.tar.gz"
+          gzip -c "$$SNAPSHOTS/$$snapshot" > "/tmp/$$snapshot.gz"
+          aws s3 cp "/tmp/$$snapshot.gz" "$$S3_BUCKET/$$snapshot.gz"
+          aws s3 cp "$$checksum" "$$S3_BUCKET/$$snapshot.sha256"
+          rm -f "/tmp/$$snapshot.gz"
+          echo "$$(date): uploaded $$snapshot"
         }
 
-        # Run backup every 6 hours
+        # Keep 30 days in S3.
+        prune() {
+          cutoff=$$(date -d "30 days ago" +%s)
+          aws s3 ls "$$S3_BUCKET/" | while read -r day time size name; do
+            if [ -n "$$name" ] && [ "$$(date -d "$$day $$time" +%s)" -lt "$$cutoff" ]; then
+              aws s3 rm "$$S3_BUCKET/$$name"
+            fi
+          done
+        }
+
         while true; do
-          backup
+          upload primary
+          upload vectors
+          prune
           sleep 21600  # 6 hours
         done
 
