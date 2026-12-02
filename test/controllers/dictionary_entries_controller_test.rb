@@ -69,6 +69,72 @@ class DictionaryEntriesControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to dictionary_entries_url
   end
 
+  test "lists tags most used first, with counts, and a label that matches the list" do
+    tag_entries
+
+    get dictionary_entries_url
+
+    assert_response :success
+    assert_select "[data-tag-filter-target='tag']" do |links|
+      assert_equal [["seanfhocal", "2"], ["aimsir", "1"]], links.map { |link| link.css("span").map { |span| span.text.strip } }
+    end
+    assert_select "span", text: "2 tags"
+  end
+
+  test "no tags shows 0 tags" do
+    ActsAsTaggableOn::Tagging.delete_all
+
+    get dictionary_entries_url
+
+    assert_response :success
+    assert_select "span", text: "0 tags"
+    assert_select "[data-tag-filter-target='tag']", count: 0
+  end
+
+  test "choosing a tag filters the list and highlights the tag" do
+    tag_entries
+
+    get dictionary_entries_url(tag: "aimsir")
+
+    assert_response :success
+    assert_select "a.bg-blue-50[data-tag-filter-target='tag'] span", text: "aimsir"
+    assert_select "a.bg-blue-50[data-tag-filter-target='tag']", count: 1
+    assert_select "span", text: "Filtered by: aimsir"
+  end
+
+  test "with a warm cache, page, search and scroll requests don't recount tags" do
+    tag_entries
+    Rails.stubs(:cache).returns(ActiveSupport::Cache::MemoryStore.new)
+    get dictionary_entries_url
+
+    [dictionary_entries_url, dictionary_entries_url(search: "leat"), dictionary_entries_url(page: 2)].each do |url|
+      assert_empty tag_count_queries { get url }, url
+    end
+    assert_select "span", text: "2 tags"
+  end
+
+  test "CSV and JSON requests don't count tags" do
+    tag_entries
+
+    assert_empty tag_count_queries { get dictionary_entries_url(format: :csv) }
+    assert_empty tag_count_queries { get dictionary_entries_url(format: :json) }
+  end
+
+  private
+
+  def tag_entries
+    dictionary_entries(:one).tap { |entry| entry.tag_list.add("seanfhocal", "aimsir") }.save!
+    dictionary_entries(:two).tap { |entry| entry.tag_list.add("seanfhocal") }.save!
+  end
+
+  # acts-as-taggable-on's tag_counts_on groups taggings into "tags_count".
+  def tag_count_queries(&block)
+    queries = []
+    callback = ->(*, payload) { queries << payload[:sql] if payload[:sql].include?("tags_count") }
+    ActiveSupport::Notifications.subscribed(callback, "sql.active_record", &block)
+    queries
+  end
+
   def setup_search
     ActiveRecord::Base.connection.execute <<-SQL
        -- Bulk insert existing data
