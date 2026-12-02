@@ -56,7 +56,9 @@ production:
   database_restore_check:
     class: DatabaseRestoreCheckJob
     queue: default
-    schedule: "0 5 1 * *" # 5am on the 1st of every month
+    # 00:30 on the 1st: just after the 00:00 primary snapshot, so live has had
+    # little time to grow past the 1% the check allows.
+    schedule: "30 0 1 * *"
 
 development:
   # nightly_transcribe:

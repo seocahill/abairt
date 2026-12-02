@@ -39,6 +39,7 @@ module Admin
 
     test "the backup line turns red with the reason when something needs attention" do
       BackupCheck.create!(kind: "snapshot", database_name: "primary", ok: true, created_at: 13.hours.ago)
+      BackupCheck.create!(kind: "snapshot", database_name: "vectors", ok: true, created_at: 1.hour.ago)
       sign_in_as(@admin)
       get admin_root_path
       assert_select "[data-backup-status=problem].ring-red-600" do

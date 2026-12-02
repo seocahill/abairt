@@ -30,6 +30,14 @@ class BackupStatusTest < ActiveSupport::TestCase
     assert_operator status.last_snapshot.created_at, :<, 12.hours.ago
   end
 
+  test "a database that has never been snapshotted needs attention once backups have run for 12 hours" do
+    snapshot("primary", ago: 1.hour)
+    assert BackupStatus.new.ok?, "both jobs start together, so a fresh start isn't a problem"
+
+    snapshot("primary", ago: 13.hours)
+    assert_equal "No vectors snapshot yet", BackupStatus.new.problem
+  end
+
   test "a failed restore check needs attention, with its reason" do
     snapshot("primary", ago: 1.hour)
     restore(ok: false, details: "users: snapshot has 5 rows, live has 9")

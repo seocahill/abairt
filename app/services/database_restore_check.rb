@@ -21,7 +21,7 @@ class DatabaseRestoreCheck
 
   def call
     record(true, "#{snapshot.basename}: #{verify.join(", ")}")
-  rescue Failed, SQLite3::Exception, SystemCallError => e
+  rescue => e
     record(false, e.message)
   end
 

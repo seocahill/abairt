@@ -95,7 +95,8 @@ class DatabaseSnapshot
   end
 
   def write_checksum(path)
-    Pathname("#{path}.sha256").write("#{Digest::SHA256.file(path).hexdigest}  #{path.basename}\n")
+    checksum = Pathname("#{path}.sha256")
+    Pathname("#{checksum}.partial").tap { it.write("#{Digest::SHA256.file(path).hexdigest}  #{path.basename}\n") }.rename(checksum)
   end
 
   def prune

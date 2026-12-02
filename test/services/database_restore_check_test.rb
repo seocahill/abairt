@@ -59,6 +59,17 @@ class DatabaseRestoreCheckTest < ActiveSupport::TestCase
     assert_match(/No primary snapshot found/, check.details)
   end
 
+  test "an unexpected error is recorded too, so the dashboard doesn't keep the last tick" do
+    DatabaseSnapshot.new(:primary, directory: @dir).call
+    live = stub
+    live.stubs(:with_connection).raises(ActiveRecord::StatementInvalid, "no such table: versions")
+
+    check = DatabaseRestoreCheck.new(directory: @dir, live: live).call
+
+    refute check.ok?
+    assert_match(/no such table: versions/, check.details)
+  end
+
   test "ignores an unfinished snapshot that has no checksum yet" do
     DatabaseSnapshot.new(:primary, directory: @dir).call
     @dir.join("primary-29991231T000000000Z.sqlite3").write("half written")

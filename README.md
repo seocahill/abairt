@@ -206,7 +206,8 @@ To restore `primary` (the same steps work for `vectors`):
 1. Download: `aws s3 cp s3://abairt-db/backups/primary-<time>.sqlite3.gz . && aws s3 cp s3://abairt-db/backups/primary-<time>.sqlite3.sha256 .`
 2. Unpack and verify: `gunzip primary-<time>.sqlite3.gz && sha256sum -c primary-<time>.sqlite3.sha256`
 3. Stop the app: `docker service scale abairt_rails=0`
-4. Copy it into the volume as `production.sqlite3` (or `vectors_production.sqlite3`), and move aside any `-wal` and `-shm` files beside it.
+4. Copy it into the volume as `production.sqlite3` (or `vectors_production.sqlite3`), owned by the app's user (1000), and move aside any `-wal` and `-shm` files beside it:
+   `docker run --rm -v abairt_db:/data -v "$PWD":/restore alpine sh -c 'mkdir -p /data/pre-restore && mv /data/production.sqlite3* /data/pre-restore/; cp /restore/primary-<time>.sqlite3 /data/production.sqlite3 && chown 1000:1000 /data/production.sqlite3'`
 5. Start the app: `docker service scale abairt_rails=1`
 
 ## 🤝 Contributing

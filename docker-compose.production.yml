@@ -75,7 +75,7 @@ services:
       - -c
       - |
         set -eu
-        yum install -y gzip findutils
+        yum install -y gzip
 
         S3_BUCKET="s3://abairt-db/backups"
         SNAPSHOTS="/data/backups"

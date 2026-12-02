@@ -19,6 +19,7 @@ class DatabaseSnapshotJobTest < ActiveJob::TestCase
     snapshots = tasks.select { it["class"] == "DatabaseSnapshotJob" }
 
     assert_equal [["primary"], ["vectors"]], snapshots.pluck("args").sort
-    assert(tasks.any? { it["class"] == "DatabaseRestoreCheckJob" })
+    restore = tasks.find { it["class"] == "DatabaseRestoreCheckJob" }
+    assert_equal "30 0 1 * *", restore["schedule"], "run just after the midnight primary snapshot"
   end
 end
