@@ -252,13 +252,16 @@ FOREIGN KEY ("resolved_by_id")
 CREATE INDEX "index_transcription_candidates_on_dictionary_entry_id" ON "transcription_candidates" ("dictionary_entry_id");
 CREATE INDEX "index_transcription_candidates_on_resolved_by_id" ON "transcription_candidates" ("resolved_by_id");
 CREATE UNIQUE INDEX "index_transcription_candidates_on_run_entry_and_kind" ON "transcription_candidates" ("transcription_run_id", "dictionary_entry_id", "kind");
+CREATE TABLE IF NOT EXISTS "backup_checks" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "kind" varchar NOT NULL, "database_name" varchar NOT NULL, "ok" boolean NOT NULL, "details" text, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL);
+CREATE INDEX "index_backup_checks_on_kind_and_created_at" ON "backup_checks" ("kind", "created_at");
 INSERT INTO "schema_migrations" (version) VALUES
-('20261122230000'),
+('20261202090000'),
 ('20261124090000'),
 ('20261123222228'),
 ('20261123180000'),
 ('20261123090100'),
 ('20261123090000'),
+('20261122230000'),
 ('20261122200000'),
 ('20261122150000'),
 ('20261122120000'),

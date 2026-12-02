@@ -108,7 +108,7 @@ SENTRY_DSN=your_sentry_dsn
 ### Database
 - **Primary**: SQLite with Litestack for production performance
 - **FTS**: Full-text search via SQLite FTS5 virtual tables
-- **Backups**: Litestream for continuous backup and replication
+- **Backups**: verified snapshots every 6 hours, uploaded to S3 (see [Backups and restore](#backups-and-restore))
 
 ### Key Models
 - **DictionaryEntry** - Core translation pairs with metadata
@@ -184,6 +184,31 @@ The application supports Docker-based deployment and is production-ready with:
 ```bash
 docker-compose -f docker-compose.prod.yml up -d
 ```
+
+### Backups and restore
+
+Every 6 hours `DatabaseSnapshotJob` (`config/recurring.yml`) writes a
+consistent copy of the `primary` and `vectors` databases with `VACUUM INTO`,
+checks it with `PRAGMA integrity_check`, and leaves it with a `.sha256` in
+`storage/backups/` (the newest 3 per database). The `backup` service in
+`docker-compose.production.yml` gzips the newest of each and uploads it, with
+its checksum, to `s3://abairt-db/backups/`, keeping 30 days. The `queue`
+database is not backed up: Solid Queue rebuilds it.
+
+On the 1st of every month `DatabaseRestoreCheckJob` restores the newest
+`primary` snapshot to a temp file and compares row counts with live. The
+admin dashboard's System section shows the last snapshot and restore check,
+in red if either needs attention. From a console: `DatabaseSnapshot.new(:primary).call`
+or `DatabaseRestoreCheck.new.call`.
+
+To restore `primary` (the same steps work for `vectors`):
+
+1. Download: `aws s3 cp s3://abairt-db/backups/primary-<time>.sqlite3.gz . && aws s3 cp s3://abairt-db/backups/primary-<time>.sqlite3.sha256 .`
+2. Unpack and verify: `gunzip primary-<time>.sqlite3.gz && sha256sum -c primary-<time>.sqlite3.sha256`
+3. Stop the app: `docker service scale abairt_rails=0`
+4. Copy it into the volume as `production.sqlite3` (or `vectors_production.sqlite3`), owned by the app's user (1000), and move aside any `-wal` and `-shm` files beside it:
+   `docker run --rm -v abairt_db:/data -v "$PWD":/restore alpine sh -c 'mkdir -p /data/pre-restore && mv /data/production.sqlite3* /data/pre-restore/; cp /restore/primary-<time>.sqlite3 /data/production.sqlite3 && chown 1000:1000 /data/production.sqlite3'`
+5. Start the app: `docker service scale abairt_rails=1`
 
 ## 🤝 Contributing
 
