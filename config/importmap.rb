@@ -4,7 +4,9 @@ pin "application", preload: true
 pin "@hotwired/turbo-rails", to: "turbo.js", preload: true
 pin "@hotwired/stimulus", to: "stimulus.js", preload: true
 pin "@hotwired/stimulus-loading", to: "stimulus-loading.js", preload: true
-pin_all_from "app/javascript/controllers", under: "controllers"
+# Controllers are lazily loaded (controllers/index.js), so none is preloaded here.
+# The listening-path ones get a modulepreload from ApplicationHelper#listening_controller_preload_tags.
+pin_all_from "app/javascript/controllers", under: "controllers", preload: false
 pin "service_worker_registration"
 
 # Third-party modules are served from vendor/javascript, not a CDN (#188). Each
@@ -17,13 +19,13 @@ pin "service_worker_registration"
 pin "wavesurfer.js", to: "wavesurfer.js" # @6.2.0
 pin "wavesurfer.js/dist/plugin/wavesurfer.regions.js", to: "wavesurfer.regions.js" # @6.2.0
 pin "wavesurfer.js/dist/plugin/wavesurfer.timeline.js", to: "wavesurfer.timeline.js" # @6.2.0
-pin "@rails/activestorage", to: "activestorage.esm.js"
-pin "jitsi" # @2.1.5
-pin "@popperjs/core", to: "popper.js" # @2.11.8
-pin "@tarekraafat/autocomplete.js", to: "autocomplete.js" # @10.2.6
-pin "leaflet" # @1.8.0
-pin "leaflet.markercluster" # @1.5.3
-pin "feather-icons" # @4.29.0
-pin "trix"
-pin "@rails/actiontext", to: "actiontext.js"
-pin "recordrtc" # @5.6.2
+pin "@rails/activestorage", to: "activestorage.esm.js", preload: false
+pin "@popperjs/core", to: "popper.js", preload: false # @2.11.8
+pin "@tarekraafat/autocomplete.js", to: "autocomplete.js", preload: false # @10.2.6
+pin "leaflet", preload: false # @1.8.0
+pin "leaflet.markercluster", preload: false # @1.5.3
+pin "feather-icons", preload: false # @4.29.0
+# The rich-text editor is only on the admin email forms, which import it themselves.
+pin "trix", preload: false
+pin "@rails/actiontext", to: "actiontext.js", preload: false
+pin "recordrtc", preload: false # @5.6.2
