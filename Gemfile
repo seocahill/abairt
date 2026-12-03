@@ -32,7 +32,7 @@ gem 'mailjet', '~> 1.9'
 gem 'alba', '~> 4.0'
 gem 'oj', '~> 3.17', '>= 3.17.3'
 gem 'doorkeeper', '~> 5.9' # OAuth 2 provider for MCP authorization
-gem 'mcp', '~> 1.11' # Model Context Protocol server for Claude web
+gem 'mcp', '~> 1.12' # Model Context Protocol server for Claude web
 gem 'has_scope', '~> 0.9'
 gem 'mini_portile2', '~> 2.8.5'
 gem 'multi_json', '~> 1.21'
@@ -62,7 +62,7 @@ group :development do
 end
 
 # Feature flags (see docs/feature_flags.md)
-gem "flipper", "~> 1.4"
+gem "flipper", "~> 1.5"
 gem "flipper-active_record", "~> 1.4"
 gem "flipper-ui", "~> 1.4"
 
