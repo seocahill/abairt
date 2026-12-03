@@ -18,6 +18,35 @@ module Admin
       ALWAYS_LISTED.each { |path| assert_select "main a[href=?]", path, true, "missing #{path}" }
     end
 
+    test "before any backup has run, the System section says so without an error" do
+      sign_in_as(@admin)
+      get admin_root_path
+      assert_select "[data-backup-status=ok]", text: /No snapshot yet\s+·\s+No restore check yet/
+    end
+
+    test "the System section shows the last snapshot and restore check" do
+      travel_to Time.zone.local(2026, 12, 2, 12) do
+        BackupCheck.create!(kind: "snapshot", database_name: "primary", ok: true, created_at: 2.hours.ago)
+        BackupCheck.create!(kind: "snapshot", database_name: "vectors", ok: true, created_at: 2.hours.ago)
+        BackupCheck.create!(kind: "restore", database_name: "primary", ok: true, created_at: 1.day.ago)
+        sign_in_as(@admin)
+        get admin_root_path
+      end
+      assert_select "section", text: /System/ do
+        assert_select "[data-backup-status=ok]", text: /Last snapshot: about 2 hours ago \(primary, vectors\)\s+·\s+Last restore check: 1 Dec\s+✓/
+      end
+    end
+
+    test "the backup line turns red with the reason when something needs attention" do
+      BackupCheck.create!(kind: "snapshot", database_name: "primary", ok: true, created_at: 13.hours.ago)
+      BackupCheck.create!(kind: "snapshot", database_name: "vectors", ok: true, created_at: 1.hour.ago)
+      sign_in_as(@admin)
+      get admin_root_path
+      assert_select "[data-backup-status=problem].ring-red-600" do
+        assert_select ".text-red-700", text: "Primary snapshot is older than 12 hours"
+      end
+    end
+
     test "the admin sidebar on other admin pages links every admin page" do
       sign_in_as(@admin)
       get admin_locations_path

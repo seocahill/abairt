@@ -5,6 +5,9 @@
     <section class="mb-8">
       <h2 class="text-sm font-semibold text-gray-500 uppercase"><%= section.title %></h2>
       <ul class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <% if section.title == "System" %>
+          <li><%= render "backup_status", status: @backup_status %></li>
+        <% end %>
         <% section.items.each do |item| %>
           <li>
             <%= link_to item.path, class: "block min-h-12 p-4 bg-white shadow-sm rounded-lg hover:bg-gray-50", data: {turbo: (item.turbo ? nil : false)} do %>

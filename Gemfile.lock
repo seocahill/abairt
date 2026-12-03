@@ -122,8 +122,8 @@ GEM
     crass (1.0.9)
     csv (3.3.7)
     date (3.6.0)
-    diff-lcs (1.6.2)
     doorkeeper (5.9.10)
+    diff-lcs (2.1.0)
       railties (>= 5)
     dotenv (3.2.0)
     dotenv-rails (3.2.0)
@@ -529,7 +529,7 @@ DEPENDENCIES
   brakeman
   bundler-audit
   byebug
-  diff-lcs (~> 1.6)
+  diff-lcs (~> 2.1)
   doorkeeper (~> 5.9)
   dotenv (~> 3.2)
   dotenv-rails (~> 3.2)
