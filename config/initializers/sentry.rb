@@ -9,14 +9,11 @@ Sentry.init do |config|
   config.dsn = "https://b1cdd0ff95a74762b72596ab58013b93@o353348.ingest.sentry.io/5656899"
   config.breadcrumbs_logger = [:active_support_logger, :http_logger]
 
-  # To activate performance monitoring, set one of these options.
-  # We recommend adjusting the value in production:
   config.max_breadcrumbs = 5
-  config.traces_sample_rate = 0.2
-  # or
-  config.traces_sampler = lambda do |_context|
-    true
-  end
+  # Per-request and per-job trace rates live in SentryTraceSampler (#231).
+  # Called at request time, so the autoloaded class is never touched while
+  # the app boots.
+  config.traces_sampler = ->(context) { SentryTraceSampler.call(context) }
   config.enabled_environments = image_build ? [] : %w[production]
   config.excluded_exceptions += ["Pagy::OptionError"]
   # Sentry 7 sends logs by default (enable_logs is gone) but leaves Rails

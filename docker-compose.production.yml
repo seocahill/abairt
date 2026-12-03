@@ -19,6 +19,15 @@ services:
     deploy:
       mode: replicated
       replicas: 1
+    # /up reads every database (#231). A release that can't answer within the
+    # start period is marked unhealthy, so the deploy rolls back. The start
+    # period covers db:migrate on first boot.
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:3000/up"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
     environment:
       REDIS_URL: redis://redis:6379
       RAILS_SERVE_STATIC_FILES: "true"
