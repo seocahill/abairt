@@ -31,6 +31,6 @@ class HealthControllerTest < ActionDispatch::IntegrationTest
 
     ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { get "/up" }
 
-    assert_equal ["SELECT 1"] * 3, queries
+    assert_equal [HealthCheck::PROBE] * 3, queries
   end
 end

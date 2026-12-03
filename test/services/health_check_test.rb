@@ -11,6 +11,14 @@ class HealthCheckTest < ActiveSupport::TestCase
     assert_raises(ActiveRecord::ConnectionNotEstablished) { HealthCheck.call }
   end
 
+  test "raises when a database is an empty file" do
+    connection = mock("connection")
+    connection.expects(:select_value).with(HealthCheck::PROBE).raises(ActiveRecord::StatementInvalid, "no such table: schema_migrations")
+    VectorsRecord.stubs(:with_connection).yields(connection)
+
+    assert_raises(ActiveRecord::StatementInvalid) { HealthCheck.call }
+  end
+
   test "only logs when the Redis cache can't be reached" do
     redis = Object.new
     def redis.with = raise(Redis::CannotConnectError, "redis down")

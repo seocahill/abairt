@@ -22,7 +22,10 @@ class SentryTraceSampler
     "ProcessFotheidilVideoJob" => 1.0,
     "FotheidilFixerJob" => 1.0,
     "DatabaseSnapshotJob" => 1.0,
-    "DatabaseRestoreCheckJob" => 1.0
+    "DatabaseRestoreCheckJob" => 1.0,
+    # Queued once per segment by a Fotheidil import, so it must not inherit
+    # the import's 1.0.
+    "ProcessDiarizationSegmentJob" => 0.05
   }.freeze
 
   DEFAULT_RATE = 0.05
@@ -33,19 +36,26 @@ class SentryTraceSampler
 
   def initialize(sampling_context)
     @name = sampling_context.dig(:transaction_context, :name).to_s
+    @op = sampling_context.dig(:transaction_context, :op).to_s
     @parent_sampled = sampling_context[:parent_sampled]
   end
 
   # A named rate wins, so a rare job is traced even when the request that
-  # queued it was not. Otherwise follow the caller's decision, so a trace is
-  # kept or dropped whole.
+  # queued it was not.
   def rate
-    RATES.fetch(name_without_format) do
-      @parent_sampled.nil? ? DEFAULT_RATE : @parent_sampled
-    end
+    RATES.fetch(name_without_format) { inherited_rate }
   end
 
   private
+
+  # A job follows whoever queued it, so a trace is kept or dropped whole.
+  # A request doesn't: any client could force tracing with a sentry-trace
+  # header, and there is no browser SDK sending real ones.
+  def inherited_rate
+    return DEFAULT_RATE if @parent_sampled.nil? || !@op.start_with?("queue.")
+
+    @parent_sampled
+  end
 
   # "/manifest.json" and "/service-worker.js" are the same routes as above.
   def name_without_format
