@@ -65,8 +65,18 @@ jobs:
         run: |
           docker system prune -af
           docker pull $IMAGE:$DEPLOY_SHA
+          # The health check matches the rails service in
+          # docker-compose.production.yml (#231): a release whose /up fails
+          # is rolled back instead of staying live. Unhealthy takes up to
+          # 60s start + 3 x 30s checks, so the update is watched for 3m.
           docker service update abairt_rails \
             --with-registry-auth \
+            --health-cmd "curl -fsS http://localhost:3000/up" \
+            --health-interval 30s \
+            --health-timeout 5s \
+            --health-retries 3 \
+            --health-start-period 60s \
+            --update-monitor 3m \
             --update-failure-action rollback \
             --image $IMAGE:$DEPLOY_SHA
           docker service inspect abairt_rails --format '{{.Spec.TaskTemplate.ContainerSpec.Image}}'
