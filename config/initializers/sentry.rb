@@ -18,7 +18,7 @@ Sentry.init do |config|
     true
   end
   config.enabled_environments = image_build ? [] : %w[production]
-  config.excluded_exceptions += ["Pagy::VariableError"]
+  config.excluded_exceptions += ["Pagy::OptionError"]
   # Sentry 7 sends logs by default (enable_logs is gone) but leaves Rails
   # structured logging off since 7.1, so it is switched on here as before.
   config.rails.structured_logging.enabled = !image_build

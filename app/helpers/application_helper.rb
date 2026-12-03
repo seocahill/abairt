@@ -1,8 +1,6 @@
 # frozen_string_literal: true
 
 module ApplicationHelper
-  include Pagy::Frontend
-
   # Stimulus controllers are lazily loaded (#210), so a page fetches a
   # controller only once it sees it in the DOM. The Stimulus bootstrap and the
   # controllers on the listening path get a modulepreload on every page, so

@@ -39,6 +39,15 @@ module Api
       refute_includes entry_ids, @unconfirmed_entry.id
     end
 
+    test "honours per_page and reports the pagination" do
+      get api_transcriptions_path, params: { per_page: 1 }, headers: auth
+      assert_response :success
+
+      json = JSON.parse(response.body)
+      assert_equal 1, json["entries"].size
+      assert_equal({ "page" => 1, "per_page" => 1, "total" => DictionaryEntry.confirmed_accuracy.count }, json["pagination"])
+    end
+
     test "should filter by updated_since" do
       old_time = 1.year.ago.iso8601
       get api_transcriptions_path, 

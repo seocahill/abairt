@@ -24,7 +24,7 @@ module Admin
       # list them.
       base = @kind.in?(%w[other all]) ? User.all : User.active
       @users = apply_scopes(base.of_kind(@kind).order(created_at: :desc))
-      @pagy, @users = pagy(@users, items: params[:per_page] || 50)
+      @pagy, @users = pagy(@users, limit: params[:per_page] || 50)
       # Where approve, reject and delete come back to: this tab, as filtered.
       session[:admin_users_filter] = filter_params.to_h.merge(kind: @kind)
     end

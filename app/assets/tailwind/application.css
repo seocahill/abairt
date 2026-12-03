@@ -204,51 +204,29 @@
 }
 
 @layer utilities {
-  .pagy-nav,
-  .pagy-nav-js,
-  .pagy-combo-nav-js {
+  .pagy.series-nav {
     @apply inline-flex shadow-md;
   }
 
-  .pagy-nav.pagination,
-  .pagy-nav-js.pagination,
-  .pagy-combo-nav-js.pagination {
-    @apply border border-gray-600 rounded-xs;
-  }
-
-  .pagy-nav .page,
-  .pagy-nav-js .page,
-  .pagy-combo-nav-js .page,
-  .pagy-combo-nav-js .pagy-combo-input {
+  .pagy.series-nav a {
     @apply text-gray-700 border-r border-gray-600 px-3 py-2 text-sm leading-tight font-medium;
   }
 
-  .pagy-nav .page:hover,
-  .pagy-nav-js .page:hover {
+  .pagy.series-nav a[href]:hover {
     @apply text-gray-900;
   }
 
-  .pagy-nav .disabled,
-  .pagy-nav-js .disabled,
-  .pagy-combo-nav-js .disabled {
-    @apply cursor-not-allowed;
+  /* previous/next with no page to go to */
+  .pagy.series-nav a[role="link"]:not([aria-current]) {
+    @apply cursor-not-allowed text-gray-900;
   }
 
-  .pagy-nav .active,
-  .pagy-nav-js .active {
+  .pagy.series-nav a[aria-current] {
     @apply text-blue-500;
   }
 
-  .pagy-nav .prev,
-  .pagy-nav-js .prev,
-  .pagy-combo-nav-js .prev {
-    @apply text-gray-900;
-  }
-
-  .pagy-nav .next,
-  .pagy-nav-js .next,
-  .pagy-combo-nav-js .next {
-    @apply text-gray-900 border-r border-transparent;
+  .pagy.series-nav a:last-child {
+    @apply border-transparent;
   }
 }
 
