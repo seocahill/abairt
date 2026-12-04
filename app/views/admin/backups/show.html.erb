@@ -8,13 +8,9 @@
     <% else %>
       <p class="text-red-700 font-medium" data-backup-status="problem"><%= @backup_status.problem %></p>
     <% end %>
-    <p class="mt-1 text-sm text-gray-600">
-      <% if (process = @backup_status.process) %>
-        Litestream is running (pid <%= process[:pid] %>, started <%= process[:started].strftime("%-d %b %H:%M") %> UTC).
-      <% else %>
-        Litestream is not running.
-      <% end %>
-    </p>
+    <% if (process = @backup_status.process) %>
+      <p class="mt-1 text-sm text-gray-600">Litestream is running (pid <%= process[:pid] %>, started <%= process[:started].strftime("%-d %b %H:%M") %> UTC).</p>
+    <% end %>
   </section>
 
   <% if @backup_status.configured? %>
@@ -45,7 +41,7 @@
     <h2 class="text-lg font-semibold text-gray-700 mb-2">Restore check</h2>
     <% if (restore = @backup_status.last_restore) %>
       <p class="text-sm text-gray-700" data-restore-check="<%= restore.ok? ? "ok" : "failed" %>">
-        <%= l restore.created_at, format: :long %>:
+        <%= restore.created_at.utc.strftime("%-d %b %H:%M") %> UTC:
         <span class="<%= restore.ok? ? "text-green-700" : "text-red-700" %>"><%= restore.ok? ? "passed" : "failed" %></span>
         (<%= restore.details %>)
       </p>

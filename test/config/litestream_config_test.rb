@@ -18,6 +18,14 @@ class LitestreamConfigTest < ActiveSupport::TestCase
     assert_equal({"primary" => "storage/production.sqlite3", "queue" => "storage/queue_production.sqlite3", "vectors" => "storage/vectors_production.sqlite3"}, production)
   end
 
+  # Without the file in the image, Litestream exits at boot and takes Puma
+  # with it.
+  test "goes into the Docker image" do
+    ignored = Rails.root.join(".dockerignore").readlines(chomp: true).map(&:strip)
+
+    assert_empty ignored.grep(/litestream|\Aconfig/), "config/litestream.yml must not be in .dockerignore"
+  end
+
   test "keeps 30 days" do
     assert_equal "720h", config.dig("snapshot", "retention")
   end

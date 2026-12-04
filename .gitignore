@@ -23,7 +23,6 @@
 /tmp/*
 /tmp/pids/*
 app/assets/builds
-litestream.yml
 node_modules
 search.example.html
 secrets

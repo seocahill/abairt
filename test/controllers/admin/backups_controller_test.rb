@@ -67,7 +67,7 @@ module Admin
       assert_select "p", text: /Litestream is running \(pid 42, started 4 Dec 09:00 UTC\)/
       assert_select "tr[data-replica=primary]", text: /primary\s+✓ ok\s+.+\s+2 minutes ago\s+1/
       assert_select "tr[data-replica=vectors] td.text-red-700", text: "Vectors: Litestream says “no database”"
-      assert_select "[data-restore-check=failed]", text: /failed\s+\(users: restored copy has 5 rows, live has 9\)/
+      assert_select "[data-restore-check=failed]", text: /4 Dec 12:00 UTC:\s+failed\s+\(users: restored copy has 5 rows, live has 9\)/
       assert_select "code", text: "bin/rails litestream:restore -- --database=storage/production.sqlite3"
     end
 
@@ -77,7 +77,7 @@ module Admin
       get admin_backup_path
 
       assert_response :success
-      assert_select "p", text: "Litestream is not running."
+      assert_select "p", text: /Litestream is running/, count: 0
       assert_select "table", false
       assert_select "p", text: /No restore check yet/
     end

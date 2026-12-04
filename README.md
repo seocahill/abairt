@@ -207,11 +207,22 @@ litestream:
   replica_access_key: ...
 ```
 
+Switching over from the snapshot backups (#230), in this order:
+
+1. Add the credentials above and deploy, then check the admin **Backups**
+   page is green for both databases.
+2. Remove the old `backup` service, which the deploy doesn't touch:
+   `docker service rm abairt_backup` (or `docker stack deploy` the compose file).
+3. The old snapshots in `storage/backups/` on the volume and under
+   `s3://abairt-db/backups/` are no longer written or pruned; delete them once
+   Litestream has a few days of history.
+
 The admin **Backups** page (`/admin/backup`, and its card on the admin
 overview) shows whether Litestream is running and, for each database, its
 local status, the last write and the newest file in S3. It turns red when
 Litestream isn't set up or running, a change hasn't reached S3 within 5
-minutes, or level-0 files pile up (a sign of stuck compaction). From a
+minutes, or level-0 files linger in S3 for over 15 minutes (a sign of stuck
+compaction). From a
 console: `BackupStatus.new.problem` or `ReplicaStatus.new(:primary).problem`.
 
 On the 1st of every month `DatabaseRestoreCheckJob` restores the newest

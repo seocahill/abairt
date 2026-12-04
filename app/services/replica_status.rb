@@ -2,7 +2,12 @@
 
 # How far Litestream has got with one database (#243), read through the
 # litestream gem: `status` reads Litestream's local state beside the database,
-# `ltx` lists the files that have reached S3.
+# `ltx` lists the level-0 files that have reached S3.
+#
+# Only level 0 is listed: it stays small, since Litestream deletes level-0
+# files 5 minutes after compacting them, but always keeps the newest, so its
+# newest file is the newest change in S3. Higher levels are kept for the whole
+# 30-day retention and would make every listing slower.
 #
 # Try it from the console:
 #   ReplicaStatus.new(:primary).problem        # => nil when S3 is up to date
@@ -11,9 +16,10 @@ class ReplicaStatus
   # Litestream uploads a change within a second and compacts it within
   # minutes, so a change still missing from S3 after this long isn't going.
   BEHIND_AFTER = 5.minutes
-  # Level-0 files are kept 5 minutes and come at most one a second. Far more
-  # means compaction is stuck (the gem's README, "Known issues").
-  STUCK_LEVEL0_FILES = 1_000
+  # Level-0 files other than the newest are deleted 5 minutes after they are
+  # compacted. One much older means compaction is stuck (the gem's README,
+  # "Known issues").
+  STUCK_AFTER = 15.minutes
   # Seconds for one command; `ltx` asks S3.
   TIMEOUT = 15
 
@@ -40,7 +46,7 @@ class ReplicaStatus
   end
 
   def level0_files
-    files.count { it["level"].zero? }
+    files.size
   end
 
   # The last write to the database or its WAL.
@@ -56,6 +62,7 @@ class ReplicaStatus
 
   def problem
     return "#{name}: #{error}" if error
+    return "#{name} is not in Litestream's config" unless local_status
     return "#{name}: Litestream says “#{local_status}”" unless local_status == "ok"
     return "#{name} has not reached S3 yet" unless replicated_at
 
@@ -75,7 +82,8 @@ class ReplicaStatus
   end
 
   def stuck
-    "#{name}: #{level0_files} level-0 files in S3, compaction looks stuck" if level0_files > STUCK_LEVEL0_FILES
+    stale = files.sort_by { it["timestamp"] }[0...-1].count { Time.iso8601(it["timestamp"]) < STUCK_AFTER.ago }
+    "#{name}: #{stale} level-0 files in S3 are over 15 minutes old, compaction looks stuck" if stale.positive?
   end
 
   def status
@@ -87,7 +95,7 @@ class ReplicaStatus
   def files
     return @files if defined?(@files)
 
-    @files = command { @commands.ltx(@path.to_s, :json => true, "--level" => "all", :timeout => TIMEOUT) } || []
+    @files = command { @commands.ltx(@path.to_s, :json => true, "--level" => "0", :timeout => TIMEOUT) } || []
   end
 
   # A failed command is a reason to show, not a page error.
