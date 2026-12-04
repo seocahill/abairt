@@ -12,7 +12,7 @@ class SentryTraceSamplerTest < ActiveSupport::TestCase
   end
 
   test "traces every rare, slow job" do
-    %w[TranscriptionRerunJob ProcessFotheidilVideoJob FotheidilFixerJob DatabaseSnapshotJob DatabaseRestoreCheckJob].each do |job|
+    %w[TranscriptionRerunJob ProcessFotheidilVideoJob FotheidilFixerJob DatabaseRestoreCheckJob].each do |job|
       assert_equal 1.0, rate(job, op: "queue.process"), job
     end
   end

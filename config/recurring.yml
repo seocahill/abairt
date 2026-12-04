@@ -39,25 +39,13 @@ production:
     queue: default
     schedule: every day at 4:00am
 
-  # Consistent, verified copies of the databases that can't be rebuilt (#230).
-  # The backup container uploads the newest of each to S3.
-  snapshot_primary_database:
-    class: DatabaseSnapshotJob
-    args: [ "primary" ]
-    queue: default
-    schedule: every 6 hours
-
-  snapshot_vectors_database:
-    class: DatabaseSnapshotJob
-    args: [ "vectors" ]
-    queue: default
-    schedule: every 6 hours at minute 15
-
+  # Restores the newest Litestream replica of the primary database to a temp
+  # file and checks it against live (#243). Litestream itself streams every
+  # change to S3 from Puma (config/puma.rb).
   database_restore_check:
     class: DatabaseRestoreCheckJob
     queue: default
-    # 00:30 on the 1st: just after the 00:00 primary snapshot, so live has had
-    # little time to grow past the 1% the check allows.
+    # 00:30 on the 1st, a quiet hour.
     schedule: "30 0 1 * *"
 
 development:

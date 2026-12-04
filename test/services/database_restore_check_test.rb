@@ -1,18 +1,31 @@
 require "test_helper"
 
 class DatabaseRestoreCheckTest < ActiveSupport::TestCase
+  # Stands in for Litestream::Commands: `restore` writes the copy that
+  # `litestream restore -o <copy>` would, and remembers how it was asked.
+  class FakeCommands
+    attr_reader :calls
+
+    def initialize(&write)
+      @write = write
+      @calls = []
+    end
+
+    def restore(database, **options)
+      @calls << [database, options]
+      @write.call(options["-o"])
+      ""
+    end
+  end
+
   setup do
-    @dir = Pathname(Dir.mktmpdir("snapshots"))
+    @live_path = ReplicaStatus.path_for(:primary)
   end
 
-  teardown do
-    FileUtils.remove_entry(@dir)
-  end
+  test "records an ok row when the restored copy is sound and its counts match live" do
+    restores { |copy| copy_live_to(copy) }
 
-  test "records an ok row when the newest snapshot restores and its counts match live" do
-    DatabaseSnapshot.new(:primary, directory: @dir).call
-
-    check = DatabaseRestoreCheck.new(directory: @dir).call
+    check = DatabaseRestoreCheck.new(commands: @commands).call
 
     assert check.ok?, check.details
     assert_equal "restore", check.kind
@@ -21,59 +34,70 @@ class DatabaseRestoreCheckTest < ActiveSupport::TestCase
     assert_includes check.details, "dictionary_entries"
   end
 
-  test "records a failed row when live has grown by more than 1% since the snapshot" do
-    DatabaseSnapshot.new(:primary, directory: @dir).call
-    User.create!(name: "New listener", email: "new-listener@example.com", password: "secret-password")
+  test "restores the primary database with the litestream gem to a temp file it then removes" do
+    restores { |copy| copy_live_to(copy) }
 
-    check = DatabaseRestoreCheck.new(directory: @dir).call
+    assert DatabaseRestoreCheck.new(commands: @commands).call.ok?
 
-    refute check.ok?
-    assert_match(/users: snapshot has \d+ rows, live has \d+/, check.details)
+    database, options = @commands.calls.sole
+    assert_equal @live_path.to_s, database
+    assert_equal DatabaseRestoreCheck::TIMEOUT, options[:timeout]
+    assert_match(/primary\.sqlite3\z/, options["-o"])
+    refute File.exist?(options["-o"]), "the restored copy is cleaned up"
   end
 
-  test "records a failed row when a table is missing from the snapshot" do
-    path = DatabaseSnapshot.new(:primary, directory: @dir).call.path
-    SQLite3::Database.new(path.to_s).tap { it.execute("DROP TABLE versions") }.close
-    path.sub_ext(".sqlite3.sha256").write("#{Digest::SHA256.file(path).hexdigest}  #{path.basename}\n")
+  test "records a failed row when live has grown by more than 1% since the copy" do
+    restores do |copy|
+      copy_live_to(copy)
+      SQLite3::Database.new(copy).tap { it.execute("DELETE FROM users") }.close
+    end
 
-    check = DatabaseRestoreCheck.new(directory: @dir).call
+    check = DatabaseRestoreCheck.new(commands: @commands).call
 
     refute check.ok?
-    assert_match(/table versions is missing/, check.details)
+    assert_match(/users: restored copy has 0 rows, live has \d+/, check.details)
   end
 
-  test "records a failed row when the snapshot no longer matches its checksum" do
-    path = DatabaseSnapshot.new(:primary, directory: @dir).call.path
-    File.open(path, "ab") { it.write("tampered") }
+  test "records a failed row when a table is missing from the restored copy" do
+    restores do |copy|
+      copy_live_to(copy)
+      SQLite3::Database.new(copy).tap { it.execute("DROP TABLE versions") }.close
+    end
 
-    check = DatabaseRestoreCheck.new(directory: @dir).call
+    check = DatabaseRestoreCheck.new(commands: @commands).call
 
     refute check.ok?
-    assert_match(/checksum does not match/, check.details)
+    assert_match(/table versions is missing from the restored copy/, check.details)
   end
 
-  test "records a failed row when there is no snapshot" do
-    check = DatabaseRestoreCheck.new(directory: @dir).call
+  test "records a failed row with Litestream's reason when the restore fails" do
+    restores { raise Litestream::Commands::CommandFailedException, "Failed to execute `restore` (exit status 1): Error: bucket required for s3 replica" }
+
+    check = DatabaseRestoreCheck.new(commands: @commands).call
 
     refute check.ok?
-    assert_match(/No primary snapshot found/, check.details)
+    assert_match(/bucket required for s3 replica/, check.details)
   end
 
   test "an unexpected error is recorded too, so the dashboard doesn't keep the last tick" do
-    DatabaseSnapshot.new(:primary, directory: @dir).call
+    restores { |copy| copy_live_to(copy) }
     live = stub
     live.stubs(:with_connection).raises(ActiveRecord::StatementInvalid, "no such table: versions")
 
-    check = DatabaseRestoreCheck.new(directory: @dir, live: live).call
+    check = DatabaseRestoreCheck.new(commands: @commands, live: live).call
 
     refute check.ok?
     assert_match(/no such table: versions/, check.details)
   end
 
-  test "ignores an unfinished snapshot that has no checksum yet" do
-    DatabaseSnapshot.new(:primary, directory: @dir).call
-    @dir.join("primary-29991231T000000000Z.sqlite3").write("half written")
+  private
 
-    assert DatabaseRestoreCheck.new(directory: @dir).call.ok?
+  def restores(&write)
+    @commands = FakeCommands.new(&write)
+  end
+
+  # A consistent copy of the committed test database, as a restore would give.
+  def copy_live_to(path)
+    SQLite3::Database.new(@live_path.to_s, readonly: true).tap { it.execute("VACUUM INTO ?", [path]) }.close
   end
 end

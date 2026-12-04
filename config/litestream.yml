@@ -1,0 +1,31 @@
+# Litestream streams every change in these databases to S3 (#243). It is
+# Litestream's own config file (https://litestream.io/reference/config/), not
+# ERB: the $VARIABLES are filled from Rails credentials by
+# config/initializers/litestream.rb when the gem runs a command. Paths are
+# relative to the app root, where Puma and the rake tasks run.
+#
+# queue is left out on purpose: Solid Queue rebuilds it.
+
+# Keep 30 days of history, with a full snapshot each day, so a database can be
+# restored to any moment in the last month.
+snapshot:
+  interval: 24h
+  retention: 720h
+
+dbs:
+  - path: storage/production.sqlite3
+    replica:
+      type: s3
+      bucket: $LITESTREAM_REPLICA_BUCKET
+      region: $LITESTREAM_REPLICA_REGION
+      path: litestream/production.sqlite3
+      access-key-id: $LITESTREAM_ACCESS_KEY_ID
+      secret-access-key: $LITESTREAM_SECRET_ACCESS_KEY
+  - path: storage/vectors_production.sqlite3
+    replica:
+      type: s3
+      bucket: $LITESTREAM_REPLICA_BUCKET
+      region: $LITESTREAM_REPLICA_REGION
+      path: litestream/vectors_production.sqlite3
+      access-key-id: $LITESTREAM_ACCESS_KEY_ID
+      secret-access-key: $LITESTREAM_SECRET_ACCESS_KEY

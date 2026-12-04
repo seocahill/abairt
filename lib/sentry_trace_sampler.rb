@@ -21,7 +21,6 @@ class SentryTraceSampler
     "TranscriptionRerunJob" => 1.0,
     "ProcessFotheidilVideoJob" => 1.0,
     "FotheidilFixerJob" => 1.0,
-    "DatabaseSnapshotJob" => 1.0,
     "DatabaseRestoreCheckJob" => 1.0,
     # Queued once per segment by a Fotheidil import, so it must not inherit
     # the import's 1.0.
