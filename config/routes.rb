@@ -127,6 +127,8 @@ Rails.application.routes.draw do
   namespace :admin do
     root to: "dashboards#show"
 
+    resource :backup, only: [:show]
+
     get "data_dashboard", to: "data_dashboard#index", as: :data_dashboard
 
     resources :asr, only: [:index]

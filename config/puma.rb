@@ -47,3 +47,11 @@ plugin :tmp_restart
 
 # Run Solid Queue supervisor with Puma in production
 plugin :solid_queue unless Rails.env.development?
+
+# Stream every database change to S3 with Litestream in production (#243).
+# The gem's plugin stops Puma when Litestream exits, and Litestream exits at
+# once without a replica bucket, so it only starts once the bucket is in the
+# credentials (config/initializers/litestream.rb): a deploy before then must not
+# take the site down. Two Litestreams on one database can corrupt the replica;
+# `docker service update` stops the old container before starting the new one.
+plugin :litestream if Rails.env.production? && Rails.application.credentials.dig(:litestream, :replica_bucket).present?

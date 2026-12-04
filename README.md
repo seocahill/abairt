@@ -108,7 +108,7 @@ SENTRY_DSN=your_sentry_dsn
 ### Database
 - **Primary**: SQLite with Litestack for production performance
 - **FTS**: Full-text search via SQLite FTS5 virtual tables
-- **Backups**: verified snapshots every 6 hours, uploaded to S3 (see [Backups and restore](#backups-and-restore))
+- **Backups**: Litestream streams every change to S3, with a monthly restore check (see [Backups and restore](#backups-and-restore))
 
 ### Key Models
 - **DictionaryEntry** - Core translation pairs with metadata
@@ -187,28 +187,50 @@ docker-compose -f docker-compose.prod.yml up -d
 
 ### Backups and restore
 
-Every 6 hours `DatabaseSnapshotJob` (`config/recurring.yml`) writes a
-consistent copy of the `primary` and `vectors` databases with `VACUUM INTO`,
-checks it with `PRAGMA integrity_check`, and leaves it with a `.sha256` in
-`storage/backups/` (the newest 3 per database). The `backup` service in
-`docker-compose.production.yml` gzips the newest of each and uploads it, with
-its checksum, to `s3://abairt-db/backups/`, keeping 30 days. The `queue`
-database is not backed up: Solid Queue rebuilds it.
+Every database lives in `storage/` (`config/database.yml`), which production
+mounts as the `abairt_db` volume. [Litestream](https://litestream.io), through
+the [`litestream` gem](https://github.com/fractaledmind/litestream-ruby),
+streams every change in the `primary` and `vectors` databases to S3 within a
+second, under `litestream/` in the replica bucket, keeping 30 days with a full
+snapshot each day (`config/litestream.yml`). The `queue` database is not
+replicated: Solid Queue rebuilds it.
+
+Litestream runs inside Puma (the gem's Puma plugin, `config/puma.rb`) in
+production. It starts only once a replica bucket is in the credentials, since
+Puma stops whenever Litestream exits. Add these with `bin/rails credentials:edit`:
+
+```yaml
+litestream:
+  replica_bucket: abairt-db
+  replica_region: eu-west-1   # optional: Litestream looks it up if left out
+  replica_key_id: ...
+  replica_access_key: ...
+```
+
+The admin **Backups** page (`/admin/backup`, and its card on the admin
+overview) shows whether Litestream is running and, for each database, its
+local status, the last write and the newest file in S3. It turns red when
+Litestream isn't set up or running, a change hasn't reached S3 within 5
+minutes, or level-0 files pile up (a sign of stuck compaction). From a
+console: `BackupStatus.new.problem` or `ReplicaStatus.new(:primary).problem`.
 
 On the 1st of every month `DatabaseRestoreCheckJob` restores the newest
-`primary` snapshot to a temp file and compares row counts with live. The
-admin dashboard's System section shows the last snapshot and restore check,
-in red if either needs attention. From a console: `DatabaseSnapshot.new(:primary).call`
-or `DatabaseRestoreCheck.new.call`.
+`primary` from S3 to a temp file, checks its integrity and compares row
+counts with live. Run it by hand with `DatabaseRestoreCheck.new.call`.
 
-To restore `primary` (the same steps work for `vectors`):
+To restore `primary` (the same steps work for `vectors`, with
+`storage/vectors_production.sqlite3`):
 
-1. Download: `aws s3 cp s3://abairt-db/backups/primary-<time>.sqlite3.gz . && aws s3 cp s3://abairt-db/backups/primary-<time>.sqlite3.sha256 .`
-2. Unpack and verify: `gunzip primary-<time>.sqlite3.gz && sha256sum -c primary-<time>.sqlite3.sha256`
-3. Stop the app: `docker service scale abairt_rails=0`
-4. Copy it into the volume as `production.sqlite3` (or `vectors_production.sqlite3`), owned by the app's user (1000), and move aside any `-wal` and `-shm` files beside it:
-   `docker run --rm -v abairt_db:/data -v "$PWD":/restore alpine sh -c 'mkdir -p /data/pre-restore && mv /data/production.sqlite3* /data/pre-restore/; cp /restore/primary-<time>.sqlite3 /data/production.sqlite3 && chown 1000:1000 /data/production.sqlite3'`
-5. Start the app: `docker service scale abairt_rails=1`
+1. Stop the app: `docker service scale abairt_rails=0`
+2. Move the database, its `-wal` and `-shm` files and Litestream's local state for it aside (Litestream starts its local state afresh):
+   `docker run --rm -v abairt_db:/data alpine sh -c 'mkdir -p /data/pre-restore && mv /data/production.sqlite3* /data/.production.sqlite3-litestream /data/pre-restore/'`
+3. Restore from S3 into the volume, as the app's user:
+   `docker run --rm -v abairt_db:/rails/storage -v "$PWD/config/master.key":/rails/config/master.key:ro ghcr.io/seocahill/abairt:latest ./bin/rails litestream:restore -- --database=storage/production.sqlite3`
+   (add `-timestamp 2026-12-01T00:00:00Z` to restore an earlier moment)
+4. Start the app: `docker service scale abairt_rails=1`
+
+To get a copy to look at locally, restore to another path instead:
+`bin/rails litestream:restore -- --database=storage/production.sqlite3 -o tmp/production-copy.sqlite3`.
 
 ## 🤝 Contributing
 

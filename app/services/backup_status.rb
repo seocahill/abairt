@@ -1,35 +1,36 @@
 # frozen_string_literal: true
 
-# What the admin dashboard says about backups (#230): when each database was
-# last snapshotted, how the last restore check went, and the reason if
-# something needs attention.
+# What the admin backup card and page say (#243): whether Litestream is set up
+# and running, how far each database's replica has got, how the last monthly
+# restore check went, and the reason if something needs attention.
 #
-#   BackupStatus.new.problem  # => nil when all is well
+#   BackupStatus.new.problem   # => nil when all is well
+#   BackupStatus.new.replicas  # => [#<ReplicaStatus database="primary">, …]
 class BackupStatus
   DATABASES = %w[primary vectors].freeze
-  STALE_AFTER = 12.hours
 
-  def initialize(now: Time.current)
-    @now = now
+  # process: {pid:, status:, started:} of the `litestream replicate` that Puma
+  # runs, or nil when it isn't running.
+  def initialize(configured: Litestream.replica_bucket.present?, process: Litestream.replicate_process.presence,
+    replicas: DATABASES.map { ReplicaStatus.new(it) })
+    @configured = configured
+    @process = process
+    @replicas = replicas
   end
 
-  # The newest snapshot attempt per database, passed or failed.
-  def latest_snapshots
-    @latest_snapshots ||= newest_per_database(BackupCheck.snapshots)
+  attr_reader :process
+
+  def configured?
+    @configured
   end
 
-  # The newest good snapshot per database.
-  def passed_snapshots
-    @passed_snapshots ||= newest_per_database(BackupCheck.snapshots.passed)
+  def replicas
+    configured? ? @replicas : []
   end
 
-  # Every database has a good snapshot at least this recent.
-  def last_snapshot
-    passed_snapshots.min_by(&:created_at)
-  end
-
-  def snapshotted_databases
-    passed_snapshots.map(&:database_name)
+  # The newest file in S3 across every database: the time the card shows.
+  def replicated_at
+    replicas.filter_map(&:replicated_at).max
   end
 
   def last_restore
@@ -39,7 +40,7 @@ class BackupStatus
   end
 
   def problem
-    failed_restore || failed_snapshot || missing_snapshot || stale_snapshot
+    not_configured || not_running || failed_replica || failed_restore
   end
 
   def ok?
@@ -48,29 +49,19 @@ class BackupStatus
 
   private
 
-  def newest_per_database(scope)
-    DATABASES.filter_map { |name| scope.where(database_name: name).newest_first.first }
+  def not_configured
+    "Litestream is not set up: add litestream.replica_bucket to the credentials" unless configured?
+  end
+
+  def not_running
+    "Litestream is not running, so new changes are not reaching S3" unless process
+  end
+
+  def failed_replica
+    replicas.lazy.filter_map(&:problem).first
   end
 
   def failed_restore
     "Last restore check failed: #{last_restore.details}" if last_restore && !last_restore.ok?
-  end
-
-  def failed_snapshot
-    failed = latest_snapshots.find { !it.ok? }
-    "#{failed.database_name.capitalize} snapshot failed: #{failed.details}" if failed
-  end
-
-  # Snapshots have been running for longer than STALE_AFTER and a database
-  # still has none: its job isn't running.
-  def missing_snapshot
-    missing = DATABASES - snapshotted_databases
-    first = BackupCheck.snapshots.minimum(:created_at) if missing.any?
-    "No #{missing.first} snapshot yet" if first && first < @now - STALE_AFTER
-  end
-
-  def stale_snapshot
-    stale = passed_snapshots.find { it.created_at < @now - STALE_AFTER }
-    "#{stale.database_name.capitalize} snapshot is older than #{STALE_AFTER.inspect}" if stale
   end
 end

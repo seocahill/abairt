@@ -1,66 +1,77 @@
 require "test_helper"
 
 class BackupStatusTest < ActiveSupport::TestCase
-  test "before any snapshot or restore check there is nothing to report and nothing wrong" do
-    status = BackupStatus.new
+  RUNNING = {pid: "42", status: "sleeping", started: DateTime.new(2026, 12, 4, 9)}.freeze
 
-    assert_nil status.last_snapshot
+  test "Litestream set up, running and up to date, with no restore check yet, is ok" do
+    status = backup_status(replicas: [replica("primary", at: 2.minutes.ago), replica("vectors", at: 1.hour.ago)])
+
+    assert status.ok?, status.problem
     assert_nil status.last_restore
-    assert status.ok?
+    assert_in_delta 2.minutes.ago, status.replicated_at, 1
   end
 
-  test "fresh snapshots of both databases and a passed restore check are ok" do
-    oldest = snapshot("primary", ago: 2.hours)
-    snapshot("vectors", ago: 1.hour)
-    restore(ok: true)
+  test "without a replica bucket Litestream isn't set up, and no command is run" do
+    status = BackupStatus.new(configured: false, process: nil, replicas: [stub_everything("never asked")])
 
-    status = BackupStatus.new
-
-    assert status.ok?
-    assert_equal oldest, status.last_snapshot, "the line should not claim a database is fresher than it is"
-    assert_equal %w[primary vectors], status.snapshotted_databases
+    assert_equal "Litestream is not set up: add litestream.replica_bucket to the credentials", status.problem
+    assert_empty status.replicas
+    assert_nil status.replicated_at
   end
 
-  test "a snapshot older than 12 hours needs attention" do
-    snapshot("primary", ago: 13.hours)
-    snapshot("vectors", ago: 1.hour)
+  test "set up but not running needs attention" do
+    status = backup_status(process: nil)
 
-    status = BackupStatus.new
-    assert_equal "Primary snapshot is older than 12 hours", status.problem
-    assert_operator status.last_snapshot.created_at, :<, 12.hours.ago
+    assert_equal "Litestream is not running, so new changes are not reaching S3", status.problem
   end
 
-  test "a database that has never been snapshotted needs attention once backups have run for 12 hours" do
-    snapshot("primary", ago: 1.hour)
-    assert BackupStatus.new.ok?, "both jobs start together, so a fresh start isn't a problem"
+  test "the first database with a problem gives the reason" do
+    status = backup_status(replicas: [replica("primary"), replica("vectors", problem: "Vectors has not reached S3 yet")])
 
-    snapshot("primary", ago: 13.hours)
-    assert_equal "No vectors snapshot yet", BackupStatus.new.problem
+    assert_equal "Vectors has not reached S3 yet", status.problem
   end
 
   test "a failed restore check needs attention, with its reason" do
-    snapshot("primary", ago: 1.hour)
-    restore(ok: false, details: "users: snapshot has 5 rows, live has 9")
+    BackupCheck.create!(kind: "restore", database_name: "primary", ok: true, created_at: 2.months.ago)
+    BackupCheck.create!(kind: "restore", database_name: "primary", ok: false, details: "users: restored copy has 5 rows, live has 9")
 
-    assert_equal "Last restore check failed: users: snapshot has 5 rows, live has 9", BackupStatus.new.problem
+    assert_equal "Last restore check failed: users: restored copy has 5 rows, live has 9", backup_status.problem
   end
 
-  test "the newest snapshot attempt failing needs attention, even after an earlier success" do
-    snapshot("vectors", ago: 3.hours)
-    snapshot("vectors", ago: 1.hour, ok: false, details: "not enough space")
+  test "a passed restore check after a failed one is ok again" do
+    BackupCheck.create!(kind: "restore", database_name: "primary", ok: false, details: "boom", created_at: 1.month.ago)
+    passed = BackupCheck.create!(kind: "restore", database_name: "primary", ok: true, details: "users 9/9")
 
-    status = BackupStatus.new
-    assert_equal "Vectors snapshot failed: not enough space", status.problem
-    assert_equal %w[vectors], status.snapshotted_databases
+    status = backup_status
+    assert status.ok?
+    assert_equal passed, status.last_restore
+  end
+
+  test "reads the Litestream process from the gem" do
+    Litestream.stubs(:replicate_process).returns({})
+    assert_nil BackupStatus.new(configured: true, replicas: []).process
+
+    Litestream.stubs(:replicate_process).returns(RUNNING)
+    assert_equal RUNNING, BackupStatus.new(configured: true, replicas: []).process
+  end
+
+  test "is set up once the credentials give a replica bucket" do
+    Litestream.stubs(:replica_bucket).returns(nil)
+    refute BackupStatus.new(process: RUNNING).configured?
+
+    Litestream.stubs(:replica_bucket).returns("abairt-db")
+    status = BackupStatus.new(process: RUNNING)
+    assert status.configured?
+    assert_equal %w[primary vectors], status.replicas.map(&:database)
   end
 
   private
 
-  def snapshot(database, ago:, ok: true, details: "fine")
-    BackupCheck.create!(kind: "snapshot", database_name: database, ok: ok, details: details, created_at: ago.ago)
+  def backup_status(process: RUNNING, replicas: [replica("primary"), replica("vectors")])
+    BackupStatus.new(configured: true, process: process, replicas: replicas)
   end
 
-  def restore(ok:, details: "fine")
-    BackupCheck.create!(kind: "restore", database_name: "primary", ok: ok, details: details)
+  def replica(database, at: 1.minute.ago, problem: nil)
+    stub(database, database: database, replicated_at: at, problem: problem)
   end
 end

@@ -34,6 +34,7 @@ class AdminNavigation
         item("Island context playground", "Try the island context used to help transcription.", routes.admin_island_context_playground_path)
       ],
       "System" => [
+        item("Backups", "Litestream replication to S3 and the monthly restore check.", routes.admin_backup_path),
         item("Feature flags", "Switch features on and off (Flipper).", "/flipper", turbo: false),
         item("Jobs", "Background jobs and failures (Mission Control).", "/jobs", turbo: false),
         item("API tokens", "Your personal API tokens.", routes.admin_api_index_path)

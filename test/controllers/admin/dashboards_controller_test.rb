@@ -4,7 +4,7 @@ module Admin
   class DashboardsControllerTest < ActionDispatch::IntegrationTest
     ALWAYS_LISTED = %w[/admin/users /admin_emails /admin/locations /admin/questions
       /admin/media_imports /admin/data_dashboard /admin/asr /admin/training_progress
-      /admin/island_context_playground /flipper /jobs /admin/api].freeze
+      /admin/island_context_playground /admin/backup /flipper /jobs /admin/api].freeze
 
     setup do
       @admin = users(:one)
@@ -18,32 +18,13 @@ module Admin
       ALWAYS_LISTED.each { |path| assert_select "main a[href=?]", path, true, "missing #{path}" }
     end
 
-    test "before any backup has run, the System section says so without an error" do
+    test "the Backups card loads its live status after the page, and links to the Backups page" do
       sign_in_as(@admin)
       get admin_root_path
-      assert_select "[data-backup-status=ok]", text: /No snapshot yet\s+·\s+No restore check yet/
-    end
-
-    test "the System section shows the last snapshot and restore check" do
-      travel_to Time.zone.local(2026, 12, 2, 12) do
-        BackupCheck.create!(kind: "snapshot", database_name: "primary", ok: true, created_at: 2.hours.ago)
-        BackupCheck.create!(kind: "snapshot", database_name: "vectors", ok: true, created_at: 2.hours.ago)
-        BackupCheck.create!(kind: "restore", database_name: "primary", ok: true, created_at: 1.day.ago)
-        sign_in_as(@admin)
-        get admin_root_path
-      end
       assert_select "section", text: /System/ do
-        assert_select "[data-backup-status=ok]", text: /Last snapshot: about 2 hours ago \(primary, vectors\)\s+·\s+Last restore check: 1 Dec\s+✓/
-      end
-    end
-
-    test "the backup line turns red with the reason when something needs attention" do
-      BackupCheck.create!(kind: "snapshot", database_name: "primary", ok: true, created_at: 13.hours.ago)
-      BackupCheck.create!(kind: "snapshot", database_name: "vectors", ok: true, created_at: 1.hour.ago)
-      sign_in_as(@admin)
-      get admin_root_path
-      assert_select "[data-backup-status=problem].ring-red-600" do
-        assert_select ".text-red-700", text: "Primary snapshot is older than 12 hours"
+        assert_select "turbo-frame#backup_status[src=?]:not([loading=lazy])", admin_backup_path do
+          assert_select "a[href=?][data-turbo-frame=_top]", admin_backup_path, text: /Backups\s+Checking…/
+        end
       end
     end
 

@@ -1,0 +1,65 @@
+<div>
+  <%= admin_page_header "Backups",
+        subtitle: "Litestream streams every change in the primary and vectors databases to S3, keeping 30 days. On the 1st of each month a restore check proves the newest copy restores." %>
+
+  <section>
+    <% if @backup_status.ok? %>
+      <p class="text-green-700 font-medium" data-backup-status="ok">✓ All well</p>
+    <% else %>
+      <p class="text-red-700 font-medium" data-backup-status="problem"><%= @backup_status.problem %></p>
+    <% end %>
+    <p class="mt-1 text-sm text-gray-600">
+      <% if (process = @backup_status.process) %>
+        Litestream is running (pid <%= process[:pid] %>, started <%= process[:started].strftime("%-d %b %H:%M") %> UTC).
+      <% else %>
+        Litestream is not running.
+      <% end %>
+    </p>
+  </section>
+
+  <% if @backup_status.configured? %>
+    <section class="mt-6">
+      <h2 class="text-lg font-semibold text-gray-700 mb-2">Databases</h2>
+      <div class="admin-table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr><th>Database</th><th>Litestream</th><th>Last write</th><th>Newest in S3</th><th>Level-0 files</th></tr>
+          </thead>
+          <tbody>
+            <% @backup_status.replicas.each do |replica| %>
+              <tr data-replica="<%= replica.database %>">
+                <td class="font-medium"><%= replica.database %></td>
+                <td class="<%= replica.problem ? "text-red-700" : "text-green-700" %>"><%= replica.problem || "✓ #{replica.local_status}" %></td>
+                <td><%= replica.written_at ? "#{time_ago_in_words(replica.written_at)} ago" : "–" %></td>
+                <td><%= replica.replicated_at ? "#{time_ago_in_words(replica.replicated_at)} ago" : "–" %></td>
+                <td><%= replica.level0_files %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  <% end %>
+
+  <section class="mt-6">
+    <h2 class="text-lg font-semibold text-gray-700 mb-2">Restore check</h2>
+    <% if (restore = @backup_status.last_restore) %>
+      <p class="text-sm text-gray-700" data-restore-check="<%= restore.ok? ? "ok" : "failed" %>">
+        <%= l restore.created_at, format: :long %>:
+        <span class="<%= restore.ok? ? "text-green-700" : "text-red-700" %>"><%= restore.ok? ? "passed" : "failed" %></span>
+        (<%= restore.details %>)
+      </p>
+    <% else %>
+      <p class="text-sm text-gray-700">No restore check yet. Run one from the console: <code>DatabaseRestoreCheck.new.call</code></p>
+    <% end %>
+  </section>
+
+  <section class="mt-6">
+    <h2 class="text-lg font-semibold text-gray-700 mb-2">Restoring</h2>
+    <p class="text-sm text-gray-700">
+      Stop the app, move the database aside, then run
+      <code>bin/rails litestream:restore -- --database=storage/production.sqlite3</code>
+      in the app's container. The README's “Backups and restore” section has every step.
+    </p>
+  </section>
+</div>

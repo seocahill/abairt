@@ -24,6 +24,7 @@ gem 'groupdate', '~> 6.8'
 gem 'hotwire-rails', '~> 0.1.3'
 gem 'httparty'
 gem 'importmap-rails', '~> 2.2.3'
+gem 'litestream', '~> 0.16.1' # Streams every SQLite change to S3 (#243)
 gem 'trailblazer-operation', '~> 0.11.1'
 gem 'trailblazer-developer', group: :development
 gem 'solid_queue', '~> 1.7'

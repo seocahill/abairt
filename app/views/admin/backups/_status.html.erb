@@ -1,0 +1,26 @@
+<%# The backup card on the admin overview (#243): a link card like its
+    neighbours, outlined in red with the reason when something needs attention.
+    It sits in a frame, so the link leaves the frame for the whole page. %>
+<%= turbo_frame_tag "backup_status" do %>
+  <%= link_to admin_backup_path, class: ["block min-h-12 p-4 bg-white shadow-sm rounded-lg hover:bg-gray-50", ("ring-2 ring-red-600" unless status.ok?)],
+        data: {turbo_frame: "_top", backup_status: (status.ok? ? "ok" : "problem")} do %>
+    <span class="block font-medium text-gray-900">Backups</span>
+    <span class="block mt-1 text-sm text-gray-500">
+      <% if (replicated_at = status.replicated_at) %>
+        Newest change in S3: <%= time_ago_in_words(replicated_at) %> ago
+      <% else %>
+        Nothing in S3 yet
+      <% end %>
+      ·
+      <% if (restore = status.last_restore) %>
+        Last restore check: <%= restore.created_at.strftime("%-d %b") %>
+        <% if restore.ok? %><span class="text-green-700" aria-label="passed">✓</span><% else %><span class="text-red-700" aria-label="failed">✗</span><% end %>
+      <% else %>
+        No restore check yet
+      <% end %>
+    </span>
+    <% unless status.ok? %>
+      <span class="block mt-1 text-sm font-medium text-red-700"><%= status.problem %></span>
+    <% end %>
+  <% end %>
+<% end %>

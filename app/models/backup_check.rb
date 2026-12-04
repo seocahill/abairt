@@ -1,17 +1,16 @@
 # frozen_string_literal: true
 
-# The outcome of one database snapshot or one restore check (#230). Written by
-# DatabaseSnapshot and DatabaseRestoreCheck, read by BackupStatus for the admin
-# dashboard.
+# The outcome of one monthly restore check (#230, #243). Written by
+# DatabaseRestoreCheck, read by BackupStatus for the admin backup card. Rows
+# of kind "snapshot" are history from the snapshot backups that Litestream
+# replaced; nothing writes them now.
 class BackupCheck < ApplicationRecord
-  KINDS = %w[snapshot restore].freeze
+  KINDS = %w[restore].freeze
 
   validates :kind, inclusion: {in: KINDS}
   validates :database_name, presence: true
   validates :ok, inclusion: {in: [true, false]}
 
-  scope :snapshots, -> { where(kind: "snapshot") }
   scope :restores, -> { where(kind: "restore") }
-  scope :passed, -> { where(ok: true) }
   scope :newest_first, -> { order(created_at: :desc, id: :desc) }
 end
