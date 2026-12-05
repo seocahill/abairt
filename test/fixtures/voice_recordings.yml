@@ -3,14 +3,12 @@
 one:
   title: Sample Recording
   owner: one
-  peaks: [1, 2, 3]
   duration_seconds: 10.5
   dictionary_entries_count: 0
 
 two:
   title: Another Recording
   owner: two
-  peaks: [4, 5, 6]
   duration_seconds: 15.2
   dictionary_entries_count: 2
   diarization_status: completed
