@@ -180,10 +180,34 @@ class VoiceRecordingsControllerTest < ActionDispatch::IntegrationTest
     assert response.headers["ETag"].present?
   end
 
+  test "the publicly cached peaks never set a session cookie" do
+    ApplicationController.any_instance.unstub(:current_user)
+    waveform = create_waveform
+    # As in production, the page puts a CSRF token in the visitor's session.
+    with_forgery_protection { get voice_recording_url(@voice_recording) }
+    assert response.headers["Set-Cookie"].present?, "the page itself should start a session"
+
+    get peaks_voice_recording_url(@voice_recording, v: waveform.version), as: :json
+
+    assert_response :success
+    assert_nil response.headers["Set-Cookie"]
+  end
+
+  test "a 304 for the peaks never loads them" do
+    waveform = create_waveform
+    get peaks_voice_recording_url(@voice_recording, v: waveform.version), as: :json
+    etag = response.headers["ETag"]
+
+    assert_no_queries_match(/"waveforms"\.\*|"waveforms"\."data"/) do
+      get peaks_voice_recording_url(@voice_recording, v: waveform.version), as: :json, headers: {"If-None-Match" => etag}
+    end
+    assert_response :not_modified
+  end
+
   test "an unversioned or out-of-date peaks URL revalidates every time" do
     waveform = create_waveform
 
-    [nil, waveform.version - 60].each do |version|
+    [nil, (waveform.updated_at - 1.minute).to_fs(:usec)].each do |version|
       get peaks_voice_recording_url(@voice_recording, v: version), as: :json
 
       assert_response :success
@@ -427,6 +451,13 @@ class VoiceRecordingsControllerTest < ActionDispatch::IntegrationTest
   end
 
   private
+
+  def with_forgery_protection
+    ActionController::Base.allow_forgery_protection = true
+    yield
+  ensure
+    ActionController::Base.allow_forgery_protection = false
+  end
 
   def create_waveform
     Waveform.create!(voice_recording: @voice_recording, samples_per_second: 8, data: [-0.5, 0.5])

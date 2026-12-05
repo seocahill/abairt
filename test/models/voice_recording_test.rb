@@ -49,7 +49,6 @@ class VoiceRecordingTest < ActiveSupport::TestCase
   end
 
   test "voice recording enqueues peaks job when media attached" do
-
     assert_no_enqueued_jobs(only: GeneratePeaksJob) do
       @voice_recording.media.attach(
         io: File.open(Rails.root.join("test", "fixtures", "files", "sample.mp3")),

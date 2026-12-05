@@ -145,7 +145,7 @@ class VoiceRecording < ApplicationRecord
     return unless source&.attached?
 
     peaks = source.open { |file| AudioPeaks.call(file.path) }
-    (waveform || build_waveform).update!(samples_per_second: peaks["samples_per_second"], data: peaks["data"])
+    Waveform.store(self, peaks)
   end
 
   def percentage_transcribed
