@@ -9,33 +9,34 @@ class BackupStatusTest < ActiveSupport::TestCase
     assert status.ok?
   end
 
-  test "fresh snapshots of both databases and a passed restore check are ok" do
-    oldest = snapshot("primary", ago: 2.hours)
-    snapshot("vectors", ago: 1.hour)
+  test "a fresh primary snapshot and a passed restore check are ok" do
+    snapshot("primary", ago: 3.hours)
+    newest = snapshot("primary", ago: 1.hour)
     restore(ok: true)
 
     status = BackupStatus.new
 
     assert status.ok?
-    assert_equal oldest, status.last_snapshot, "the line should not claim a database is fresher than it is"
-    assert_equal %w[primary vectors], status.snapshotted_databases
+    assert_equal newest, status.last_snapshot
+    assert_equal %w[primary], status.snapshotted_databases
+  end
+
+  test "vectors snapshots are not tracked: BackfillEntryEmbeddingsJob rebuilds that database" do
+    snapshot("primary", ago: 1.hour)
+    snapshot("vectors", ago: 1.hour, ok: false, details: "not enough space")
+
+    status = BackupStatus.new
+
+    assert status.ok?
+    assert_equal %w[primary], status.snapshotted_databases
   end
 
   test "a snapshot older than 12 hours needs attention" do
     snapshot("primary", ago: 13.hours)
-    snapshot("vectors", ago: 1.hour)
 
     status = BackupStatus.new
     assert_equal "Primary snapshot is older than 12 hours", status.problem
     assert_operator status.last_snapshot.created_at, :<, 12.hours.ago
-  end
-
-  test "a database that has never been snapshotted needs attention once backups have run for 12 hours" do
-    snapshot("primary", ago: 1.hour)
-    assert BackupStatus.new.ok?, "both jobs start together, so a fresh start isn't a problem"
-
-    snapshot("primary", ago: 13.hours)
-    assert_equal "No vectors snapshot yet", BackupStatus.new.problem
   end
 
   test "a failed restore check needs attention, with its reason" do
@@ -46,12 +47,12 @@ class BackupStatusTest < ActiveSupport::TestCase
   end
 
   test "the newest snapshot attempt failing needs attention, even after an earlier success" do
-    snapshot("vectors", ago: 3.hours)
-    snapshot("vectors", ago: 1.hour, ok: false, details: "not enough space")
+    snapshot("primary", ago: 3.hours)
+    snapshot("primary", ago: 1.hour, ok: false, details: "integrity check failed")
 
     status = BackupStatus.new
-    assert_equal "Vectors snapshot failed: not enough space", status.problem
-    assert_equal %w[vectors], status.snapshotted_databases
+    assert_equal "Primary snapshot failed: integrity check failed", status.problem
+    assert_equal %w[primary], status.snapshotted_databases
   end
 
   private

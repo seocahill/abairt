@@ -64,8 +64,8 @@ services:
   #       litestream restore -if-db-not-exists /data/production.sqlite3
   #       litestream replicate
 
-  # Uploads the newest verified snapshot of each database (#230). The Rails
-  # app writes them to storage/backups/ (DatabaseSnapshotJob, every 6 hours)
+  # Uploads the newest verified snapshot of the primary database (#230). The
+  # Rails app writes them to storage/backups/ (DatabaseSnapshotJob, every 6 hours)
   # with VACUUM INTO, so this never copies a live database file. A snapshot
   # without its .sha256 is unfinished and is skipped. Any failure exits
   # non-zero, so the container restarts and the failure shows in its logs.
@@ -120,7 +120,6 @@ services:
 
         while true; do
           upload primary
-          upload vectors
           prune
           sleep 21600  # 6 hours
         done

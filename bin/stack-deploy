@@ -1,0 +1,139 @@
+#!/usr/bin/env bash
+# Re-applies docker-compose.production.yml to the production swarm.
+#
+# The Deploy workflow only updates abairt_rails' image, so changes to any
+# other service (backup, web, redis, configs) need a full `docker stack
+# deploy`. This script does that safely, from any branch:
+#
+#   - deploys the compose file and Caddyfile exactly as they are on
+#     origin/master, from a temporary worktree (your checkout is untouched)
+#   - always talks to the `abairt` docker context (never switches yours)
+#   - pins rails to the image that is running right now, so the stack deploy
+#     never rolls rails back or forward (the compose file says :latest)
+#   - checks the .env AWS key can read the backup bucket, and that the live
+#     Caddy config matches (swarm configs can't be changed in place)
+#
+# .env and config/master.key come from this checkout.
+#
+# Usage: bin/stack-deploy [--dry-run] [--yes]
+set -euo pipefail
+
+CONTEXT=abairt
+STACK=abairt
+RAILS_SERVICE="${STACK}_rails"
+COMPOSE=docker-compose.production.yml
+BACKUP_BUCKET=s3://abairt-db/backups/
+REQUIRED_ENV=(AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_DEFAULT_REGION)
+
+dry_run=false
+assume_yes=false
+for arg in "$@"; do
+  case "$arg" in
+    --dry-run) dry_run=true ;;
+    --yes) assume_yes=true ;;
+    -h|--help) sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) echo "Unknown argument: $arg" >&2; exit 2 ;;
+  esac
+done
+
+die() { echo "✗ $*" >&2; exit 1; }
+ok() { echo "✓ $*"; }
+remote() { docker --context "$CONTEXT" "$@"; }
+rails_image() { remote service inspect "$RAILS_SERVICE" --format '{{.Spec.TaskTemplate.ContainerSpec.Image}}'; }
+
+checkout=$(git rev-parse --show-toplevel)
+
+# 1. Local files the stack ships that aren't in git.
+[[ -f "$checkout/config/master.key" ]] || die "config/master.key is missing"
+[[ -f "$checkout/.env" ]] || die ".env is missing (the backup service reads it)"
+for key in "${REQUIRED_ENV[@]}"; do
+  grep -Eq "^${key}=.+" "$checkout/.env" || die ".env has no value for $key (needed by the backup service)"
+done
+ok ".env, config/master.key present"
+
+# 2. A throwaway worktree of origin/master, with the local secrets linked in.
+git -C "$checkout" fetch --quiet origin master
+worktree=$(mktemp -d -t abairt-stack-deploy.XXXXXX)
+override="$worktree.rails-pin.yml"
+cleanup() {
+  rm -f "$override"
+  git -C "$checkout" worktree remove --force "$worktree" 2>/dev/null || rm -rf "$worktree"
+}
+trap cleanup EXIT
+git -C "$checkout" worktree add --quiet --detach "$worktree" origin/master
+ln -s "$checkout/.env" "$worktree/.env"
+ln -s "$checkout/config/master.key" "$worktree/config/master.key"
+cd "$worktree"
+ok "deploying $COMPOSE as on origin/master ($(git rev-parse --short HEAD))"
+
+# 3. The swarm is reachable and we are on a manager.
+remote info --format '{{.Swarm.LocalNodeState}} {{.Swarm.ControlAvailable}}' 2>/dev/null |
+  grep -qx 'active true' || die "docker context '$CONTEXT' is unreachable or not a swarm manager"
+ok "docker context '$CONTEXT' reachable ($(remote context inspect "$CONTEXT" --format '{{.Endpoints.docker.Host}}'))"
+
+# 4. The backup container's key can read the bucket. Runs on the server, with
+#    only the AWS variables from .env.
+remote run --rm --env-file <(grep -E "^AWS_" .env) amazon/aws-cli:latest s3 ls "$BACKUP_BUCKET" >/dev/null 2>&1 ||
+  die "the AWS key in .env can't list $BACKUP_BUCKET (run: aws s3 ls $BACKUP_BUCKET with that key to see why)"
+ok "the .env AWS key can read $BACKUP_BUCKET"
+
+# 5. Pin rails to the image that is running now.
+live_image=$(rails_image) || die "could not read the image of $RAILS_SERVICE"
+[[ "$live_image" == *:latest* || "$live_image" != *:* ]] &&
+  die "$RAILS_SERVICE runs '$live_image', not a commit tag. Refusing to guess."
+ok "rails stays on $live_image"
+
+deployed_sha=${live_image##*:}
+deployed_sha=${deployed_sha%%@*}
+[[ "$deployed_sha" == "$(git rev-parse HEAD)" ]] ||
+  echo "  note: origin/master is $(git rev-parse --short HEAD); the deploy workflow has not shipped it yet. Rails is left as is."
+
+# 6. Configs are immutable in swarm: a changed Caddyfile needs a new config name.
+for config in $(grep -Eo '^  caddyfile_v[0-9]+' "$COMPOSE"); do
+  remote_name="${STACK}_${config}"
+  if remote config inspect "$remote_name" >/dev/null 2>&1; then
+    remote config inspect "$remote_name" --format '{{json .Spec.Data}}' | tr -d '"' | base64 -d |
+      cmp -s - Caddyfile ||
+      die "Caddyfile differs from the live $remote_name. Bump the config name (e.g. ${config%v*}v$(( ${config##*v} + 1 ))) in $COMPOSE."
+  fi
+done
+ok "Caddyfile matches the live config"
+
+# 7. Override only the rails image; everything else comes from the compose file.
+cat > "$override" <<YAML
+version: '3.8'
+services:
+  rails:
+    image: $live_image
+YAML
+
+rendered_image=$(docker stack config -c "$COMPOSE" -c "$override" |
+  awk '/^  rails:/{f=1} f && /image:/{print $2; exit}')
+[[ "$rendered_image" == "$live_image" ]] ||
+  die "rendered rails image is '$rendered_image', expected '$live_image'"
+ok "rendered stack pins rails to the live image"
+
+echo
+echo "Will run: docker --context $CONTEXT stack deploy --with-registry-auth -c $COMPOSE -c <rails pin> $STACK"
+if $dry_run; then
+  echo "(dry run: nothing deployed)"
+  exit 0
+fi
+
+if ! $assume_yes; then
+  read -r -p "Type 'deploy' to continue: " answer
+  [[ "$answer" == deploy ]] || die "aborted"
+fi
+
+remote stack deploy --with-registry-auth -c "$COMPOSE" -c "$override" "$STACK"
+
+# 8. Verify rails was not moved.
+after=$(rails_image)
+[[ "${after%%@*}" == "${live_image%%@*}" ]] || die "$RAILS_SERVICE now runs '$after' (expected '$live_image')"
+ok "rails still on $after"
+
+echo
+remote stack services "$STACK"
+echo
+echo "Follow the backup container with:"
+echo "  docker --context $CONTEXT service logs -f ${STACK}_backup"

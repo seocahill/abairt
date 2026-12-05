@@ -39,19 +39,14 @@ production:
     queue: default
     schedule: every day at 4:00am
 
-  # Consistent, verified copies of the databases that can't be rebuilt (#230).
-  # The backup container uploads the newest of each to S3.
+  # A consistent, verified copy of the primary database (#230). The backup
+  # container uploads the newest to S3. The vectors database is not snapshotted:
+  # BackfillEntryEmbeddingsJob rebuilds it from primary.
   snapshot_primary_database:
     class: DatabaseSnapshotJob
     args: [ "primary" ]
     queue: default
     schedule: every 6 hours
-
-  snapshot_vectors_database:
-    class: DatabaseSnapshotJob
-    args: [ "vectors" ]
-    queue: default
-    schedule: every 6 hours at minute 15
 
   database_restore_check:
     class: DatabaseRestoreCheckJob
