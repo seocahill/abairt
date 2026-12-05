@@ -15,6 +15,11 @@ class VoiceRecording < ApplicationRecord
   has_many :voice_recording_locations, dependent: :destroy
   has_many :transcription_runs, dependent: :destroy
   has_many :locations, through: :voice_recording_locations
+  has_one :waveform, dependent: :delete
+
+  # Peaks moved to their own table (#124). The old column stays in the database
+  # until the owner drops it, but no query selects it any more.
+  self.ignored_columns += ["peaks"]
 
   acts_as_taggable_on :tags
 
@@ -135,15 +140,12 @@ class VoiceRecording < ApplicationRecord
 
   # Stores the waveform peaks the player draws from, so listeners don't have
   # to download and decode the whole recording just to see it.
-  def peaks_ready?
-    peaks.is_a?(Hash) && peaks["data"].present?
-  end
-
   def generate_peaks
     source = listening_audio || media
     return unless source&.attached?
 
-    source.open { |file| update!(peaks: AudioPeaks.call(file.path)) }
+    peaks = source.open { |file| AudioPeaks.call(file.path) }
+    (waveform || build_waveform).update!(samples_per_second: peaks["samples_per_second"], data: peaks["data"])
   end
 
   def percentage_transcribed
