@@ -6,7 +6,7 @@
 #
 #   BackupStatus.new.problem  # => nil when all is well
 class BackupStatus
-  DATABASES = %w[primary vectors].freeze
+  DATABASES = %w[primary].freeze
   STALE_AFTER = 12.hours
 
   def initialize(now: Time.current)
@@ -39,7 +39,7 @@ class BackupStatus
   end
 
   def problem
-    failed_restore || failed_snapshot || missing_snapshot || stale_snapshot
+    failed_restore || failed_snapshot || stale_snapshot
   end
 
   def ok?
@@ -59,14 +59,6 @@ class BackupStatus
   def failed_snapshot
     failed = latest_snapshots.find { !it.ok? }
     "#{failed.database_name.capitalize} snapshot failed: #{failed.details}" if failed
-  end
-
-  # Snapshots have been running for longer than STALE_AFTER and a database
-  # still has none: its job isn't running.
-  def missing_snapshot
-    missing = DATABASES - snapshotted_databases
-    first = BackupCheck.snapshots.minimum(:created_at) if missing.any?
-    "No #{missing.first} snapshot yet" if first && first < @now - STALE_AFTER
   end
 
   def stale_snapshot
