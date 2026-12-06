@@ -24,14 +24,8 @@ class AdminNavigation
       "Content" => [
         item("Questions", "The question backlog and who is holding what.", routes.admin_questions_path)
       ],
-      "Imports" => [
-        item("Media imports", "Queue and retry audio and video imports.", routes.admin_media_imports_path)
-      ],
       "Data and ASR" => [
-        item("Data dashboard", "Corpus, quality and training-readiness numbers.", routes.admin_data_dashboard_path),
-        item("ASR quality", "Word and character error rates on the evaluation set.", routes.admin_asr_index_path),
-        item("Training progress", "Checked hours per speaker against targets.", routes.admin_training_progress_index_path),
-        item("Island context playground", "Try the island context used to help transcription.", routes.admin_island_context_playground_path)
+        item("Training progress", "Checked hours per speaker against targets.", routes.admin_training_progress_index_path)
       ],
       "System" => [
         item("Feature flags", "Switch features on and off (Flipper).", "/flipper", turbo: false),
