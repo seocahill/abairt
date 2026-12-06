@@ -27,7 +27,10 @@ class HealthControllerTest < ActionDispatch::IntegrationTest
 
   test "/up only reads" do
     queries = []
-    callback = ->(*, payload) { queries << payload[:sql] }
+    # A database first touched in this test also logs its connection setup
+    # (SCHEMA) and the test's own transaction (TRANSACTION), depending on test
+    # order. Neither comes from /up.
+    callback = ->(*, payload) { queries << payload[:sql] unless payload[:name].in?(%w[SCHEMA TRANSACTION]) }
 
     ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { get "/up" }
 

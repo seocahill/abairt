@@ -19,11 +19,6 @@ production:
     queue: default
     schedule: every hour at minute 20
 
-  nightly_transcribe:
-    class: NightlyTranscribeJob
-    queue: default
-    schedule: every day at 2:30am
-
   fotheidil_fixer:
     class: FotheidilFixerJob
     queue: default
@@ -56,11 +51,6 @@ production:
     schedule: "30 0 1 * *"
 
 development:
-  # nightly_transcribe:
-  #   class: NightlyTranscribeJob
-  #   queue: default
-  #   schedule: every 6 hours
-
   # fotheidil_fixer:
   #   class: FotheidilFixerJob
   #   queue: default

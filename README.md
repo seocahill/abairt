@@ -114,7 +114,6 @@ SENTRY_DSN=your_sentry_dsn
 - **DictionaryEntry** - Core translation pairs with metadata
 - **VoiceRecording** - Audio files with transcriptions and speakers
 - **User** - Authentication and user management
-- **ServiceStatus** - Health monitoring for external APIs
 
 ### External Services
 - **Abair.ie** - Irish text-to-speech synthesis
@@ -146,15 +145,6 @@ sequel -C postgres://postgres@localhost:5432/abairt_development sqlite://db/deve
 rails runner "
 ActiveRecord::Base.connection.execute(\"INSERT INTO fts_dictionary_entries(fts_dictionary_entries) VALUES('rebuild')\")
 "
-```
-
-### Service Monitoring
-```bash
-# Manual service health check
-bundle exec rake cron:monitor_services
-
-# View status page
-open http://localhost:3000/status
 ```
 
 ### Debugging Fotheidil Transcription
@@ -270,7 +260,7 @@ allowed. See [DATA_AND_API_TERMS.md](DATA_AND_API_TERMS.md).
 ## 📞 Support
 
 - **Issues**: Report bugs and request features via GitHub Issues
-- **Status Page**: Monitor service health at `/status`
+- **Status Page**: abair.ie service health at https://status.abair.ie/status/main
 
 ---
 

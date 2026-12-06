@@ -254,7 +254,13 @@ CREATE INDEX "index_transcription_candidates_on_resolved_by_id" ON "transcriptio
 CREATE UNIQUE INDEX "index_transcription_candidates_on_run_entry_and_kind" ON "transcription_candidates" ("transcription_run_id", "dictionary_entry_id", "kind");
 CREATE TABLE IF NOT EXISTS "backup_checks" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "kind" varchar NOT NULL, "database_name" varchar NOT NULL, "ok" boolean NOT NULL, "details" text, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL);
 CREATE INDEX "index_backup_checks_on_kind_and_created_at" ON "backup_checks" ("kind", "created_at");
+CREATE TABLE IF NOT EXISTS "waveforms" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "voice_recording_id" integer NOT NULL, "samples_per_second" integer NOT NULL, "data" json NOT NULL, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, CONSTRAINT "fk_rails_2a99bd53bf"
+FOREIGN KEY ("voice_recording_id")
+  REFERENCES "voice_recordings" ("id")
+);
+CREATE UNIQUE INDEX "index_waveforms_on_voice_recording_id" ON "waveforms" ("voice_recording_id");
 INSERT INTO "schema_migrations" (version) VALUES
+('20261206090000'),
 ('20261205090000'),
 ('20261202090000'),
 ('20261124090000'),

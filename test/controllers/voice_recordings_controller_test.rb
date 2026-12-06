@@ -160,20 +160,112 @@ class VoiceRecordingsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "peaks are served as json once generated" do
-    @voice_recording.update!(peaks: {"samples_per_second" => 8, "data" => [-0.5, 0.5]})
+    waveform = create_waveform
 
-    get peaks_voice_recording_url(@voice_recording), as: :json
+    get peaks_voice_recording_url(@voice_recording, v: waveform.version), as: :json
 
     assert_response :success
-    assert_equal [-0.5, 0.5], response.parsed_body["data"]
+    assert_equal({"samples_per_second" => 8, "data" => [-0.5, 0.5]}, response.parsed_body)
+  end
+
+  test "the versioned peaks URL is cached publicly for good" do
+    waveform = create_waveform
+
+    get peaks_voice_recording_url(@voice_recording, v: waveform.version), as: :json
+
+    cache_control = response.headers["Cache-Control"]
+    assert_includes cache_control, "public"
+    assert_includes cache_control, "max-age=#{1.year.to_i}"
+    assert_includes cache_control, "immutable"
+    assert response.headers["ETag"].present?
+  end
+
+  test "the publicly cached peaks never set a session cookie" do
+    ApplicationController.any_instance.unstub(:current_user)
+    waveform = create_waveform
+    # As in production, the page puts a CSRF token in the visitor's session.
+    with_forgery_protection { get voice_recording_url(@voice_recording) }
+    assert response.headers["Set-Cookie"].present?, "the page itself should start a session"
+
+    get peaks_voice_recording_url(@voice_recording, v: waveform.version), as: :json
+
+    assert_response :success
+    assert_nil response.headers["Set-Cookie"]
+  end
+
+  test "a 304 for the peaks never loads them" do
+    waveform = create_waveform
+    get peaks_voice_recording_url(@voice_recording, v: waveform.version), as: :json
+    etag = response.headers["ETag"]
+
+    assert_no_queries_match(/"waveforms"\.\*|"waveforms"\."data"/) do
+      get peaks_voice_recording_url(@voice_recording, v: waveform.version), as: :json, headers: {"If-None-Match" => etag}
+    end
+    assert_response :not_modified
+  end
+
+  test "an unversioned or out-of-date peaks URL revalidates every time" do
+    waveform = create_waveform
+
+    [nil, (waveform.updated_at - 1.minute).to_fs(:usec)].each do |version|
+      get peaks_voice_recording_url(@voice_recording, v: version), as: :json
+
+      assert_response :success
+      assert_includes response.headers["Cache-Control"], "no-cache"
+      assert_not_includes response.headers["Cache-Control"], "immutable"
+    end
+  end
+
+  test "peaks the browser already has get a 304" do
+    waveform = create_waveform
+    get peaks_voice_recording_url(@voice_recording, v: waveform.version), as: :json
+    etag = response.headers["ETag"]
+
+    get peaks_voice_recording_url(@voice_recording, v: waveform.version), as: :json, headers: {"If-None-Match" => etag}
+
+    assert_response :not_modified
+    assert_empty response.body
   end
 
   test "peaks are not found before they are generated" do
-    @voice_recording.update!(peaks: nil)
-
     get peaks_voice_recording_url(@voice_recording), as: :json
 
     assert_response :not_found
+  end
+
+  test "the player asks for the peaks at a URL that changes when they are regenerated" do
+    waveform = create_waveform
+
+    get voice_recording_url(@voice_recording)
+
+    assert_select "[data-controller='waveform'][data-waveform-peaks-url-value=?]", peaks_voice_recording_path(@voice_recording, v: waveform.version)
+
+    travel 1.minute do
+      waveform.update!(data: [-0.25, 0.25])
+      get voice_recording_url(@voice_recording)
+    end
+
+    assert_select "[data-controller='waveform'][data-waveform-peaks-url-value=?]", peaks_voice_recording_path(@voice_recording, v: waveform.reload.version)
+  end
+
+  test "without peaks the player gets no peaks URL and decodes the audio" do
+    get voice_recording_url(@voice_recording)
+
+    assert_select "[data-controller='waveform'][data-waveform-peaks-url-value='']"
+  end
+
+  test "the recordings list and a recording page never read the peaks" do
+    @voice_recording.media.attach(io: StringIO.new("fake audio"), filename: "test.mp3", content_type: "audio/mpeg")
+    VoiceRecording.update_all(peaks: {"samples_per_second" => 8, "data" => [0.1]}.to_json)
+    create_waveform
+
+    assert_no_queries_match(/\bpeaks\b|"voice_recordings"\.\*|\bvoice_recordings\.\*|"waveforms"\.\*|"waveforms"\."data"/) do
+      get voice_recordings_url
+      get voice_recordings_url(view: "list")
+      get voice_recordings_url(preview: @voice_recording.id)
+      get voice_recordings_url(search: "Sample")
+      get voice_recording_url(@voice_recording)
+    end
   end
 
   test "should get edit" do
@@ -359,6 +451,17 @@ class VoiceRecordingsControllerTest < ActionDispatch::IntegrationTest
   end
 
   private
+
+  def with_forgery_protection
+    ActionController::Base.allow_forgery_protection = true
+    yield
+  ensure
+    ActionController::Base.allow_forgery_protection = false
+  end
+
+  def create_waveform
+    Waveform.create!(voice_recording: @voice_recording, samples_per_second: 8, data: [-0.5, 0.5])
+  end
 
   def add_timed_entries(count)
     speaker = users(:one)

@@ -73,4 +73,17 @@ class DictionaryEntryTest < ActiveSupport::TestCase
     entry = DictionaryEntry.create!(word_or_phrase: "fresh", user_id: users(:one).id)
     assert_empty entry.edits
   end
+
+  test "an entry in a retired ASR evaluation set can't be deleted, and says why" do
+    entry = DictionaryEntry.create!(word_or_phrase: "kept", user_id: users(:one).id)
+    now = Time.current
+    set_id = ActiveRecord::Base.connection.insert(
+      ActiveRecord::Base.sanitize_sql_array(["INSERT INTO asr_eval_sets (name, version, frozen_at, created_at, updated_at) VALUES ('old', 1, ?, ?, ?)", now, now, now])
+    )
+    AsrEvalSetEntry.create!(asr_eval_set_id: set_id, dictionary_entry: entry)
+
+    refute entry.destroy
+    assert entry.errors[:base].any?
+    assert DictionaryEntry.exists?(entry.id)
+  end
 end

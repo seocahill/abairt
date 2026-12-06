@@ -127,29 +127,14 @@ Rails.application.routes.draw do
   namespace :admin do
     root to: "dashboards#show"
 
-    get "data_dashboard", to: "data_dashboard#index", as: :data_dashboard
-
-    resources :asr, only: [:index]
     resources :training_progress, only: [:index]
     resources :assistant_edits, only: [:index]
-
-    get "island_context_playground", to: "island_context_playground#index", as: :island_context_playground
 
     resources :api, only: [:index] do
       collection do
         post :generate
         post :regenerate
         delete :revoke
-      end
-    end
-
-    resources :media_imports do
-      member do
-        post :process_now
-        post :retry
-      end
-      collection do
-        post :process_all_pending
       end
     end
 

@@ -39,36 +39,6 @@
       "note": "Webhook is guarded by verify_secret; params go to a job. Permit-all is intentional, to be narrowed later."
     },
     {
-      "warning_type": "Cross-Site Scripting",
-      "warning_code": 4,
-      "fingerprint": "e8e3bca81c4e3235f36d269059db6ffffbc61236d99c1fe85f1b1266774aee96",
-      "check_name": "LinkToHref",
-      "message": "Potentially unsafe model attribute in `link_to` href",
-      "file": "app/views/admin/media_imports/show.html.erb",
-      "line": 20,
-      "link": "https://brakemanscanner.org/docs/warning_types/link_to_href",
-      "code": "link_to(MediaImport.find(params[:id]).url, MediaImport.find(params[:id]).url, :target => \"_blank\", :class => \"text-blue-600 hover:underline break-all\")",
-      "render_path": [
-        {
-          "type": "controller",
-          "class": "Admin::MediaImportsController",
-          "method": "show",
-          "line": 28,
-          "file": "app/controllers/admin/media_imports_controller.rb",
-          "rendered": {
-            "name": "admin/media_imports/show",
-            "file": "app/views/admin/media_imports/show.html.erb"
-          }
-        }
-      ],
-      "location": {
-        "type": "template",
-        "template": "admin/media_imports/show"
-      },
-      "confidence": "Weak",
-      "note": "Admin-only controller; :role/:confirmed are intended admin fields."
-    },
-    {
       "warning_type": "Mass Assignment",
       "warning_code": 105,
       "fingerprint": "e89b6a0bfb12a628df55f1804418856cef6624cd0415381aedcfa0f4f89f30f8",
