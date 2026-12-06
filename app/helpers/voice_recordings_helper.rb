@@ -1,4 +1,10 @@
 module VoiceRecordingsHelper
+  # The versioned peaks URL the player fetches, or nil before peaks exist.
+  # Only the waveform's timestamp is read here, never its data (#124).
+  def waveform_peaks_path(recording)
+    version = Waveform.version_for(recording)
+    peaks_voice_recording_path(recording, v: version) if version
+  end
 
   def speakers_identified_label(recording)
     total = recording.users.size

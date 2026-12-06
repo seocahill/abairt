@@ -295,10 +295,19 @@ class VoiceRecordingsController < ApplicationController
     @recording = VoiceRecording.find(params[:id])
     authorize @recording, :show?
 
-    return head :not_found unless @recording.peaks_ready?
+    waveform = Waveform.without_data.find_by(voice_recording: @recording)
+    return head :not_found unless waveform
 
-    expires_in 1.hour, public: false
-    render json: @recording.peaks
+    # A public response must not carry anyone's session cookie.
+    request.session_options[:skip] = true
+    # The page asks for a versioned URL, which never changes content, so it
+    # can be kept for good; any other request revalidates against the ETag.
+    if params[:v].to_s == waveform.version
+      expires_in 1.year, public: true, immutable: true
+    else
+      expires_now
+    end
+    render json: Waveform.find(waveform.id).as_peaks if stale?(waveform, public: true)
   end
 
   private
