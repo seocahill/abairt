@@ -52,7 +52,7 @@ class McpEndpointTest < ActionDispatch::IntegrationTest
       context_search get_voice_recording list_voice_recordings list_speakers get_speaker
       list_tags
       save_translation save_transcription create_dictionary_entry set_entry_accuracy tag_entry
-      append_entry_note].each do |name|
+      append_entry_note rerun_abair_asr].each do |name|
       assert_includes tool_names, name
     end
   end
@@ -175,6 +175,34 @@ class McpEndpointTest < ActionDispatch::IntegrationTest
 
     payload = JSON.parse(mcp_result(response).fetch("content").first.fetch("text"))
     assert_equal ["Check the speaker's other recordings"], payload.fetch("entry_notes").pluck("body")
+  end
+
+  test "rerun_abair_asr returns abair.ie's Irish for a short clip" do
+    recording = voice_recordings(:one)
+    recording.media.attach(io: file_fixture("test-recording.mp3").open, filename: "test-recording.mp3", content_type: "audio/mpeg")
+    Fotheidil::ApiService.any_instance.expects(:recognise)
+      .returns({"text" => "tá mé go maith", "captpunct_applied" => false, "request_id" => "req-1"})
+
+    post "/mcp",
+      params: rpc("tools/call", name: "rerun_abair_asr", arguments: {recording_id: recording.id, start_seconds: 2, end_seconds: 6}),
+      headers: json_headers("Bearer #{@token.token}")
+
+    result = mcp_result(response)
+    refute result["isError"], "expected a successful tool result"
+    assert_equal "tá mé go maith", result.dig("structuredContent", "text")
+    assert_equal [2.0, 6.0], result.fetch("structuredContent").values_at("start_seconds", "end_seconds")
+  end
+
+  test "rerun_abair_asr refuses a clip longer than abair.ie takes" do
+    Fotheidil::ApiService.any_instance.expects(:recognise).never
+
+    post "/mcp",
+      params: rpc("tools/call", name: "rerun_abair_asr", arguments: {recording_id: voice_recordings(:one).id, start_seconds: 0, end_seconds: 45}),
+      headers: json_headers("Bearer #{@token.token}")
+
+    result = mcp_result(response)
+    assert result["isError"], "expected an error result for a long clip"
+    assert_match(/limited to 30 seconds/, result.dig("content", 0, "text"))
   end
 
   test "calls the get_dictionary_entry tool" do

@@ -18,6 +18,23 @@ module Fotheidil
       response
     end
 
+    test "recognise returns the text and abair.ie's request id" do
+      response = stub_response(code: 200, body: {"text" => "tá mé go maith", "captpunct_applied" => false})
+      response.stubs(:headers).returns({"abair-request-id" => "req-1"})
+      HTTParty.expects(:post).with { |url, options| url.end_with?("/recognition/batch") && options[:body][:captpunct] == false }.returns(response)
+
+      result = @service.recognise(@file)
+
+      assert_equal({"text" => "tá mé go maith", "captpunct_applied" => false, "request_id" => "req-1"}, result)
+    end
+
+    test "recognise raises on an API error" do
+      HTTParty.stubs(:post).returns(stub_response(code: 403, body: {"message" => "Your account tier does not permit use of this endpoint."}))
+
+      error = assert_raises(ApiService::Error) { @service.recognise(@file) }
+      assert_match(/403/, error.message)
+    end
+
     test "submit returns the job id" do
       HTTParty.stubs(:post).returns(stub_response(code: 200, body: {"id" => 3826, "status" => "queued"}))
 
