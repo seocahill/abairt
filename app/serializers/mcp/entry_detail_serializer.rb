@@ -11,6 +11,7 @@ class Mcp::EntryDetailSerializer < Mcp::EntrySerializer
       {
         event: version.event,
         whodunnit: version.whodunnit,
+        via: version.via,
         changed_at: version.created_at&.iso8601,
         changes: (version.changeset if version.respond_to?(:changeset))
       }.compact

@@ -172,4 +172,27 @@ class TranscriptionRunTest < ActiveSupport::TestCase
     run.update!(unheard_entry_ids: [later.id, earlier.id])
     assert_equal [earlier, later], run.unheard_entries.to_a
   end
+
+  def assistant_run(**attrs)
+    TranscriptionRun.new({voice_recording: @recording, requested_by: users(:admin), source: :assistant, status: :ready,
+                          started_at: Time.current, finished_at: Time.current}.merge(attrs))
+  end
+
+  test "an assistant run is ready without a Fotheidil job and is never accepted in bulk" do
+    run = assistant_run
+
+    assert run.valid?, run.errors.full_messages.to_sentence
+    refute run.bulk_acceptable?
+    assert TranscriptionRun.new(voice_recording: @recording, requested_by: users(:admin)).bulk_acceptable?
+  end
+
+  test "a recording has one assistant run with suggestions waiting at a time, apart from its re-transcriptions" do
+    first = assistant_run
+    first.save!
+    first.transcription_candidates.create!(kind: :new_segment, region_start: 1, region_end: 2, word_or_phrase: "a line")
+
+    refute assistant_run.valid?
+    assert TranscriptionRun.new(voice_recording: @recording, requested_by: users(:admin)).valid?
+    assert_equal [first], TranscriptionRun.assistant.awaiting_review.to_a
+  end
 end

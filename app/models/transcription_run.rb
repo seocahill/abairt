@@ -4,8 +4,13 @@
 # segments and turned into candidates for a person to accept or dismiss; a run
 # never writes to the recording's own segments or to its entries.
 #
-# Every run is a new Fotheidil job, so its video id is never one a recording
-# already has and never another run's.
+# Every Fotheidil run is a new Fotheidil job, so its video id is never one a
+# recording already has and never another run's.
+#
+# An `assistant` run holds Irish corrections the admin MCP assistant suggested
+# for lines it may not change itself (see Transcription::SuggestCorrection).
+# It has no Fotheidil job and is ready for review as soon as it is made; its
+# suggestions are decided one at a time, never accepted in bulk.
 class TranscriptionRun < ApplicationRecord
   belongs_to :voice_recording
   belongs_to :requested_by, class_name: "User"
@@ -13,9 +18,10 @@ class TranscriptionRun < ApplicationRecord
   has_many :transcription_candidates, dependent: :delete_all
 
   enum :status, {pending: 0, ready: 1, failed: 2}
+  enum :source, {fotheidil: 0, assistant: 1}
 
   validates :fotheidil_video_id, uniqueness: true, allow_nil: true
-  validates :fotheidil_video_id, presence: true, if: :ready?
+  validates :fotheidil_video_id, presence: true, if: -> { ready? && fotheidil? }
   validates :finished_at, presence: true, unless: :pending?
   validate :segments_is_a_list
   validate :new_fotheidil_job, if: :fotheidil_video_id_changed?
@@ -29,6 +35,7 @@ class TranscriptionRun < ApplicationRecord
 
   scope :newest_first, -> { order(created_at: :desc, id: :desc) }
   scope :abandoned, -> { pending.where(created_at: ...ABANDONED_AFTER.ago) }
+  scope :awaiting_review, -> { ready.where(id: TranscriptionCandidate.pending.select(:transcription_run_id)) }
 
   def abandoned?
     pending? && created_at.present? && created_at < ABANDONED_AFTER.ago
@@ -59,6 +66,13 @@ class TranscriptionRun < ApplicationRecord
     ready? && pending_counts.values.sum.positive?
   end
 
+  # "Accept all" is for a fresh machine transcription. The assistant's
+  # suggestions are often for lines a person has worked on, so each is decided
+  # on its own.
+  def bulk_acceptable?
+    fotheidil?
+  end
+
   private
 
   def segments_is_a_list
@@ -76,11 +90,13 @@ class TranscriptionRun < ApplicationRecord
   end
 
   # A recording has one re-transcription at a time: a new one waits until the
-  # last has finished and been reviewed, so no candidate is left unseen.
+  # last has finished and been reviewed, so no candidate is left unseen. The
+  # assistant's suggestions are counted apart, so they never hold up a
+  # re-transcription, nor one hold up the other.
   def one_open_run_per_recording
     return if voice_recording.blank?
 
-    others = voice_recording.transcription_runs.where.not(id: id)
+    others = voice_recording.transcription_runs.where(source: source).where.not(id: id)
     if others.pending.where(created_at: ABANDONED_AFTER.ago..).exists?
       errors.add(:base, "A re-transcription of this recording is already running")
     elsif others.ready.joins(:transcription_candidates).merge(TranscriptionCandidate.pending).exists?

@@ -265,6 +265,9 @@
       <% if @can_retranscribe %>
         <%= render "transcription_runs/status", recording: @recording, run: @transcription_run %>
       <% end %>
+      <% if @assistant_run %>
+        <%= render "transcription_runs/assistant_status", run: @assistant_run %>
+      <% end %>
       <% if search_to_moment? %>
         <%= form_with url: voice_recording_path(@recording), method: :get, class: "mb-3 md:mb-4 flex gap-2" do %>
           <%= search_field_tag :q, params[:q], placeholder: "Search this recording", "aria-label": "Search this recording",

@@ -40,7 +40,7 @@ CREATE INDEX "index_conversations_on_user_id" ON "conversations" ("user_id");
 CREATE INDEX "index_conversations_on_voice_recording_id" ON "conversations" ("voice_recording_id");
 CREATE TABLE IF NOT EXISTS "active_storage_blobs" ("id" integer NOT NULL PRIMARY KEY, "key" varchar(255) NOT NULL, "filename" varchar(255) NOT NULL, "content_type" varchar(255) DEFAULT NULL, "metadata" text DEFAULT NULL, "service_name" varchar(255) NOT NULL, "byte_size" integer NOT NULL, "checksum" varchar(255) DEFAULT NULL, "created_at" datetime NOT NULL);
 CREATE UNIQUE INDEX "index_active_storage_blobs_on_key" ON "active_storage_blobs" ("key");
-CREATE TABLE IF NOT EXISTS "versions" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "item_type" varchar NOT NULL, "item_id" bigint NOT NULL, "event" varchar NOT NULL, "whodunnit" varchar, "object" json, "created_at" datetime(6));
+CREATE TABLE IF NOT EXISTS "versions" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "item_type" varchar NOT NULL, "item_id" bigint NOT NULL, "event" varchar NOT NULL, "whodunnit" varchar, "object" json, "created_at" datetime(6), "via" varchar);
 CREATE INDEX "index_versions_on_item_type_and_item_id" ON "versions" ("item_type", "item_id");
 CREATE TABLE IF NOT EXISTS "action_text_rich_texts" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "name" varchar NOT NULL, "body" text, "record_type" varchar NOT NULL, "record_id" bigint NOT NULL, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL);
 CREATE UNIQUE INDEX "index_action_text_rich_texts_uniqueness" ON "action_text_rich_texts" ("record_type", "record_id", "name");
@@ -229,7 +229,7 @@ CREATE TRIGGER update_users_search AFTER UPDATE ON users BEGIN
   INSERT INTO fts_users(fts_users, rowid, name) VALUES('delete', old.id, old.name);
   INSERT INTO fts_users(rowid, name) VALUES (new.id, new.name);
 END;
-CREATE TABLE IF NOT EXISTS "transcription_runs" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "voice_recording_id" integer NOT NULL, "requested_by_id" integer NOT NULL, "fotheidil_video_id" varchar, "status" integer DEFAULT 0 NOT NULL, "segments" json DEFAULT '[]' NOT NULL, "error" text, "started_at" datetime(6), "finished_at" datetime(6), "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, "unheard_entry_ids" json DEFAULT '[]' NOT NULL, CONSTRAINT "fk_rails_6f30324a69"
+CREATE TABLE IF NOT EXISTS "transcription_runs" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "voice_recording_id" integer NOT NULL, "requested_by_id" integer NOT NULL, "fotheidil_video_id" varchar, "status" integer DEFAULT 0 NOT NULL, "segments" json DEFAULT '[]' NOT NULL, "error" text, "started_at" datetime(6), "finished_at" datetime(6), "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, "unheard_entry_ids" json DEFAULT '[]' NOT NULL, "source" integer DEFAULT 0 NOT NULL, CONSTRAINT "fk_rails_6f30324a69"
 FOREIGN KEY ("voice_recording_id")
   REFERENCES "voice_recordings" ("id")
 , CONSTRAINT "fk_rails_ad230eef0c"
@@ -255,6 +255,7 @@ CREATE UNIQUE INDEX "index_transcription_candidates_on_run_entry_and_kind" ON "t
 CREATE TABLE IF NOT EXISTS "backup_checks" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "kind" varchar NOT NULL, "database_name" varchar NOT NULL, "ok" boolean NOT NULL, "details" text, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL);
 CREATE INDEX "index_backup_checks_on_kind_and_created_at" ON "backup_checks" ("kind", "created_at");
 INSERT INTO "schema_migrations" (version) VALUES
+('20261205090000'),
 ('20261202090000'),
 ('20261124090000'),
 ('20261123222228'),

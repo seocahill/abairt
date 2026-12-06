@@ -74,7 +74,7 @@ module Transcription
       return fail_with("This line is confirmed. Deconfirm it first to use the new text.") if entry.confirmed?
       return fail_with("This line has changed since the page was loaded. Look at it again before choosing.") if changed_since_seen?(entry)
 
-      entry.update!(word_or_phrase: @candidate.word_or_phrase)
+      PaperTrail.request(controller_info: {via: via}) { entry.update!(word_or_phrase: @candidate.word_or_phrase) }
       resolve!(translation_at_acceptance: entry.translation)
     end
 
@@ -98,6 +98,12 @@ module Transcription
 
     def resolve!(**attrs)
       @candidate.update!(status: :accepted, resolved_by: @user, resolved_at: Time.current, **attrs)
+    end
+
+    # Marks the version when the text was the assistant's suggestion, so the
+    # history shows where it came from as well as who chose it.
+    def via
+      SuggestCorrection::VIA_ACCEPTED if @candidate.transcription_run.assistant?
     end
 
     def changed_since_seen?(entry)
