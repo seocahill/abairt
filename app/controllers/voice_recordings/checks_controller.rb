@@ -18,6 +18,7 @@ module VoiceRecordings
 
       @following = @queue.following(@entry)
       @preceding = @queue.preceding(@entry)
+      @context = @queue.context(@entry) if @voice_recording.media.attached?
     end
 
     def update

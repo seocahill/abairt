@@ -35,6 +35,19 @@
         <span class="text-sm text-gray-500"><%= format_duration(@entry.region_start) %> - <%= format_duration(@entry.region_end) %> · <%= @entry.speaker&.name || "No speaker" %></span>
       </div>
       <audio data-check-target="audio" src="<%= audio_url %>" preload="auto"></audio>
+      <% if @context %>
+        <%# The two lines either side, from the whole recording, to judge this one in context. %>
+        <div class="mb-3">
+          <button type="button" data-testid="play-context"
+                  class="text-sm bg-gray-100 text-gray-700 hover:bg-gray-200 px-3 py-2 rounded-sm min-h-[44px]"
+                  title="Play with the lines around it (Alt+C)"
+                  data-action="check#playContext">
+            Play with context (<%= format_duration(@context.first) %> - <%= format_duration(@context.last) %>)
+          </button>
+          <audio data-check-target="contextAudio" src="<%= url_for(@voice_recording.media) %>" preload="none"
+                 data-context-start="<%= @context.first %>" data-context-end="<%= @context.last %>"></audio>
+        </div>
+      <% end %>
 
       <%= form_with model: @entry, scope: :dictionary_entry, url: voice_recording_check_path(@voice_recording, entry_id: @entry.id), method: :patch, data: {check_target: "form"} do |form| %>
         <div class="space-y-3">
@@ -61,7 +74,7 @@
         <% end %>
       </div>
 
-      <p class="mt-3 text-xs text-gray-500 hidden md:block">Enter confirms and moves on (Shift+Enter for a new line) · Alt+Right / Ctrl+Left skip without confirming · Alt+R replays · Esc leaves</p>
+      <p class="mt-3 text-xs text-gray-500 hidden md:block">Enter confirms and moves on (Shift+Enter for a new line) · Alt+Right / Ctrl+Left skip without confirming · Alt+R replays · Alt+C plays it with the lines around it · Esc leaves</p>
     </div>
   <% else %>
     <div class="bg-white rounded-lg shadow-sm p-6 text-center">
