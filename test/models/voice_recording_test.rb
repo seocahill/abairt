@@ -62,14 +62,6 @@ class VoiceRecordingTest < ActiveSupport::TestCase
   # Job enqueueing is now handled explicitly in the controller, not via callbacks
   # See VoiceRecordingsController#create and test/controllers/voice_recordings_controller_test.rb
 
-  test "import_from_archive delegates to ArchiveImportService" do
-    mock_service = mock
-    mock_service.expects(:import_next_recording).returns(voice_recordings(:one))
-    ArchiveImportService.expects(:new).returns(mock_service)
-
-    VoiceRecording.import_from_archive
-  end
-
   test "calculate_duration reads a real file and returns zero for a non-media file" do
     recording = VoiceRecording.new
 

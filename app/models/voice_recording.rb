@@ -187,16 +187,6 @@ class VoiceRecording < ApplicationRecord
     raise
   end
 
-  # Import a new voice recording from the archive
-  def self.import_from_archive
-    ArchiveImportService.new.import_next_recording
-  end
-
-  # Import a specific MediaImport item
-  def self.import_from_media_import(media_import_id)
-    ArchiveImportService.new.import_specific_recording(media_import_id)
-  end
-
   def completed?
     return false if dictionary_entries_count.zero?
 

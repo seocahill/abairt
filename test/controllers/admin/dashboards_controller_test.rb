@@ -3,8 +3,8 @@ require "test_helper"
 module Admin
   class DashboardsControllerTest < ActionDispatch::IntegrationTest
     ALWAYS_LISTED = %w[/admin/users /admin_emails /admin/locations /admin/questions
-      /admin/media_imports /admin/data_dashboard /admin/asr /admin/training_progress
-      /admin/island_context_playground /flipper /jobs /admin/api].freeze
+      /admin/training_progress /flipper /jobs /admin/api].freeze
+    RETIRED = %w[/admin/media_imports /admin/data_dashboard /admin/asr /admin/island_context_playground].freeze
 
     setup do
       @admin = users(:one)
@@ -16,6 +16,19 @@ module Admin
       get admin_root_path
       assert_response :success
       ALWAYS_LISTED.each { |path| assert_select "main a[href=?]", path, true, "missing #{path}" }
+    end
+
+    test "retired pages (#203) are gone: not linked, and not routed" do
+      sign_in_as(@admin)
+      get admin_root_path
+      assert_response :success
+      RETIRED.each { |path| assert_select "a[href^=?]", path, false, "#{path} is still linked" }
+      assert_select "main h2", text: "Imports", count: 0
+
+      RETIRED.each do |path|
+        get path
+        assert_response :not_found, path
+      end
     end
 
     test "before any backup has run, the System section says so without an error" do

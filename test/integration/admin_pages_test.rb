@@ -22,7 +22,7 @@ class AdminPagesTest < ActionDispatch::IntegrationTest
   end
 
   test "admin tables use the shared table style inside a scrolling box" do
-    [admin_users_path, admin_locations_path, admin_media_imports_path, admin_api_index_path,
+    [admin_users_path, admin_locations_path, admin_api_index_path,
       admin_questions_path, admin_emails_path].each do |path|
       get path
       assert_select "table", minimum: 1
@@ -57,20 +57,7 @@ class AdminPagesTest < ActionDispatch::IntegrationTest
     assert_select "a", text: "Clear", count: 0
   end
 
-  test "media imports filter by status in the shared style, keeping the search" do
-    get admin_media_imports_path(status: "pending", search: "Recording")
-    assert_response :success
-    assert_select "a[aria-current=true]", text: /\APending \(/
-    assert_select "a[href=?]", admin_media_imports_path(status: "failed", search: "Recording"), text: /\AFailed/
-    assert_select "a[href=?]", admin_media_imports_path(search: "Recording"), text: /\AAll/
-  end
-
-  test "searching media imports and API tokens works (no Postgres-only SQL)" do
-    get admin_media_imports_path(search: "test1")
-    assert_response :success
-    assert_select "td a", text: media_imports(:one).title
-    assert_select "td a", text: media_imports(:two).title, count: 0
-
+  test "searching API tokens works (no Postgres-only SQL)" do
     @admin.update!(api_token: "token-for-search")
     get admin_api_index_path(search: @admin.email)
     assert_response :success
@@ -87,22 +74,11 @@ class AdminPagesTest < ActionDispatch::IntegrationTest
     get admin_users_path
     assert_select "input[type=submit][value=?][data-turbo-confirm]", "Bulk Reject Selected"
 
-    get admin_media_import_path(media_imports(:one))
-    assert_select "form[action=?][data-turbo-confirm]", admin_media_import_path(media_imports(:one))
-
     email = emails(:one)
     email.update_column(:sent_at, nil)
     get admin_email_path(email)
     assert_select "form[action=?][data-turbo-confirm]", send_email_admin_email_path(email)
     assert_select "[data-confirm]", count: 0
-  end
-
-  test "the data dashboard loads when entries have no region times" do
-    @admin.update!(dialect: :acaill, voice: :female)
-    assert DictionaryEntry.where(speaker: @admin, region_start: nil).exists?
-
-    get admin_data_dashboard_path
-    assert_response :success
   end
 
   private
@@ -111,14 +87,11 @@ class AdminPagesTest < ActionDispatch::IntegrationTest
     user = users(:two)
     email = emails(:one)
     location = locations(:belmullet)
-    media_import = media_imports(:one)
     [
       admin_root_path, admin_users_path, admin_user_path(user), new_admin_user_path, edit_admin_user_path(user),
       admin_emails_path, new_admin_email_path, admin_email_path(email), edit_admin_email_path(email),
       admin_locations_path, edit_admin_location_path(location), admin_questions_path,
-      admin_media_imports_path, new_admin_media_import_path, admin_media_import_path(media_import),
-      edit_admin_media_import_path(media_import), admin_data_dashboard_path, admin_asr_index_path,
-      admin_training_progress_index_path, admin_island_context_playground_path, admin_api_index_path
+      admin_training_progress_index_path, admin_api_index_path
     ]
   end
 end
