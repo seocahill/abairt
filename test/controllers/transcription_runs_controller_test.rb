@@ -442,6 +442,18 @@ class TranscriptionRunsControllerTest < ActionDispatch::IntegrationTest
     assert @suggestion.reload.pending?
   end
 
+  test "an admin reviewing a line sees its notes; the recording's owner doesn't" do
+    run = ready_run
+    @entry.entry_notes.create!(user: users(:admin), body: "Listen for the broad r")
+
+    get transcription_run_url(run)
+    assert_select "[data-testid=entry-notes]", count: 0
+
+    sign_in_as users(:admin)
+    get transcription_run_url(run)
+    assert_select "##{ActionView::RecordIdentifier.dom_id(@differs)} [data-testid=entry-notes]", /Listen for the broad r/
+  end
+
   test "using an assistant's suggestion is the person's versioned change, marked as the assistant's suggestion" do
     sign_in_as users(:admin)
     assistant_run

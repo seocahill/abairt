@@ -21,6 +21,12 @@ class DictionaryEntryPolicy < ApplicationPolicy
     user && (user.admin? || user == record.owner)
   end
 
+  # Adding a note changes nothing else on the entry, so confirmed entries take
+  # notes too. The same people who can confirm can add one.
+  def add_note?
+    confirm?
+  end
+
   def add_region?
     update?
   end

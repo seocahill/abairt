@@ -21,6 +21,7 @@ class DictionaryEntry < ApplicationRecord
   has_many :asr_hypotheses, dependent: :destroy
   has_many :transcription_candidates, dependent: :destroy
   has_many :asr_eval_set_entries, dependent: :restrict_with_error
+  has_many :entry_notes, -> { in_order }, dependent: :delete_all, inverse_of: :dictionary_entry
 
   acts_as_taggable_on :tags
 

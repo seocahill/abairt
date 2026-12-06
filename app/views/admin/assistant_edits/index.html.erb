@@ -88,6 +88,7 @@
                 <% unless entry.nil? || row.unchanged_since? %>
                   <p class="mt-1 text-xs text-amber-700" data-testid="changed-since">Changed since. Now: <%= row.current %></p>
                 <% end %>
+                <%= render "entry_notes/list", notes: entry.entry_notes if entry %>
               </td>
               <td class="align-top">
                 <p class="text-gray-700 italic"><%= entry&.translation.presence || "—" %></p>

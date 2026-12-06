@@ -5,7 +5,7 @@
 class GetDictionaryEntryTool < ApplicationTool
   tool_name "get_dictionary_entry"
   description "Fetch a single abairt dictionary entry by id in full detail: translation, dialect, " \
-              "speaker, tags, audio, the source recording and its edit history."
+              "speaker, tags, notes, audio, the source recording and its edit history."
   input_schema(
     properties: {id: {type: "integer", description: "The dictionary entry id"}},
     required: ["id"]
@@ -15,7 +15,7 @@ class GetDictionaryEntryTool < ApplicationTool
     guard do
       entry = DictionaryEntry
         .includes(
-          :speaker, :translator, :tags, :versions,
+          :speaker, :translator, :tags, :versions, {entry_notes: :user},
           {media_attachment: :blob},
           {voice_recording: [:users, {media_attachment: :blob}, {audio_track_attachment: :blob}]}
         )

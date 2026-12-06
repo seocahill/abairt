@@ -51,7 +51,8 @@ class McpEndpointTest < ActionDispatch::IntegrationTest
     %w[search_dictionary_entries get_dictionary_entry list_recent_transcriptions
       context_search get_voice_recording list_voice_recordings list_speakers get_speaker
       list_tags
-      save_translation save_transcription create_dictionary_entry set_entry_accuracy tag_entry].each do |name|
+      save_translation save_transcription create_dictionary_entry set_entry_accuracy tag_entry
+      append_entry_note].each do |name|
       assert_includes tool_names, name
     end
   end
@@ -126,6 +127,54 @@ class McpEndpointTest < ActionDispatch::IntegrationTest
     result = mcp_result(response)
     assert result["isError"], "expected an error result for a locked confirmed entry"
     refute_equal "nope", confirmed.reload.translation
+  end
+
+  test "append_entry_note adds a note to a confirmed entry, keeping earlier notes and changing nothing else" do
+    entry = dictionary_entries(:two) # confirmed
+    earlier = entry.entry_notes.create!(user: users(:one), body: "An earlier note")
+
+    assert_no_difference -> { entry.versions.count } do
+      post "/mcp",
+        params: rpc("tools/call", name: "append_entry_note", arguments: {id: entry.id, note: "  Also heard in Acaill  "}),
+        headers: json_headers("Bearer #{@token.token}")
+    end
+    assert_response :success
+
+    result = mcp_result(response)
+    refute result["isError"], "expected a successful tool result"
+    notes = result.fetch("structuredContent").fetch("entry_notes")
+    assert_equal ["An earlier note", "Also heard in Acaill"], notes.pluck("body")
+    assert_equal [users(:one).name, @admin.name], notes.pluck("by")
+    assert_equal "mcp", notes.last["via"]
+
+    entry.reload
+    assert entry.confirmed?
+    assert_equal ["Cén chaoi gur éirigh leat", "How did you get on"], [entry.word_or_phrase, entry.translation]
+    assert_equal "An earlier note", earlier.reload.body
+  end
+
+  test "append_entry_note refuses a blank note" do
+    entry = dictionary_entries(:one)
+
+    assert_no_difference -> { EntryNote.count } do
+      post "/mcp",
+        params: rpc("tools/call", name: "append_entry_note", arguments: {id: entry.id, note: "   "}),
+        headers: json_headers("Bearer #{@token.token}")
+    end
+
+    assert mcp_result(response)["isError"], "expected an error result for a blank note"
+  end
+
+  test "get_dictionary_entry includes the entry's notes" do
+    entry = dictionary_entries(:one)
+    entry.entry_notes.create!(user: @admin, body: "Check the speaker's other recordings", via: "mcp")
+
+    post "/mcp",
+      params: rpc("tools/call", name: "get_dictionary_entry", arguments: {id: entry.id}),
+      headers: json_headers("Bearer #{@token.token}")
+
+    payload = JSON.parse(mcp_result(response).fetch("content").first.fetch("text"))
+    assert_equal ["Check the speaker's other recordings"], payload.fetch("entry_notes").pluck("body")
   end
 
   test "calls the get_dictionary_entry tool" do

@@ -34,6 +34,16 @@ class Admin::AssistantEditsControllerTest < ActionDispatch::IntegrationTest
     assert_select "##{dom_id(version)} form[action='#{reify_path(version_id: version.id)}']"
   end
 
+  test "shows the notes on each changed line" do
+    version = edit(@entry, "Bhí sé ag cur báistí")
+    @entry.entry_notes.create!(user: @admin, body: "Speaker drops the final vowel", via: "mcp")
+
+    get admin_assistant_edits_url
+
+    assert_select "##{dom_id(version)} [data-testid=entry-notes]", /Speaker drops the final vowel/
+    assert_select "##{dom_id(version)} [data-testid=entry-notes]", /via the assistant/
+  end
+
   test "filters by recording, day and kind" do
     applied = edit(@entry, "Bhí sé ag cur báistí")
     accepted = edit(@other, "Tá sé an-fhuar", via: "mcp_suggestion")
