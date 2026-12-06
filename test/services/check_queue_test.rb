@@ -42,4 +42,20 @@ class CheckQueueTest < ActiveSupport::TestCase
     assert_equal 2, queue.remaining
     assert_equal 3, queue.total
   end
+
+  test "the context runs from two lines before to two after, checked or not" do
+    @fourth, @fifth = [4, 5].map do |n|
+      DictionaryEntry.create!(voice_recording: @recording, speaker: users(:one), owner: users(:one),
+        word_or_phrase: "line #{n}", region_start: n, region_end: n + 1, accuracy_status: :confirmed)
+    end
+
+    assert_equal [1.0, 6.0], @queue.context(@third)
+    assert_equal [1.0, 4.0], @queue.context(@first)
+    assert_equal [1.0, 3.0], @queue.context(@first, around: 1)
+  end
+
+  test "a line with no times has no context" do
+    @first.update_columns(region_start: nil, region_end: nil)
+    assert_nil @queue.context(@first.reload)
+  end
 end

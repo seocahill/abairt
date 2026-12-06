@@ -83,4 +83,19 @@ class VoiceRecordings::ChecksControllerTest < ActionDispatch::IntegrationTest
     end
     assert_equal "line 1", @first.edits.first.reify.word_or_phrase
   end
+
+  test "offers the line with the lines around it, from the whole recording" do
+    @recording.media.attach(io: StringIO.new("fake audio"), filename: "test.mp3", content_type: "audio/mpeg")
+
+    get voice_recording_check_url(@recording)
+
+    assert_select "[data-testid=play-context][data-action='check#playContext']"
+    assert_select "audio[data-check-target=contextAudio][data-context-start='1.0'][data-context-end='3.0']"
+  end
+
+  test "has no context button without the whole recording's audio" do
+    @recording.media.detach
+    get voice_recording_check_url(@recording)
+    assert_select "[data-testid=play-context]", false
+  end
 end

@@ -6,7 +6,7 @@ import { Controller } from "@hotwired/stimulus"
 // skipping uses Alt+Arrow and replaying Alt+R (Ctrl+Arrow and Ctrl+R belong to
 // the text field and the browser).
 export default class extends Controller {
-  static targets = ["audio", "form", "loop"]
+  static targets = ["audio", "form", "loop", "contextAudio"]
   static values = { previousUrl: String, nextUrl: String, exitUrl: String, start: Number, end: Number }
 
   connect() {
@@ -20,14 +20,40 @@ export default class extends Controller {
   disconnect() {
     document.removeEventListener("keydown", this.onKey)
     this.audioTarget.pause()
+    this.stopContext()
     this.audioTarget.removeEventListener("timeupdate", this.onTime)
   }
 
   replay() {
+    this.stopContext()
     const audio = this.audioTarget
     const start = () => { audio.currentTime = this.startValue; audio.play().catch(() => {}) }
     if (audio.readyState >= 1) start()
     else audio.addEventListener("loadedmetadata", start, { once: true })
+  }
+
+  // The line with the two either side of it, from the whole recording.
+  // Pressing it again while it plays stops it.
+  playContext() {
+    if (!this.hasContextAudioTarget) return
+    const audio = this.contextAudioTarget
+    if (!audio.paused) return this.stopContext()
+
+    this.audioTarget.pause()
+    const start = Number(audio.dataset.contextStart)
+    const end = Number(audio.dataset.contextEnd)
+    this.onContextTime = () => { if (audio.currentTime >= end) this.stopContext() }
+    audio.addEventListener("timeupdate", this.onContextTime)
+    const play = () => { audio.currentTime = start; audio.play().catch(() => {}) }
+    if (audio.readyState >= 1) play()
+    else audio.addEventListener("loadedmetadata", play, { once: true })
+  }
+
+  stopContext() {
+    if (!this.hasContextAudioTarget) return
+    this.contextAudioTarget.pause()
+    if (this.onContextTime) this.contextAudioTarget.removeEventListener("timeupdate", this.onContextTime)
+    this.onContextTime = null
   }
 
   toggleLoop() {
@@ -47,6 +73,7 @@ export default class extends Controller {
     if (event.key === "Escape") return this.go(this.exitUrlValue)
     if (!event.altKey) return
     if (event.key.toLowerCase() === "r") { event.preventDefault(); this.replay() }
+    if (event.key.toLowerCase() === "c") { event.preventDefault(); this.playContext() }
     if (event.key === "ArrowRight") { event.preventDefault(); this.go(this.nextUrlValue) }
     if (event.key === "ArrowLeft") { event.preventDefault(); this.go(this.previousUrlValue) }
   }
