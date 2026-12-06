@@ -131,6 +131,7 @@ Rails.application.routes.draw do
 
     resources :asr, only: [:index]
     resources :training_progress, only: [:index]
+    resources :assistant_edits, only: [:index]
 
     get "island_context_playground", to: "island_context_playground#index", as: :island_context_playground
 
