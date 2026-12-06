@@ -29,14 +29,7 @@ class CheckQueue
   # line `around` after it, checked or not, so it can be heard in context.
   #   CheckQueue.new(recording).context(entry) # => [12.4, 31.0]
   def context(entry, around: 2)
-    return if entry.region_start.nil? || entry.region_end.nil?
-
-    lines = @recording.dictionary_entries.where.not(region_start: nil).where.not(region_end: nil)
-    before = lines.where("region_start < :start OR (region_start = :start AND id < :id)", start: entry.region_start, id: entry.id)
-      .reorder(region_start: :desc, id: :desc).limit(around).pluck(:region_start)
-    after = lines.where("region_start > :start OR (region_start = :start AND id > :id)", start: entry.region_start, id: entry.id)
-      .reorder(:region_start, :id).limit(around).pluck(:region_end)
-    [[entry.region_start, *before].min.to_f, [entry.region_end, *after].max.to_f]
+    LineContext.new([@recording.id]).around(entry, lines: around)
   end
 
   def remaining
