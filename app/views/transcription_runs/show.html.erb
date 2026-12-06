@@ -2,7 +2,7 @@
   <div class="flex items-center justify-between mb-2">
     <%= link_to "← #{@recording.title}", voice_recording_path(@recording), class: "text-blue-600 hover:text-blue-800 min-h-[44px] inline-flex items-center" %>
   </div>
-  <h1 class="text-lg font-semibold text-gray-900 mb-1">New transcription</h1>
+  <h1 class="text-lg font-semibold text-gray-900 mb-1"><%= @run.assistant? ? "Assistant suggestions" : "New transcription" %></h1>
 
   <% if @run.pending? %>
     <p class="text-sm text-gray-600">Still re-transcribing. Come back when it has finished.</p>
@@ -13,7 +13,7 @@
 
     <% if @candidates.empty? %>
       <div class="bg-white rounded-lg shadow-sm p-6 text-center">
-        <p class="text-lg font-medium text-gray-900"><%= @hide_cosmetic ? "Nothing here but case and punctuation." : "The new transcription says the same as the current lines." %></p>
+        <p class="text-lg font-medium text-gray-900"><%= @hide_cosmetic ? "Nothing here but case and punctuation." : (@run.assistant? ? "No suggestions." : "The new transcription says the same as the current lines.") %></p>
       </div>
     <% else %>
       <% audio_url = transcription_run_audio_url(@recording) %>

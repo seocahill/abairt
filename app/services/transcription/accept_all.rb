@@ -8,6 +8,7 @@ module Transcription
   #   differing line whose entry is unconfirmed. Confirmed entries and new
   #   segments are left for a person. With `hide_cosmetic`, lines that differ
   #   only in case or punctuation are left too, as the page doesn't show them.
+  #   Never for the assistant's suggestions (TranscriptionRun#bulk_acceptable?).
   # - `kind: :timing` gives every pending line without times the times found
   #   for it. Its text is never touched.
   #
@@ -38,6 +39,8 @@ module Transcription
     private
 
     def candidates
+      return [] if @kind == :differs && !@run.bulk_acceptable?
+
       scope = (@kind == :timing) ? @run.transcription_candidates.timing_in_bulk : @run.transcription_candidates.acceptable_in_bulk
       candidates = scope.includes(:dictionary_entry).in_time_order.to_a
       @hide_cosmetic ? candidates.reject(&:cosmetic?) : candidates

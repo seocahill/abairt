@@ -5,7 +5,7 @@
     <% if counts.values.sum.zero? %>
       Every line has been reviewed.
     <% else %>
-      <%= pending_candidates_summary(run) %>, waiting for you. Lines where the new text is the same are not shown.
+      <%= pending_candidates_summary(run) %>, waiting for you.<%= run.assistant? ? " Each is the assistant's correction of a line it was not sure it could change itself: decide them one at a time." : " Lines where the new text is the same are not shown." %>
     <% end %>
   </p>
   <p class="text-sm mt-1">
@@ -20,7 +20,7 @@
     <% bulk = run.transcription_candidates.acceptable_in_bulk.includes(:dictionary_entry).to_a.then { |all| hide_cosmetic ? all.reject(&:cosmetic?) : all }.size %>
     <% timing = counts.fetch("timing", 0) %>
     <div class="flex flex-col sm:flex-row gap-2 mt-3">
-      <% if bulk.positive? %>
+      <% if bulk.positive? && run.bulk_acceptable? %>
         <%= button_to "Accept all (#{bulk})", transcription_run_acceptance_path(run),
             params: {seen_at: seen_at.to_r.to_s, hide_cosmetic: (1 if hide_cosmetic)}.compact,
             class: "w-full bg-blue-600 text-white px-3 py-2 rounded-sm hover:bg-blue-700 transition-colors min-h-[44px]",

@@ -20,7 +20,9 @@ class McpController < ActionController::API
       instructions: "Research and edit the abairt Irish-language corpus as a translation " \
                     "assistant: search and read dictionary entries (including unconfirmed " \
                     "drafts), recordings and their segments, speaker/dialect context and " \
-                    "translation history, and save translations, tags and confirmations. " \
+                    "translation history, save translations, tags and confirmations, and " \
+                    "correct Irish transcriptions (saved directly on untouched machine ASR, " \
+                    "otherwise queued for a person to review). " \
                     "All edits are versioned and reversible.",
       tools: ApplicationTool.all,
       server_context: {

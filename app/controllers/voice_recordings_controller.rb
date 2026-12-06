@@ -308,10 +308,12 @@ class VoiceRecordingsController < ApplicationController
     Flipper.enabled?(:f133_retranscribe, current_user)
   end
 
-  # The latest re-transcription for the status strip, and which of the shown
-  # lines have new Irish beside an older translation.
+  # The latest re-transcription for the status strip, the assistant's
+  # suggestions waiting for an admin, and which of the shown lines have new
+  # Irish beside an older translation.
   def set_transcription_review
-    @transcription_run = @recording.transcription_runs.newest_first.first
+    @transcription_run = @recording.transcription_runs.fotheidil.newest_first.first
+    @assistant_run = @recording.transcription_runs.assistant.awaiting_review.newest_first.first if current_user&.admin?
     @can_retranscribe = @recording.media.attached? && TranscriptionRunPolicy.new(current_user, @transcription_run || TranscriptionRun.new(voice_recording: @recording)).create?
     @stale_translation_ids = TranscriptionCandidate.stale_translation_entry_ids(@entries.to_a)
   end

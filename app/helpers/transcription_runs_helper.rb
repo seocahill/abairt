@@ -15,9 +15,12 @@ module TranscriptionRunsHelper
     [safe_join(before, " "), safe_join(after, " ")]
   end
 
-  # "2 lines differ, 1 new, 3 need times" for a run's pending candidates.
+  # "2 lines differ, 1 new, 3 need times" for a run's pending candidates, or
+  # "2 suggestions" for the assistant's.
   def pending_candidates_summary(run)
     counts = run.pending_counts
+    return pluralize(counts.values.sum, "suggestion") if run.assistant?
+
     differs = counts.fetch("differs", 0)
     parts = ["#{pluralize(differs, "line")} #{(differs == 1) ? "differs" : "differ"}", "#{counts.fetch("new_segment", 0)} new"]
     parts << "#{counts["timing"]} #{(counts["timing"] == 1) ? "needs" : "need"} times" if counts["timing"].to_i.positive?

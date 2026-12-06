@@ -418,4 +418,70 @@ class TranscriptionRunsControllerTest < ActionDispatch::IntegrationTest
     get transcription_run_url(run, hide_cosmetic: 1)
     assert_select "##{ActionView::RecordIdentifier.dom_id(@cosmetic_candidate)}", /Kept current/
   end
+
+  # The admin MCP assistant's corrections for lines it may not change itself.
+  def assistant_run
+    run = @recording.transcription_runs.create!(source: :assistant, status: :ready, requested_by: users(:admin),
+      started_at: Time.current, finished_at: Time.current)
+    @suggestion = run.transcription_candidates.create!(dictionary_entry: @entry, region_start: 1, region_end: 3, word_or_phrase: "suggested words here")
+    run
+  end
+
+  test "an admin reviews the assistant's suggestions one at a time, never all at once" do
+    sign_in_as users(:admin)
+    run = assistant_run
+
+    get transcription_run_url(run)
+    assert_response :success
+    assert_select "h1", "Assistant suggestions"
+    assert_select "##{ActionView::RecordIdentifier.dom_id(@suggestion)}", /Suggested by the assistant/
+    assert_select "form[action='#{transcription_run_acceptance_path(run)}']", count: 0
+
+    post transcription_run_acceptance_url(run), params: {seen_at: 1.minute.from_now.to_r.to_s}
+    assert_equal "old words here", @entry.reload.word_or_phrase
+    assert @suggestion.reload.pending?
+  end
+
+  test "using an assistant's suggestion is the person's versioned change, marked as the assistant's suggestion" do
+    sign_in_as users(:admin)
+    assistant_run
+
+    patch transcription_candidate_url(@suggestion), params: {transcription_candidate: {status: "accepted", current_text: "old words here"}}, as: :turbo_stream
+
+    assert_response :success
+    assert_equal ["suggested words here", "the translation"], @entry.reload.slice(:word_or_phrase, :translation).values
+    version = @entry.versions.reorder(:id).last
+    assert_equal [users(:admin).id.to_s, "mcp_suggestion"], [version.whodunnit, version.via]
+    assert_equal "old words here", version.reify.word_or_phrase
+  end
+
+  test "the assistant's suggestions are for admins only, not the recording's owner" do
+    run = assistant_run # signed in as the owner
+
+    get transcription_run_url(run)
+    assert_response :redirect
+    patch transcription_candidate_url(@suggestion), params: {transcription_candidate: {status: "accepted", current_text: "old words here"}}
+    assert_equal "old words here", @entry.reload.word_or_phrase
+
+    get voice_recording_url(@recording)
+    assert_select "#assistant_run_status", count: 0
+  end
+
+  test "the recording page shows admins the assistant's suggestions apart from any re-transcription" do
+    sign_in_as users(:admin)
+    run = assistant_run
+
+    get voice_recording_url(@recording)
+    assert_select "#assistant_run_status [data-testid=assistant-summary]", /1 suggestion waiting/
+    assert_select "#assistant_run_status a[href='#{transcription_run_path(run)}']", "Review"
+    assert_select "#transcription_run_status button", "Re-transcribe"
+  end
+
+  test "waiting suggestions don't hold up a re-transcription" do
+    assistant_run
+
+    assert_difference -> { @recording.transcription_runs.fotheidil.count }, 1 do
+      post voice_recording_transcription_runs_url(@recording)
+    end
+  end
 end

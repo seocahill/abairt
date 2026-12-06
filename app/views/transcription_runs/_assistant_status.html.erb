@@ -1,0 +1,8 @@
+<%# The admin MCP assistant's corrections waiting for an admin (admins only). %>
+<div id="assistant_run_status" class="mb-3 md:mb-4 bg-white rounded-lg border border-purple-200 shadow-xs p-3 flex flex-wrap items-center justify-between gap-2">
+  <span class="text-sm text-gray-900 flex-1" data-testid="assistant-summary">
+    Assistant suggestions: <%= pending_candidates_summary(run) %> waiting
+  </span>
+  <%= link_to "Review", transcription_run_path(run),
+      class: "bg-purple-600 text-white px-3 py-2 rounded-sm hover:bg-purple-700 transition-colors min-h-[44px] inline-flex items-center justify-center" %>
+</div>

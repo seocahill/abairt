@@ -13,12 +13,12 @@ class DictionaryEntriesControllerTest < ActionDispatch::IntegrationTest
 
   test "should search index" do
     setup_search
-    get dictionary_entries_url, params: { search: "chaoí" }, as: :json
+    get dictionary_entries_url, params: {search: "chaoí"}, as: :json
     assert_response :success
     json_response = JSON.parse(response.body)
 
     assert_equal 1, json_response.length
-    assert_equal "Cén chaoi gur éirigh leat", json_response[0]['word_or_phrase']
+    assert_equal "Cén chaoi gur éirigh leat", json_response[0]["word_or_phrase"]
     # Add more assertions as needed
   end
 
@@ -28,8 +28,8 @@ class DictionaryEntriesControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "should create dictionary_entry" do
-    assert_difference('DictionaryEntry.count') do
-      post dictionary_entries_url, params: { dictionary_entry: {"speaker_id"=>"Seán Ó Cillín", "word_or_phrase"=>"An té nach ndeanfaidh a ghraithe in am, bíonn sé ina phleist", "translation"=>"The person who doesn't tend to their work in time is foolish", "tag_list"=>"seanchas"} }
+    assert_difference("DictionaryEntry.count") do
+      post dictionary_entries_url, params: {dictionary_entry: {"speaker_id" => "Seán Ó Cillín", "word_or_phrase" => "An té nach ndeanfaidh a ghraithe in am, bíonn sé ina phleist", "translation" => "The person who doesn't tend to their work in time is foolish", "tag_list" => "seanchas"}}
     end
 
     assert_redirected_to dictionary_entries_url
@@ -38,6 +38,20 @@ class DictionaryEntriesControllerTest < ActionDispatch::IntegrationTest
   test "should show dictionary_entry" do
     get dictionary_entry_url(@dictionary_entry)
     assert_response :success
+  end
+
+  test "history marks the assistant's changes for admins only" do
+    entry = DictionaryEntry.create!(word_or_phrase: "orig", user_id: users(:one).id)
+    PaperTrail.request(whodunnit: users(:admin).id.to_s, controller_info: {via: "mcp"}) { entry.update!(word_or_phrase: "second") }
+
+    ApplicationController.any_instance.stubs(:admin_user?).returns(true)
+    get dictionary_entry_url(entry)
+    assert_select "tbody tr td", "#{users(:admin).name} (by the assistant)"
+
+    ApplicationController.any_instance.stubs(:admin_user?).returns(false)
+    get dictionary_entry_url(entry)
+    assert_select "tbody tr td", users(:admin).name
+    assert_no_match(/by the assistant/, response.body)
   end
 
   test "history lists only edits, numbered from 0, even with a creation version" do
@@ -57,12 +71,12 @@ class DictionaryEntriesControllerTest < ActionDispatch::IntegrationTest
 
   test "should update dictionary_entry" do
     users(:one).update_columns(role: User.roles[:teacher])
-    patch dictionary_entry_url(@dictionary_entry), params: { dictionary_entry: { translation: @dictionary_entry.translation, word_or_phrase: @dictionary_entry.word_or_phrase } }
+    patch dictionary_entry_url(@dictionary_entry), params: {dictionary_entry: {translation: @dictionary_entry.translation, word_or_phrase: @dictionary_entry.word_or_phrase}}
     assert_redirected_to dictionary_entry_url(@dictionary_entry)
   end
 
   test "should destroy dictionary_entry" do
-    assert_difference('DictionaryEntry.count', -1) do
+    assert_difference("DictionaryEntry.count", -1) do
       delete dictionary_entry_url(@dictionary_entry)
     end
 
