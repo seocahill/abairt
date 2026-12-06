@@ -57,6 +57,16 @@
                               data-controller="audio-player" data-action="audio-player#play"
                               data-audio-player-url-value="<%= url_for(entry.media) %>">▶</button>
                     <% end %>
+                    <% if row.context && entry.voice_recording&.media&.attached? %>
+                      <%# The line with the two either side of it, from the whole recording. %>
+                      <button type="button" aria-label="Play with the lines around it" title="Play with the lines around it (<%= format_duration(row.context.first) %> - <%= format_duration(row.context.last) %>)"
+                              class="shrink-0 bg-gray-100 text-gray-700 hover:bg-gray-200 px-2 rounded-full min-h-9 text-xs whitespace-nowrap"
+                              data-testid="play-context"
+                              data-controller="audio-player" data-action="audio-player#play"
+                              data-audio-player-url-value="<%= url_for(entry.voice_recording.media) %>"
+                              data-audio-player-start-value="<%= row.context.first %>"
+                              data-audio-player-end-value="<%= row.context.last %>">▶ context</button>
+                    <% end %>
                     <div>
                       <%= link_to "##{entry.id}", dictionary_entry_path(entry), class: "text-blue-600 hover:text-blue-800" %>
                       <% if entry.voice_recording %>

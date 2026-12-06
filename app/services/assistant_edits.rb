@@ -15,7 +15,8 @@ class AssistantEdits
     "accepted" => Transcription::SuggestCorrection::VIA_ACCEPTED
   }.freeze
 
-  Row = Data.define(:version, :entry, :before, :after, :translation_before, :by) do
+  # context: where to play the line from to hear the lines around it, or nil.
+  Row = Data.define(:version, :entry, :before, :after, :translation_before, :by, :context) do
     def current
       entry&.word_or_phrase
     end
@@ -41,20 +42,24 @@ class AssistantEdits
     return [] if versions.empty?
 
     entries = DictionaryEntry.where(id: versions.map(&:item_id))
-      .includes(:voice_recording, media_attachment: :blob).index_by(&:id)
+      .includes({voice_recording: {media_attachment: :blob}}, media_attachment: :blob).index_by(&:id)
     later = PaperTrail::Version.where(item_type: "DictionaryEntry", item_id: entries.keys)
       .where("id > ?", versions.map(&:id).min).order(:id).group_by(&:item_id)
 
     people = User.where(id: versions.map(&:whodunnit).compact).index_by { |user| user.id.to_s }
+    context = LineContext.new(entries.values.map(&:voice_recording_id).uniq)
 
-    versions.map { |version| row(version, entries[version.item_id], later.fetch(version.item_id, []), people[version.whodunnit]) }
+    versions.map do |version|
+      entry = entries[version.item_id]
+      row(version, entry, later.fetch(version.item_id, []), people[version.whodunnit], entry && context.around(entry))
+    end
   end
 
-  def self.row(version, entry, later, by)
+  def self.row(version, entry, later, by, context)
     following = later.find { |other| other.id > version.id }
     after = following ? following.object&.dig("word_or_phrase") : entry&.word_or_phrase
     Row.new(version:, entry:, before: version.object&.dig("word_or_phrase"), after:,
-      translation_before: version.object&.dig("translation"), by:)
+      translation_before: version.object&.dig("translation"), by:, context:)
   end
   private_class_method :row
 

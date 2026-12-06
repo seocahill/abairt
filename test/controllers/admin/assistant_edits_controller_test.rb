@@ -72,6 +72,18 @@ class Admin::AssistantEditsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "Bhí sé ag cur", @entry.reload.word_or_phrase
   end
 
+  test "plays a line with the lines around it, from the whole recording" do
+    version = edit(@entry, "Bhí sé ag cur báistí")
+    recording = voice_recordings(:one)
+    recording.media.attach(io: StringIO.new("fake audio"), filename: "test.mp3", content_type: "audio/mpeg")
+    line(recording, "roimhe", "before").update!(region_start: 0, region_end: 1)
+    line(recording, "ina dhiaidh", "after").update!(region_start: 2, region_end: 4)
+
+    get admin_assistant_edits_url
+
+    assert_select "##{dom_id(version)} [data-testid=play-context][data-audio-player-start-value='0.0'][data-audio-player-end-value='4.0']"
+  end
+
   test "is listed in the admin menu" do
     get admin_assistant_edits_url
     assert_select "a[href='#{admin_assistant_edits_path}']", "Assistant edits"
