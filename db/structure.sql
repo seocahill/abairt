@@ -259,7 +259,17 @@ FOREIGN KEY ("voice_recording_id")
   REFERENCES "voice_recordings" ("id")
 );
 CREATE UNIQUE INDEX "index_waveforms_on_voice_recording_id" ON "waveforms" ("voice_recording_id");
+CREATE TABLE IF NOT EXISTS "entry_notes" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "dictionary_entry_id" integer NOT NULL, "user_id" integer NOT NULL, "body" text NOT NULL, "via" varchar, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, CONSTRAINT "fk_rails_20293ac2bd"
+FOREIGN KEY ("dictionary_entry_id")
+  REFERENCES "dictionary_entries" ("id")
+, CONSTRAINT "fk_rails_ce4e8dab70"
+FOREIGN KEY ("user_id")
+  REFERENCES "users" ("id")
+);
+CREATE INDEX "index_entry_notes_on_dictionary_entry_id" ON "entry_notes" ("dictionary_entry_id");
+CREATE INDEX "index_entry_notes_on_user_id" ON "entry_notes" ("user_id");
 INSERT INTO "schema_migrations" (version) VALUES
+('20261206100000'),
 ('20261206090000'),
 ('20261205090000'),
 ('20261202090000'),

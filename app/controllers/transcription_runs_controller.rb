@@ -26,7 +26,7 @@ class TranscriptionRunsController < ApplicationController
     authorize @run
     @recording = @run.voice_recording
     @hide_cosmetic = params[:hide_cosmetic] == "1"
-    @candidates = visible(@run.transcription_candidates.includes(dictionary_entry: {media_attachment: :blob}).in_time_order.to_a)
+    @candidates = visible(@run.transcription_candidates.includes(dictionary_entry: [{media_attachment: :blob}, {entry_notes: :user}]).in_time_order.to_a)
     @unheard_entries = @run.unheard_entries.includes(media_attachment: :blob)
     @seen_at = Time.current
     @stale_translation_ids = TranscriptionCandidate.stale_translation_entry_ids(@candidates.filter_map(&:dictionary_entry))

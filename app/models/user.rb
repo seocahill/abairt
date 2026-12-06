@@ -40,6 +40,7 @@ class User < ApplicationRecord
   # translate any recording in the web app.
   has_many :claimed_voice_recordings, foreign_key: :claimed_by_id, class_name: "VoiceRecording"
   has_many :segment_prompts, foreign_key: :speaker_id
+  has_many :entry_notes, dependent: :restrict_with_error
   # Kept for the record of who re-transcribed and who chose (#133).
   has_many :requested_transcription_runs, class_name: "TranscriptionRun", foreign_key: :requested_by_id, dependent: :restrict_with_error
   has_many :resolved_transcription_candidates, class_name: "TranscriptionCandidate", foreign_key: :resolved_by_id, dependent: :restrict_with_error

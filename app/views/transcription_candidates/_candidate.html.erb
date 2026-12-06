@@ -71,6 +71,11 @@
     <p class="text-lg text-gray-900" data-testid="new-text"><%= candidate.word_or_phrase %></p>
   <% end %>
 
+  <%# Notes are admin research, kept off the page a recording's owner sees. %>
+  <% if entry && current_user&.admin? %>
+    <%= render "entry_notes/list", notes: entry.entry_notes %>
+  <% end %>
+
   <% if error %>
     <p class="mt-3 rounded-sm bg-red-100 text-red-800 px-3 py-2 text-sm" role="alert"><%= error %></p>
   <% end %>

@@ -1,0 +1,17 @@
+<%# An entry's notes, oldest first, for admins reviewing its changes. %>
+<% if notes.any? %>
+  <div class="mt-2 rounded-sm bg-amber-50 border border-amber-200 px-3 py-2 text-sm" data-testid="entry-notes">
+    <p class="text-xs font-semibold text-amber-800 uppercase tracking-wide">Notes</p>
+    <ul class="mt-1 space-y-1">
+      <% notes.each do |note| %>
+        <li>
+          <p class="text-gray-800 whitespace-pre-line"><%= note.body %></p>
+          <p class="text-xs text-gray-500">
+            <%= note.user.name %><%= " via the assistant" if note.via == Transcription::CorrectAsr::VIA %>,
+            <%= time_ago_in_words(note.created_at) %> ago
+          </p>
+        </li>
+      <% end %>
+    </ul>
+  </div>
+<% end %>

@@ -42,7 +42,7 @@ class AssistantEdits
     return [] if versions.empty?
 
     entries = DictionaryEntry.where(id: versions.map(&:item_id))
-      .includes({voice_recording: {media_attachment: :blob}}, media_attachment: :blob).index_by(&:id)
+      .includes({voice_recording: {media_attachment: :blob}}, {entry_notes: :user}, media_attachment: :blob).index_by(&:id)
     later = PaperTrail::Version.where(item_type: "DictionaryEntry", item_id: entries.keys)
       .where("id > ?", versions.map(&:id).min).order(:id).group_by(&:item_id)
 
