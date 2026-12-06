@@ -22,7 +22,8 @@ class AdminNavigation
         item("Locations", "Check and geocode where speakers are from.", routes.admin_locations_path)
       ],
       "Content" => [
-        item("Questions", "The question backlog and who is holding what.", routes.admin_questions_path)
+        item("Questions", "The question backlog and who is holding what.", routes.admin_questions_path),
+        item("Assistant edits", "Check the MCP assistant's changes to the Irish, by recording and day.", routes.admin_assistant_edits_path)
       ],
       "Data and ASR" => [
         item("Training progress", "Checked hours per speaker against targets.", routes.admin_training_progress_index_path)

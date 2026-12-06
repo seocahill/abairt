@@ -128,6 +128,7 @@ Rails.application.routes.draw do
     root to: "dashboards#show"
 
     resources :training_progress, only: [:index]
+    resources :assistant_edits, only: [:index]
 
     resources :api, only: [:index] do
       collection do
