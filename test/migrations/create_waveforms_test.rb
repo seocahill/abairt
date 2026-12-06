@@ -1,5 +1,5 @@
 require "test_helper"
-require Rails.root.join("db/migrate/20261205090000_create_waveforms")
+require Rails.root.join("db/migrate/20261206090000_create_waveforms")
 
 class CreateWaveformsTest < ActiveSupport::TestCase
   setup do

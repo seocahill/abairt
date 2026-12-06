@@ -260,6 +260,7 @@ FOREIGN KEY ("voice_recording_id")
 );
 CREATE UNIQUE INDEX "index_waveforms_on_voice_recording_id" ON "waveforms" ("voice_recording_id");
 INSERT INTO "schema_migrations" (version) VALUES
+('20261206090000'),
 ('20261205090000'),
 ('20261202090000'),
 ('20261124090000'),
