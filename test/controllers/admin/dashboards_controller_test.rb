@@ -21,12 +21,14 @@ module Admin
     test "retired pages (#203) are gone: not linked, and not routed" do
       sign_in_as(@admin)
       get admin_root_path
+      assert_response :success
+      RETIRED.each { |path| assert_select "a[href^=?]", path, false, "#{path} is still linked" }
+      assert_select "main h2", text: "Imports", count: 0
+
       RETIRED.each do |path|
-        assert_select "a[href=?]", path, false, "#{path} is still linked"
         get path
         assert_response :not_found, path
       end
-      assert_select "main h2", text: "Imports", count: 0
     end
 
     test "before any backup has run, the System section says so without an error" do
