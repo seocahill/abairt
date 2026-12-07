@@ -26,7 +26,8 @@ class AdminNavigation
         item("Assistant edits", "Check the MCP assistant's changes to the Irish, by recording and day.", routes.admin_assistant_edits_path)
       ],
       "Data and ASR" => [
-        item("Training progress", "Checked hours per speaker against targets.", routes.admin_training_progress_index_path)
+        item("Training progress", "Checked hours per speaker against targets.", routes.admin_training_progress_index_path),
+        item("Re-transcriptions", "Every re-transcription run: running, failed or waiting for review.", routes.admin_transcription_runs_path)
       ],
       "System" => [
         item("Feature flags", "Switch features on and off (Flipper).", "/flipper", turbo: false),

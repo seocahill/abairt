@@ -1,0 +1,66 @@
+<div>
+  <%= admin_page_header "Re-transcriptions", subtitle: "Every re-transcription run, newest first. Nothing changes on a recording until its lines are reviewed." %>
+
+  <%# Status filter %>
+  <div class="mb-4 flex flex-wrap items-center gap-2">
+    <%= admin_filter_link "All (#{@stats.values.sum})", admin_transcription_runs_path, current: params[:status].blank? %>
+    <% TranscriptionRun.statuses.each_key do |status| %>
+      <%= admin_filter_link "#{status.humanize} (#{@stats[status.to_sym] || 0})",
+            admin_transcription_runs_path(status: status), current: params[:status] == status %>
+    <% end %>
+  </div>
+
+  <div class="admin-table-wrap">
+    <table class="admin-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Recording</th>
+          <th>Requested by</th>
+          <th>Status</th>
+          <th>Waiting</th>
+          <th>Started</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @runs.each do |run| %>
+          <% waiting = @waiting.fetch(run.id, 0) %>
+          <tr>
+            <td><%= run.id %></td>
+            <td class="font-medium text-gray-900">
+              <%= link_to run.voice_recording.title.to_s.truncate(50), voice_recording_path(run.voice_recording), class: "text-blue-600 hover:underline" %>
+            </td>
+            <td><%= run.requested_by.name %></td>
+            <td>
+              <% if run.abandoned? %>
+                <span class="px-2 py-1 text-xs font-semibold rounded-full bg-red-100 text-red-800">Lost</span>
+              <% else %>
+                <% colours = {"pending" => "bg-blue-100 text-blue-800", "ready" => "bg-green-100 text-green-800", "failed" => "bg-red-100 text-red-800"} %>
+                <span class="px-2 py-1 text-xs font-semibold rounded-full <%= colours[run.status] %>"><%= run.status.humanize %></span>
+              <% end %>
+              <% if run.failed? && run.error.present? %>
+                <div class="mt-1 text-xs text-red-500 max-w-xs truncate" title="<%= run.error %>"><%= run.error.truncate(80) %></div>
+              <% end %>
+            </td>
+            <td class="text-gray-500">
+              <%= run.ready? && waiting.positive? ? pluralize(waiting, "line") : "—" %>
+            </td>
+            <td class="text-gray-500" title="<%= run.created_at.strftime("%Y-%m-%d %H:%M") %>">
+              <%= time_ago_in_words(run.created_at) %> ago
+            </td>
+            <td>
+              <% if run.ready? %>
+                <%= link_to waiting.positive? ? "Review" : "View", transcription_run_path(run), class: "text-blue-600 hover:underline text-xs" %>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="mt-4">
+    <%== @pagy.series_nav if @pagy.pages > 1 %>
+  </div>
+</div>
