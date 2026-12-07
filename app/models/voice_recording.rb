@@ -9,6 +9,8 @@ class VoiceRecording < ApplicationRecord
   has_many :users, -> { distinct }, through: :dictionary_entries, source: :speaker, class_name: "User"
   # The same speakers as `users`, for lists that preload them: the preload
   # reads one row per recording and speaker rather than every line (#207).
+  # speaker_lines are partial rows (no id) for that preload only; use
+  # dictionary_entries for lines.
   has_many :speaker_lines, -> { select(:voice_recording_id, :speaker_id).distinct }, class_name: "DictionaryEntry"
   has_many :speakers, -> { distinct }, through: :speaker_lines, source: :speaker
 

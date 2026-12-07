@@ -3,12 +3,6 @@ class VoiceRecordingsController < ApplicationController
   skip_after_action :verify_authorized, only: [:tags]
   PAGE_SIZE = 15 # Define the constant at the top of the controller
   LINES_PER_RECORDING = 3
-  # Ties fall back to id so infinite scroll's pages never overlap.
-  LIST_ORDERS = {
-    "newest" => {created_at: :desc, id: :desc},
-    "oldest" => {created_at: :asc, id: :asc},
-    "best" => {dictionary_entries_count: :desc, id: :desc}
-  }.freeze
 
   def index
     @new_voice_recording = VoiceRecording.new
@@ -18,8 +12,9 @@ class VoiceRecordingsController < ApplicationController
       @recording = VoiceRecording.find(params[:preview])
     end
 
-    @pagy, @recordings = pagy(listed_recordings.preload(:tags).with_attached_media, limit: PAGE_SIZE)
-    preload_card_speakers(@recordings)
+    list = recording_list
+    @pagy, @recordings = pagy(list.recordings.preload(:tags).with_attached_media, limit: PAGE_SIZE)
+    list.preload_speakers(@recordings)
     @line_matches = matching_lines(@recordings) if search_to_moment? && params[:search].present?
     # @regions = set_regions if @voice_recording
     @pins = place_pages? ? PlacePins.new.call : recording_pins
@@ -309,48 +304,9 @@ class VoiceRecordingsController < ApplicationController
     Flipper.enabled?(:f172_place_pages, current_user)
   end
 
-  # The list's recordings for the search, tag, voice and dialect in the URL,
-  # in the chosen order. Filters are id subqueries (see VoiceRecording), so
-  # there is no DISTINCT and pagy's count is the number you can scroll through.
-  def listed_recordings
-    records = VoiceRecording.all
-    if params[:search].present?
-      records = records.matching(params[:search], speakers: listed_speakers, lines: spoken_lines)
-    elsif params[:voice].present? || params[:dialect].present?
-      records = records.spoken_by(listed_speakers)
-    end
-    records = records.with_tag(params[:tag]) if params[:tag].present?
-    records.order(LIST_ORDERS.fetch(params[:order], LIST_ORDERS["newest"]))
-  end
-
-  # Voice and dialect apply to one speaker together, as they always have: a
-  # recording is listed when one of its speakers has both. An unknown value
-  # becomes IS NULL, and neither column is ever NULL, so it lists nothing.
-  def listed_speakers
-    speakers = User.all
-    speakers = speakers.where(voice: User.voices[params[:voice]]) if params[:voice].present?
-    speakers = speakers.where(dialect: User.dialects[params[:dialect]]) if params[:dialect].present?
-    speakers
-  end
-
-  # The cards name the speakers the filter matched, as they always have: with
-  # a dialect or voice, only those speakers; a recording found only by a
-  # speaker's name, only the speakers with that name. Filtered cards list them
-  # by id, as the old joined query did for dialect and search (its order for a
-  # voice filter followed no rule); unfiltered, in order of speech.
-  def preload_card_speakers(recordings)
-    speakers = listed_speakers
-    speakers = speakers.order(:id) if params[:search].present? || params[:voice].present? || params[:dialect].present?
-    if params[:search].present?
-      titled = VoiceRecording.where(id: recordings.map(&:id)).titled(params[:search], lines: spoken_lines).ids
-      named, recordings = recordings.partition { |recording| titled.exclude?(recording.id) }
-      preload_speakers(named, speakers.named_like(params[:search]))
-    end
-    preload_speakers(recordings, speakers)
-  end
-
-  def preload_speakers(recordings, speakers)
-    ActiveRecord::Associations::Preloader.new(records: recordings, associations: :speakers, scope: speakers).call
+  def recording_list
+    RecordingList.new(search: params[:search], tag: params[:tag], voice: params[:voice],
+      dialect: params[:dialect], order: params[:order], lines: spoken_lines)
   end
 
   # Lines that say the search, as a subquery, when search reaches the lines.

@@ -129,7 +129,7 @@ class RecordingsListTest < ActionDispatch::IntegrationTest
   # The map's pins pluck a few columns with their own small DISTINCT; this is
   # about the list's page and count.
   test "the list query is one subquery-filtered select, with no DISTINCT over whole rows or join of the lines" do
-    whole_row_distinct = /SELECT DISTINCT "voice_recordings"\."id", "voice_recordings"\."title", "voice_recordings"\."description"|COUNT\(DISTINCT|FROM \(SELECT DISTINCT/
+    whole_row_distinct = /SELECT DISTINCT "voice_recordings"\.\*|SELECT DISTINCT "voice_recordings"\."id", "voice_recordings"\."title", "voice_recordings"\."description"|COUNT\(DISTINCT|FROM \(SELECT DISTINCT/
     joined_page = /INNER JOIN "dictionary_entries".*LIMIT \? OFFSET \?/
     assert_no_queries_match(Regexp.union(whole_row_distinct, joined_page)) do
       get voice_recordings_url(view: "list", dialect: ACAILL, order: "best")
