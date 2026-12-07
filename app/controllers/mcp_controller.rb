@@ -23,7 +23,8 @@ class McpController < ActionController::API
                     "translation history, save translations, tags and confirmations, add notes to " \
                     "entries (kept alongside earlier notes, never replacing them), and " \
                     "correct Irish transcriptions (saved directly on untouched machine ASR, " \
-                    "otherwise queued for a person to review). " \
+                    "otherwise queued for a person to review), and read and correct the " \
+                    "locations speakers and recordings come from. " \
                     "All edits are versioned and reversible.",
       tools: ApplicationTool.all,
       server_context: {
