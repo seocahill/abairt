@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class Location < ApplicationRecord
+  has_paper_trail
+
   has_many :users
   has_many :voice_recordings
   has_many :voice_recording_locations, dependent: :destroy
@@ -14,7 +16,7 @@ class Location < ApplicationRecord
     barony: 2,
     county: 3,
     region: 4
-  }
+  }, validate: true
 
   enum :dialect_region, {
     erris: 0,        # Iorras - northwest Mayo
@@ -22,10 +24,12 @@ class Location < ApplicationRecord
     tourmakeady: 2,  # Tuar Mhic Éadaigh - south Mayo
     east_mayo: 3,    # East Mayo / Sligo border
     other: 4         # Other areas (Roscommon, etc.)
-  }
+  }, validate: true
 
   validates :name, presence: true
   validates :dialect_region, presence: true
+  validates :parent, presence: {message: "must be an existing location"}, unless: -> { parent_id.nil? }
+  validate :not_its_own_parent
 
   scope :with_coordinates, -> { where.not(latitude: nil, longitude: nil) }
   scope :by_dialect, ->(region) { where(dialect_region: region) }
@@ -236,5 +240,11 @@ class Location < ApplicationRecord
       Rails.logger.warn("Nominatim geocoding failed for '#{name}': #{e.message}")
       nil
     end
+  end
+
+  private
+
+  def not_its_own_parent
+    errors.add(:parent_id, "can't be the location itself") if parent_id.present? && parent_id == id
   end
 end
