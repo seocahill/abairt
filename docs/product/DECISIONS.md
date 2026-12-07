@@ -36,10 +36,12 @@ directly to state standing preferences.
 - Major front-end upgrades (Tailwind and the like) must follow the upgrade guide and be checked page by page for visual or functional regressions. Modernising the layout to current primitives is welcome if it stays as functional (owner, 2026-11-22, #181).
 - Tidy-up phase: retire features with no residual value rather than polish them (owner, 2026-11-23, #203).
 - The "never write Irish forms" rule was read too strictly for language rules the app needs, such as the mutation table in #171: the owner let the builder encode it for review in the PR and may narrow the rule's wording (owner, 2026-11-22, #171). Corpus content (transcriptions, translations, glosses, dictionary entries) is still never written by agents.
+- Backups (owner, 2026-12-06, #243/#246): keep the snapshot backups from #230, primary database only (vectors is rebuilt from it, #248). Don't propose Litestream again.
 
 ## Log
 
 <!-- - YYYY-MM-DD #<issue> <title> — approved | rejected: <reason> -->
+- 2026-12-03 #243 Canonical Rails SQLite setup with Litestream backups — approved (owner's own issue); later closed as not planned on 2026-12-06: the owner kept the snapshot backups (#230) instead, see #246
 - 2026-11-23 #203 Retire features (media imports, data dashboard, ASR quality, island context playground, status) — approved (owner's own issue)
 - 2026-11-22 #188 Recording cards play direct from storage, and vendor the CDN JavaScript — approved (owner's follow-up to #123)
 - 2026-11-22 #121 Simplify users: minimal listener signup, listener/speaker/admin split — approved (steps 1, 2 and 4 shipped; step 3 waits on the owner's A/B answer)
