@@ -8,10 +8,10 @@
       speaker_names = predicted.map { |s| s["name"].presence }.compact
       speaker_names = predicted.map { |s| [s["gender"]&.capitalize, s["dialect_region"]&.humanize].compact.join(', ') } if speaker_names.empty?
     else
-      speaker_names = recording.users.reject(&:temporary?).map(&:name)
+      speaker_names = recording.speakers.reject(&:temporary?).map(&:name)
     end
 
-    dialects = recording.users.map(&:dialect).uniq.compact.reject(&:blank?)
+    dialects = recording.speakers.map(&:dialect).uniq.compact.reject(&:blank?)
     duration = recording.dictionary_entries.maximum(:region_end)
   %>
 

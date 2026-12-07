@@ -95,6 +95,7 @@ class User < ApplicationRecord
   scope :answering, -> { where(answers_questions: true).where.not(telegram_chat_id: nil) }
   scope :with_api_token, -> { where.not(api_token: nil) }
   scope :pending, -> { where(confirmed: false) }
+  scope :named_like, ->(text) { where("users.name LIKE ?", "%#{text}%") }
   scope :by_role, ->(role) { where(role: role) if role.present? && roles.key?(role) }
   scope :of_kind, ->(kind) { where(role: KINDS[kind.to_s.to_sym]) if KINDS.key?(kind.to_s.to_sym) }
   scope :search, ->(query) {
