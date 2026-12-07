@@ -1,19 +1,23 @@
 # frozen_string_literal: true
 
 module Fotheidil
-  # Client for the Abair API v4 subtitles pipeline (https://api.abair.ie/v4/docs).
+  # Client for the Abair API v4 (https://api.abair.ie/v4/docs).
   #
-  # Replaces the browser automation that previously drove fotheidil.abair.ie:
-  # submit media, poll for progress, fetch the finished transcript. Segments come
-  # back in the same shape the scraper used to extract from the page.
+  # Mostly the subtitles pipeline, which replaced the browser automation that
+  # previously drove fotheidil.abair.ie: submit media, poll for progress, fetch
+  # the finished transcript. Segments come back in the same shape the scraper
+  # used to extract from the page. Also the batch recogniser, for short clips.
   #
   #   service = Fotheidil::ApiService.new
   #   id = service.submit("/tmp/interview.mp3", file_name: "interview.mp3")
   #   service.transcript(id) # => [{"startTimeSeconds" => 0.57, ...}] or nil while processing
+  #   service.recognise("/tmp/clip.wav") # => {"text" => "tá mé go maith", "captpunct_applied" => false}
   class ApiService
     class Error < StandardError; end
 
     BASE_URL = "https://api.abair.ie/v4"
+    RECOGNITION_MAX_SECONDS = 30
+    RECOGNITION_TIMEOUT = 60
 
     def initialize(api_key = nil)
       @api_key = api_key || self.class.api_key
@@ -58,6 +62,19 @@ module Fotheidil
 
       handle_errors(response)
       response.parsed_response["transcript"]
+    end
+
+    # Recognises a short clip straight away: up to RECOGNITION_MAX_SECONDS of
+    # audio and 5MB, in any format ffmpeg reads. Raw lowercase, unpunctuated
+    # text unless captpunct is set. The API names no model or version; its
+    # request id is passed on so a result can be traced with abair.ie.
+    def recognise(file_path, captpunct: false)
+      response = File.open(file_path) do |file|
+        HTTParty.post("#{BASE_URL}/recognition/batch", headers:, multipart: true,
+          body: {file:, captpunct:}, timeout: RECOGNITION_TIMEOUT)
+      end
+      handle_errors(response)
+      response.parsed_response.merge("request_id" => response.headers&.[]("abair-request-id"))
     end
 
     # Key tier, status and remaining daily quota - useful when a submission

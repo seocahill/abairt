@@ -24,7 +24,8 @@ class McpController < ActionController::API
                     "entries (kept alongside earlier notes, never replacing them), and " \
                     "correct Irish transcriptions (saved directly on untouched machine ASR, " \
                     "otherwise queued for a person to review), and read and correct the " \
-                    "locations speakers and recordings come from. " \
+                    "locations speakers and recordings come from. Short clips of a recording " \
+                    "can be re-run through abair.ie's current recogniser to compare, read-only. " \
                     "All edits are versioned and reversible.",
       tools: ApplicationTool.all,
       server_context: {
