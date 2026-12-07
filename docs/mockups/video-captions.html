@@ -1,0 +1,54 @@
+<!-- Mockup for "Recording player: every control named and easy to hit, and captions on videos" (lens 7, 2026-12-07).
+     Based on app/views/voice_recordings/_waveform.html.erb (the video_tag block).
+     The VTT files already exist: GET /voice_recordings/:id/subtitles(/:lang)
+     (VoiceRecordingsController#subtitles, subtitles.vtt.erb). Nothing new is written;
+     the tracks carry the lines exactly as stored. -->
+
+<div class="w-full bg-gray-900">
+  <video class="mx-auto max-h-[300px]" data-waveform-target="video" crossorigin="anonymous"
+         src="‹media url›">
+    <!-- NEW: Irish on by default (it is what is spoken); English selectable from the
+         browser's own CC menu. Only rendered when the recording has at least one
+         timed line. -->
+    <track kind="subtitles" srclang="ga" label="Gaeilge" default
+           src="/voice_recordings/123/subtitles/ga">
+    <track kind="subtitles" srclang="en" label="English"
+           src="/voice_recordings/123/subtitles/en">
+  </video>
+</div>
+
+<!-- The video has no native controls (WaveSurfer drives it), so captions get a
+     control in the player bar, next to Speed. Same select style as Speed. -->
+<div class="flex items-center gap-1.5">
+  <label for="captions" class="text-xs text-gray-500 whitespace-nowrap">Captions</label>
+  <select id="captions" data-waveform-target="captions" data-action="change->waveform#changeCaptions"
+          class="form-select rounded-sm border-gray-300 text-sm min-h-[44px] md:min-h-0 md:text-xs py-1">
+    <option value="ga" selected>Gaeilge</option>
+    <option value="en">English</option>
+    <option value="off">Off</option>
+  </select>
+</div>
+
+<!-- Player bar fixes in the same partial (all currently unnamed or tiny):
+  Speed:  <label for="speed">Speed</label> <select id="speed" ...>         (label was not tied to the select)
+  Zoom:   <input type="range" aria-label="Zoom waveform" ...>             (had no name)
+  Fit:    <button aria-label="Fit whole recording" class="min-w-[44px] min-h-[44px] ...">   (16px, title only)
+  Edit boundaries: <button aria-label="Edit line boundaries" aria-pressed="false" class="min-w-[44px] min-h-[44px] ...">
+  Play:   min-h-[44px] always (today only with f81), and aria-label stays "Play"/"Pause" as it toggles.
+-->
+
+<!--
+Phone (390 wide), video recording:
+
+  ┌──────────────────────────────────────────┐
+  │            (video frame)                 │
+  │        ‹Irish line, as stored›           │  ← caption track, styled by the browser
+  ├──────────────────────────────────────────┤
+  │ ▁▃▅▇▅▃▁▃▅▇▅▃ (waveform)                  │
+  ├──────────────────────────────────────────┤
+  │ [▶ Play] [⏮][↺][⟲][⏭][?]   0:41         │  all 44×44
+  │ Speed [1× ▾]  Captions [Gaeilge ▾]       │
+  │ ⊖ ───●────── ⊕ [⤢]                      │
+  └──────────────────────────────────────────┘
+  Audio-only recordings: no Captions select (the lines below are the transcript).
+-->

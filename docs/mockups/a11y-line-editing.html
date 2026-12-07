@@ -1,0 +1,64 @@
+<!-- Mockup for "Edit a line with a keyboard or on a phone" (lens 7, 2026-12-07).
+     Based on app/views/voice_recordings/dictionary_entries/_entry.html.erb (recording lines)
+     and app/views/dictionary_entries/_dictionary_entry.html.erb + _inline_edit.html.erb (dictionary).
+     Text shown as ‹…› is whatever is stored; nothing is rewritten. -->
+
+<!-- DISPLAY MODE (flag on) -->
+<div class="bg-white rounded-lg shadow-sm p-4" id="dictionary_entry_123">
+  <div class="flex items-start justify-between gap-2">
+    <div class="flex-1 group">
+      <p lang="ga" class="text-lg font-medium text-gray-900 px-2 py-1">‹Irish line›</p>
+      <p lang="en" class="text-gray-600 italic px-2 py-1">‹English line›</p>
+    </div>
+
+    <!-- CHANGED: the edit button is always visible below md (phones have no hover),
+         and on md+ it shows on hover OR keyboard focus (group-focus-within).
+         44px hit area and the same secondary style as the listening controls in
+         _listening_controls.html.erb (bg-gray-100, rounded-lg). -->
+    <button type="button" aria-label="Edit this line"
+            data-action="click->inline-edit#edit"
+            class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-lg
+                   bg-gray-100 hover:bg-gray-200 text-gray-700
+                   md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100
+                   focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">
+      <svg class="w-4 h-4" aria-hidden="true">…pencil…</svg>
+    </button>
+
+    <!-- CHANGED: named even when f81_listening_controls is off -->
+    <button type="button" aria-label="Play this line"
+            class="shrink-0 min-w-[44px] min-h-[44px] flex items-center justify-center bg-blue-100 text-blue-600 hover:bg-blue-200 rounded-full">
+      <svg class="w-5 h-5" aria-hidden="true">…play…</svg>
+    </button>
+  </div>
+</div>
+
+<!-- EDIT MODE (after Enter/Space/click on "Edit this line") -->
+<form class="space-y-2">
+  <!-- CHANGED: visible labels, not just placeholders -->
+  <label for="e123_ga" class="block text-sm font-medium text-gray-700">Irish</label>
+  <textarea id="e123_ga" lang="ga" rows="2" class="w-full text-lg font-medium border border-gray-300 rounded-sm px-2 py-1 focus:ring-2 focus:ring-blue-500 min-h-12">‹Irish line›</textarea>
+
+  <label for="e123_en" class="block text-sm font-medium text-gray-700">English</label>
+  <textarea id="e123_en" lang="en" rows="2" class="w-full text-gray-600 border border-gray-300 rounded-sm px-2 py-1 focus:ring-2 focus:ring-blue-500 min-h-12">‹English line›</textarea>
+
+  <label for="e123_sp" class="block text-sm font-medium text-gray-700">Speaker</label>
+  <select id="e123_sp" class="w-full border border-gray-300 rounded-sm px-2 py-1 text-sm text-gray-700">…</select>
+
+  <!-- CHANGED: 44px buttons on phones. Escape = Cancel. After Save or Cancel,
+       focus goes back to "Edit this line" for the same row. -->
+  <div class="flex gap-2 mt-2">
+    <button class="min-h-[44px] bg-blue-600 text-white px-4 rounded-lg text-sm hover:bg-blue-700">Save</button>
+    <button type="button" class="min-h-[44px] bg-gray-100 text-gray-700 px-4 rounded-lg text-sm hover:bg-gray-200">Cancel</button>
+  </div>
+  <p class="text-xs text-gray-500">Esc cancels</p>
+</form>
+
+<!--
+Phone (390 wide), display mode:
+
+  ┌──────────────────────────────────────────┐
+  │ ‹Irish line›                      [✎][▶] │   ✎ and ▶ both 44×44, always visible
+  │ ‹English line›                           │
+  │ 0:41 · Versions                          │
+  └──────────────────────────────────────────┘
+-->
