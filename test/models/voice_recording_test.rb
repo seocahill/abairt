@@ -68,4 +68,33 @@ class VoiceRecordingTest < ActiveSupport::TestCase
     assert_operator recording.calculate_duration(Rails.root.join("test/fixtures/files/deasaigh.mp3")), :>, 0
     assert_equal 0.0, recording.calculate_duration(Rails.root.join("Gemfile"))
   end
+  # The recordings list's filters (#207): id subqueries, so each recording once.
+  test "spoken_by lists each recording with a line from those speakers once" do
+    speaker = User.create!(name: "Ana", email: "ana@example.test", role: :speaker, dialect: :acaill)
+    other = User.create!(name: "Bea", email: "bea@example.test", role: :speaker, dialect: :tuaisceart_mhaigh_eo)
+    3.times { |i| @voice_recording.dictionary_entries.create!(speaker: speaker, owner: users(:one), region_start: i, region_end: i + 1) }
+    elsewhere = VoiceRecording.create!(title: "Elsewhere", owner: users(:one))
+    elsewhere.dictionary_entries.create!(speaker: other, owner: users(:one), region_start: 0, region_end: 1)
+
+    assert_equal [@voice_recording], VoiceRecording.spoken_by(User.where(dialect: :acaill)).to_a
+    assert_empty VoiceRecording.spoken_by(User.none)
+  end
+
+  test "matching finds a title or a speaker's name, and only names among the given speakers" do
+    speaker = User.create!(name: "Ana", email: "ana@example.test", role: :speaker, dialect: :acaill, voice: :female)
+    @voice_recording.dictionary_entries.create!(speaker: speaker, owner: users(:one), region_start: 0, region_end: 1)
+
+    assert_equal [@voice_recording], VoiceRecording.matching("sample").to_a
+    assert_equal [@voice_recording], VoiceRecording.matching("ana").to_a
+    assert_empty VoiceRecording.matching("ana", speakers: User.where(voice: :male))
+    assert_equal [@voice_recording], VoiceRecording.matching("zzz", lines: DictionaryEntry.where(speaker: speaker).select(:voice_recording_id)).to_a
+  end
+
+  test "speakers are the recording's users, preloaded one row per speaker" do
+    speaker = User.create!(name: "Ana", email: "ana@example.test", role: :speaker)
+    2.times { |i| @voice_recording.dictionary_entries.create!(speaker: speaker, owner: users(:one), region_start: i, region_end: i + 1) }
+
+    recording = VoiceRecording.preload(:speakers).find(@voice_recording.id)
+    assert_equal @voice_recording.users.to_a, recording.speakers.to_a
+  end
 end

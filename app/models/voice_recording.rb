@@ -7,6 +7,12 @@ class VoiceRecording < ApplicationRecord
   has_one_attached :audio_track
   has_many :dictionary_entries
   has_many :users, -> { distinct }, through: :dictionary_entries, source: :speaker, class_name: "User"
+  # The same speakers as `users`, for lists that preload them: the preload
+  # reads one row per recording and speaker rather than every line (#207).
+  # speaker_lines are partial rows (no id) for that preload only; use
+  # dictionary_entries for lines.
+  has_many :speaker_lines, -> { select(:voice_recording_id, :speaker_id).distinct }, class_name: "DictionaryEntry"
+  has_many :speakers, -> { distinct }, through: :speaker_lines, source: :speaker
 
   belongs_to :owner, class_name: "User", foreign_key: "user_id"
   belongs_to :location, optional: true
@@ -35,6 +41,35 @@ class VoiceRecording < ApplicationRecord
     where("voice_recordings.dictionary_entries_count > 0")
       .where("voice_recordings.id IN (?) OR voice_recordings.id IN (?)", audio_tracks, audio_media)
   }
+
+  # Filters for the recordings list (#207). Each is a subquery on ids rather
+  # than a join, so a recording with a thousand lines still comes back once,
+  # with no DISTINCT over whole rows.
+  #
+  #   VoiceRecording.spoken_by(User.where(dialect: :acaill))
+  #   VoiceRecording.matching("pap", speakers: User.where(voice: :female))
+  #   VoiceRecording.with_tag("ceol")
+
+  # Recordings with a line spoken by one of these speakers (a User relation).
+  scope :spoken_by, ->(speakers) {
+    where(id: DictionaryEntry.where(speaker_id: speakers.select(:id)).select(:voice_recording_id))
+  }
+
+  # The title contains the text, or one of `lines` (a subquery of matching
+  # entries' voice_recording_id) is in the recording.
+  scope :titled, ->(text, lines: nil) {
+    titled = where("voice_recordings.title LIKE ?", "%#{text}%")
+    lines ? titled.or(where(id: lines)) : titled
+  }
+
+  # Titled, or a speaker's name contains the text. As the list always has, it
+  # only counts recordings with a line from one of `speakers`, and a name
+  # match must be one of those speakers.
+  scope :matching, ->(text, speakers: User.all, lines: nil) {
+    titled(text, lines: lines).spoken_by(speakers).or(spoken_by(speakers.named_like(text)))
+  }
+
+  scope :with_tag, ->(name) { where(id: VoiceRecording.tagged_with(name).select(:id)) }
 
   scope :unclaimed, -> { where(claimed_by_id: nil) }
   scope :claimed, -> { where.not(claimed_by_id: nil) }

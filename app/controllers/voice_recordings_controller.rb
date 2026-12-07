@@ -6,50 +6,15 @@ class VoiceRecordingsController < ApplicationController
 
   def index
     @new_voice_recording = VoiceRecording.new
-    records = VoiceRecording.all
     @view_mode = params[:view] == "list" ? "list" : "map" # Default to map view
 
     if params[:preview].present?
       @recording = VoiceRecording.find(params[:preview])
     end
 
-    if params[:search].present?
-      records = VoiceRecording
-        .joins(:users)
-        .where("title LIKE ?", "%#{params[:search]}%")
-        .or(VoiceRecording.joins(:users).where("users.name LIKE ?", "%#{params[:search]}%"))
-      if search_to_moment?
-        spoken = DictionaryEntry.search(params[:search], forms: mutation_search?).reorder(nil).select(:voice_recording_id)
-        records = records.or(VoiceRecording.joins(:users).where(id: spoken))
-      end
-    end
-
-    if params[:tag].present?
-      records = records.tagged_with(params[:tag])
-    end
-
-    if params[:voice].present?
-      value = User.voices[params[:voice]]
-      records = records.joins(:users).where("users.voice = ?", value)
-    end
-
-    if params[:dialect].present?
-      value = User.dialects[params[:dialect]]
-      records = records.joins(:users).where("users.dialect = ?", value)
-    end
-
-    # Apply sorting
-    records = case params[:order]
-    when "oldest"
-      records.order(created_at: :asc)
-    when "best"
-      records.order(dictionary_entries_count: :desc)
-    else # "newest" or default
-      records.order(created_at: :desc)
-    end
-
-    @total_count = records.distinct.count
-    @pagy, @recordings = pagy(records.distinct.includes(:tags, :users).with_attached_media, limit: PAGE_SIZE)
+    list = recording_list
+    @pagy, @recordings = pagy(list.recordings.preload(:tags).with_attached_media, limit: PAGE_SIZE)
+    list.preload_speakers(@recordings)
     @line_matches = matching_lines(@recordings) if search_to_moment? && params[:search].present?
     # @regions = set_regions if @voice_recording
     @pins = place_pages? ? PlacePins.new.call : recording_pins
@@ -337,6 +302,18 @@ class VoiceRecordingsController < ApplicationController
 
   def place_pages?
     Flipper.enabled?(:f172_place_pages, current_user)
+  end
+
+  def recording_list
+    RecordingList.new(search: params[:search], tag: params[:tag], voice: params[:voice],
+      dialect: params[:dialect], order: params[:order], lines: spoken_lines)
+  end
+
+  # Lines that say the search, as a subquery, when search reaches the lines.
+  def spoken_lines
+    return unless search_to_moment?
+
+    DictionaryEntry.search(params[:search], forms: mutation_search?).reorder(nil).select(:voice_recording_id)
   end
 
   # One pin per recording: the place's coordinates first, then the speakers'.
