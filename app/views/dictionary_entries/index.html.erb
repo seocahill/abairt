@@ -65,7 +65,7 @@
     <!-- Search Header -->
     <div class="p-6 bg-white border-b">
       <div class="flex items-center justify-between">
-        <%= content_tag heading_level(:h1, :h2), "Dictionary Entries", class: "text-xl font-semibold text-gray-900" %>
+        <%= content_tag a11y_tag(:h1, :h2), "Dictionary Entries", class: "text-xl font-semibold text-gray-900" %>
         <% if current_user %>
           <%= link_to new_dictionary_entry_path,
               class: "inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-xs text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-blue-500" do %>

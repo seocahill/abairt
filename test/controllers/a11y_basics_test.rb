@@ -26,6 +26,8 @@ class A11yBasicsTest < ActionDispatch::IntegrationTest
     assert_select "button[aria-controls='site-menu']", false
     assert_select "#site-menu", false
     assert_select "[inert]", false
+    assert_select "[data-drawer-target='closeButton']", false
+    assert_select "main.focus\\:outline-hidden", false
     assert_select "h5", text: "Menu"
     assert_select "h1", false
     assert_select "label[for='search']", false
@@ -75,6 +77,21 @@ class A11yBasicsTest < ActionDispatch::IntegrationTest
       get url
       assert_select "title", {text: title}, url
     end
+  end
+
+  test "flag on: titles with apostrophes and ampersands are escaped once" do
+    Flipper.enable(:f258_a11y_basics)
+    @recording.update_column(:title, %(Tom & Jerry's "test"))
+    get voice_recording_url(@recording)
+    assert_includes response.body, "<title>Tom &amp; Jerry&#39;s &quot;test&quot; · Abairt</title>"
+    assert_select "title", text: %(Tom & Jerry's "test" · Abairt)
+  end
+
+  test "flag on: a recording card without a title has no empty lang link" do
+    Flipper.enable(:f258_a11y_basics)
+    @recording.update_column(:title, "")
+    get voice_recordings_url
+    assert_select "#recordings-container a[lang]", false
   end
 
   test "flag on: a recording without a title falls back to Recording" do

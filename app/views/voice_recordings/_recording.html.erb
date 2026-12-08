@@ -31,10 +31,10 @@
         </svg>
       </button>
       <div class="flex-1 min-w-0">
-        <%= content_tag heading_level(:h2, :h3), class: "font-semibold text-white leading-snug truncate" do %>
+        <%= content_tag a11y_tag(:h2, :h3), class: "font-semibold text-white leading-snug truncate" do %>
           <%= link_to recording.title, voice_recording_path(recording),
               class: "hover:text-indigo-200",
-              lang: ("ga" if a11y_basics?),
+              lang: lang_code(:ga, recording.title),
               data: { turbo_frame: "_top" } %>
         <% end %>
         <div class="flex items-center gap-2 mt-1">
@@ -92,7 +92,7 @@
                   class: "text-indigo-700 hover:text-indigo-900",
                   data: { turbo_frame: "_top" } do %>
                 <span class="font-mono text-xs text-gray-500"><%= format_duration(line.region_start) %></span>
-                <span <%= lang_attribute(:ga, line.word_or_phrase) %>><%= line.word_or_phrase %></span>
+                <% if (lang = lang_code(:ga, line.word_or_phrase)) %><%= tag.span(line.word_or_phrase, lang:) %><% else %><%= line.word_or_phrase %><% end %>
               <% end %>
             </li>
           <% end %>

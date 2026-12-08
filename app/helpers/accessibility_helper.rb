@@ -9,18 +9,24 @@ module AccessibilityHelper
   def document_title(default)
     return default unless a11y_basics? && page_title.present?
 
-    "#{page_title} · #{SITE_NAME}"
+    safe_join([page_title, SITE_NAME], " · ")
   end
 
-  # lang="ga" or lang="en" on a stored line, so a screen reader reads it with
-  # the right voice. Nothing for a blank value, so no empty lang element.
+  # The language code for a stored line, so a screen reader reads it with the
+  # right voice. Nil for a blank value, so there is no empty lang element.
+  def lang_code(code, text)
+    code.to_s if a11y_basics? && text.present?
+  end
+
+  # The same, as an attribute for hand-written tags.
   def lang_attribute(code, text)
-    tag.attributes(lang: code) if a11y_basics? && text.present?
+    lang = lang_code(code, text)
+    tag.attributes(lang:) if lang
   end
 
-  # A heading level that doesn't skip levels with the flag on, and the old
-  # level with it off.
-  def heading_level(on, off)
+  # The tag to use with the flag on (a heading that doesn't skip a level, or
+  # a plain label where a heading was misused), and the old tag with it off.
+  def a11y_tag(on, off)
     a11y_basics? ? on : off
   end
 end

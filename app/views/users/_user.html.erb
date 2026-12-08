@@ -1,7 +1,7 @@
 <div class="bg-white rounded-lg shadow-lg p-6">
   <div class="flex items-start justify-between">
     <div>
-      <%= content_tag heading_level(:h2, :h3), class: "text-lg font-semibold text-gray-900" do %>
+      <%= content_tag a11y_tag(:h2, :h3), class: "text-lg font-semibold text-gray-900" do %>
         <%= link_to user.name, user_path(user), class: "hover:text-blue-600", data: { turbo: false } %>
       <% end %>
       <div class="mt-2 space-y-2">

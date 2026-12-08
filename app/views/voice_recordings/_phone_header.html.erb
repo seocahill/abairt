@@ -3,7 +3,7 @@
 <% places = recording.locations.map(&:full_name) %>
 <header id="recording-phone-header" class="md:hidden sticky top-0 z-20 bg-white px-3 py-2 border-b border-gray-200">
   <%# With f258 the page's one h1 sits above this header (#258). %>
-  <%= content_tag heading_level(:p, :h1), recording.title, class: "text-base font-semibold text-gray-900 truncate", lang: ("ga" if a11y_basics? && recording.title.present?) %>
+  <%= content_tag a11y_tag(:p, :h1), recording.title, class: "text-base font-semibold text-gray-900 truncate", lang: lang_code(:ga, recording.title) %>
   <% if speakers.any? || places.any? %>
     <p class="text-sm text-gray-600 truncate">
       <%= safe_join([speakers.to_sentence.presence, places.first].compact, " · ") %>

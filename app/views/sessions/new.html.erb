@@ -3,7 +3,7 @@
   <div class="max-w-md w-full space-y-8">
     <%= image_tag "person-speaking.webp", alt: "hero image", width: 960, height: 692 %>
     <div>
-      <%= content_tag heading_level(:h1, :h2), class: "mt-6 text-center text-3xl font-extrabold text-gray-900" do %>
+      <%= content_tag a11y_tag(:h1, :h2), class: "mt-6 text-center text-3xl font-extrabold text-gray-900" do %>
         Sign in to your account
       <% end %>
       <% if params[:error] == 'invalid_token' %>

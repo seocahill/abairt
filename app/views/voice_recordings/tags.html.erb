@@ -54,7 +54,7 @@
                 </svg>
               </div>
               <div>
-                <%= content_tag heading_level(:h2, :h3), tag.name, class: "font-medium text-gray-900 group-hover:text-blue-600" %>
+                <%= content_tag a11y_tag(:h2, :h3), tag.name, class: "font-medium text-gray-900 group-hover:text-blue-600" %>
                 <p class="text-sm text-gray-500"><%= pluralize(tag.taggings_count, 'recording') %></p>
               </div>
             </div>
