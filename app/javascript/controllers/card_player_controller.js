@@ -56,12 +56,21 @@ export default class extends Controller {
     this.playing = false
     if (this.hasPlayIconTarget) this.playIconTarget.classList.remove("hidden")
     if (this.hasPauseIconTarget) this.pauseIconTarget.classList.add("hidden")
+    this.nameButton("Play")
   }
 
   showPause() {
     this.playing = true
     if (this.hasPlayIconTarget) this.playIconTarget.classList.add("hidden")
     if (this.hasPauseIconTarget) this.pauseIconTarget.classList.remove("hidden")
+    this.nameButton("Pause")
+  }
+
+  // The button's name follows its state, when it has one (flag f258, #258).
+  nameButton(name) {
+    if (this.hasButtonTarget && this.buttonTarget.hasAttribute("aria-label")) {
+      this.buttonTarget.setAttribute("aria-label", name)
+    }
   }
 
   formatTime(s) {

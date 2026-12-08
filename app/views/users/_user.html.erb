@@ -1,9 +1,9 @@
 <div class="bg-white rounded-lg shadow-lg p-6">
   <div class="flex items-start justify-between">
     <div>
-      <h3 class="text-lg font-semibold text-gray-900">
+      <%= content_tag a11y_tag(:h2, :h3), class: "text-lg font-semibold text-gray-900" do %>
         <%= link_to user.name, user_path(user), class: "hover:text-blue-600", data: { turbo: false } %>
-      </h3>
+      <% end %>
       <div class="mt-2 space-y-2">
         <div class="flex items-center text-sm text-gray-600">
           <svg class="w-4 h-4 mr-2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">

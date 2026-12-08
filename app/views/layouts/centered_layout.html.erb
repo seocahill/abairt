@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<html>
+<html<% if a11y_basics? %> lang="en"<% end %>>
   <head>
-    <title>Abairt</title>
+    <title><%= document_title("Abairt") %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
@@ -16,6 +16,7 @@
     <%= listening_controller_preload_tags %>
   </head>
   <body>
+    <%= render "skip_link" if a11y_basics? %>
     <div class="mx-auto">
       <!-- Navbar -->
       <%= render "nav" %>
@@ -24,7 +25,7 @@
       <%= render "flash" %>
 
       <!-- Main Content Area -->
-      <main>
+      <main<% if a11y_basics? %> id="main" tabindex="-1" class="focus:outline-hidden"<% end %>>
         <%= yield %>
       </main>
     </div>

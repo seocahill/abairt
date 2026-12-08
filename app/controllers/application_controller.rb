@@ -12,7 +12,7 @@ class ApplicationController < ActionController::Base
 
   PAGE_SIZE = 15
 
-  helper_method :current_user, :admin_user?, :admin_page?, :search_to_moment?
+  helper_method :current_user, :admin_user?, :admin_page?, :search_to_moment?, :a11y_basics?
   before_action :set_paper_trail_whodunnit
   after_action :verify_authorized, except: [:index, :show], unless: :rails_engine_controller?
 
@@ -67,6 +67,13 @@ class ApplicationController < ActionController::Base
   def simple_signup?
     return @simple_signup if defined?(@simple_signup)
     @simple_signup = Flipper.enabled?(:f121_simple_signup, current_user)
+  end
+
+  # Page language, titles, skip link, named controls and the accessible phone
+  # menu (flag f258).
+  def a11y_basics?
+    return @a11y_basics if defined?(@a11y_basics)
+    @a11y_basics = Flipper.enabled?(:f258_a11y_basics, current_user)
   end
 
   private

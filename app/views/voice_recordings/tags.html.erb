@@ -1,3 +1,4 @@
+<% content_for(:page_title, "Tags") %>
 <div class="min-h-screen bg-gray-50">
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
     <!-- Header -->
@@ -15,11 +16,13 @@
         <!-- Search and Sort -->
         <%= form_tag tags_voice_recordings_path, method: :get, class: "flex gap-4" do %>
           <div class="flex-1">
+            <%= label_tag :search, "Search", class: "sr-only" if a11y_basics? %>
             <%= text_field_tag :search, params[:search],
                 placeholder: "Search tags...",
                 class: "w-full px-4 py-2 border rounded-lg" %>
           </div>
           <div class="flex gap-2">
+            <%= label_tag :order, "Sort by", class: "sr-only" if a11y_basics? %>
             <%= select_tag :order,
                 options_for_select([["Most Used", "count"], ["Name", "name"]], params[:order] || "count"),
                 class: "px-4 py-2 border rounded-lg" %>
@@ -51,7 +54,7 @@
                 </svg>
               </div>
               <div>
-                <h3 class="font-medium text-gray-900 group-hover:text-blue-600"><%= tag.name %></h3>
+                <%= content_tag a11y_tag(:h2, :h3), tag.name, class: "font-medium text-gray-900 group-hover:text-blue-600" %>
                 <p class="text-sm text-gray-500"><%= pluralize(tag.taggings_count, 'recording') %></p>
               </div>
             </div>

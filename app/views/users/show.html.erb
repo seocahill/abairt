@@ -1,3 +1,4 @@
+<% content_for(:page_title, @user.name.presence || "Speaker") %>
 <!-- Main Container -->
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8" id="user_<%= @user.id %>">
   <div class="bg-white rounded-lg shadow-lg overflow-hidden" data-controller="map" data-map-user-id-value="<%= @user.id %>">

@@ -1,3 +1,4 @@
+<% content_for(:page_title, "Speakers") %>
 <!-- Main Container -->
 <div class="flex flex-col md:flex-row min-h-screen" data-controller="map" data-map-pins-value="<%= @pins.to_json %>">
   <!-- Left Side - Map Container (moves between desktop and modal) -->
@@ -9,17 +10,20 @@
   <div class="w-full md:w-1/2 h-screen flex flex-col">
     <!-- Search and Filter Controls -->
     <div class="p-6 bg-white border-b">
+      <% if a11y_basics? %><h1 class="sr-only">Speakers</h1><% end %>
       <div class="flex flex-col md:flex-row gap-4">
         <%= form_tag users_path, method: :get,
             class: "flex flex-col md:flex-row gap-4 w-full",
             data: { controller: "form", turbo_frame: "users" } do %>
           <div class="flex-1">
+            <%= label_tag :search, "Search", class: "sr-only" if a11y_basics? %>
             <%= text_field_tag :search, params[:search],
                 placeholder: "Search speakers...",
                 class: "w-full px-4 py-2 border rounded-lg",
                 data: { action: "input->form#submit" } %>
           </div>
           <div class="flex-none">
+            <%= label_tag :dialect, "Dialect", class: "sr-only" if a11y_basics? %>
             <%= select_tag :dialect,
                 options_for_select(User.dialects.keys.map { |d| [d.humanize, d] }, params[:dialect]),
                 prompt: "Filter by dialect",
@@ -45,7 +49,7 @@
 
   <!-- Mobile Map Toggle Button -->
   <button class="md:hidden fixed bottom-4 right-4 bg-blue-600 text-white p-3 rounded-full shadow-lg z-50"
-          data-action="click->map#openModal">
+          data-action="click->map#openModal"<% if a11y_basics? %> aria-label="Show map"<% end %>>
     <svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
       <path fill-rule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd" />
     </svg>
@@ -57,7 +61,7 @@
     <div class="relative w-full h-full">
       <!-- Close button -->
       <button class="absolute top-4 right-4 z-50 bg-white p-2 rounded-full shadow-lg"
-              data-action="click->map#closeModal">
+              data-action="click->map#closeModal"<% if a11y_basics? %> aria-label="Close map"<% end %>>
         <svg class="w-6 h-6 text-gray-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
         </svg>

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<html>
+<html<% if a11y_basics? %> lang="en"<% end %>>
   <head>
-    <title>Abairt - Recordings of Mayo Irish</title>
+    <title><%= document_title("Abairt - Recordings of Mayo Irish") %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
@@ -24,6 +24,7 @@
     <%= listening_controller_preload_tags %>
   </head>
   <body>
+    <%= render "skip_link" if a11y_basics? %>
     <% admin_shell = admin_user? && admin_page? %>
     <div class="min-h-screen<%= " flex flex-col" if admin_shell %>">
       <!-- Navbar -->
@@ -36,7 +37,7 @@
             <%= render "flash" %>
             <%# Admin pages get their spacing from here, so every one sits
                 the same distance from the sidebar and the top bar. %>
-            <main class="w-full px-4 py-6 md:px-6 lg:px-8">
+            <main class="w-full px-4 py-6 md:px-6 lg:px-8<%= " focus:outline-hidden" if a11y_basics? %>" <%= tag.attributes(id: "main", tabindex: -1) if a11y_basics? %>>
               <%= yield %>
             </main>
           </div>
@@ -46,7 +47,7 @@
         <%= render "flash" %>
 
         <!-- Main Content Area -->
-        <main class="w-full">
+        <main class="w-full<%= " focus:outline-hidden" if a11y_basics? %>" <%= tag.attributes(id: "main", tabindex: -1) if a11y_basics? %>>
           <%= yield %>
         </main>
       <% end %>
