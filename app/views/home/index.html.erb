@@ -1,4 +1,8 @@
 <%= content_for(:page_title, "") %>
+<%# f258 (#258): links inside running text are underlined, not told apart by
+    colour alone, and the blue buttons are a step darker for contrast. %>
+<% inline_link = a11y_basics? ? "text-purple-600 dark:text-purple-500 underline" : "text-purple-600 dark:text-purple-500 hover:underline" %>
+<% blue_button = a11y_basics? ? "bg-blue-600 border border-blue-600" : "bg-blue-500 border border-blue-500" %>
 <div class="flex-1">
 <%# Headline, then the video, then where to go. On a phone that is the order they are read in;
     from lg up the video sits on the left, beside the headline and the button. %>
@@ -15,7 +19,7 @@
       </video>
     </div>
     <div class="lg:col-span-7 lg:col-start-6 lg:row-start-2 lg:self-start">
-      <%= link_to "Browse recordings", voice_recordings_path, class: "inline-flex items-center justify-center w-full px-5 py-3 text-sm font-medium text-center text-white bg-blue-500 border border-blue-500 rounded-lg sm:w-auto hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 dark:border-gray-700 dark:hover:bg-gray-700 dark:focus:ring-gray-800" %>
+      <%= link_to "Browse recordings", voice_recordings_path, class: "inline-flex items-center justify-center w-full px-5 py-3 text-sm font-medium text-center text-white #{blue_button} rounded-lg sm:w-auto hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 dark:border-gray-700 dark:hover:bg-gray-700 dark:focus:ring-gray-800" %>
     </div>
   </div>
 </section>
@@ -49,7 +53,7 @@
       <div class="text-gray-500 sm:text-lg dark:text-gray-400">
         <h2 class="mb-4 text-3xl font-extrabold tracking-tight text-gray-900 dark:text-white">Was your area Irish-speaking in 1926?</h2>
         <p class="mb-8 font-light lg:text-xl">In 1926 the new Irish state published the first official map of the Gaeltacht, district by district. Find your town or parish and see how it was classed.</p>
-        <%= link_to "Find your parish on the map", "/1926", class: "inline-flex items-center justify-center w-full px-5 py-3 text-sm font-medium text-center text-white bg-blue-500 border border-blue-500 rounded-lg sm:w-auto hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 dark:border-gray-700 dark:hover:bg-gray-700 dark:focus:ring-gray-800" %>
+        <%= link_to "Find your parish on the map", "/1926", class: "inline-flex items-center justify-center w-full px-5 py-3 text-sm font-medium text-center text-white #{blue_button} rounded-lg sm:w-auto hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 dark:border-gray-700 dark:hover:bg-gray-700 dark:focus:ring-gray-800" %>
       </div>
     </div>
   </div>
@@ -63,8 +67,8 @@
       <div class="text-gray-500 sm:text-lg dark:text-gray-400">
         <h2 class="mb-4 text-3xl font-extrabold tracking-tight text-gray-900 dark:text-white">The Irish of Mayo</h2>
         <p class="mb-4 font-light lg:text-xl">Most courses and dictionaries follow Connemara Irish or the standard. The speakers here come from Erris, Achill, Tourmakeady and east Mayo, and from the neighbouring districts where Irish was once spoken.</p>
-        <p class="mb-4 font-light lg:text-xl">Irish is still a community language in three Mayo Gaeltacht areas: <strong>Erris, Achill and Tourmakeady</strong>. In the 2022 census about 10,500 people lived in the Mayo Gaeltacht, 5,956 of them said they could speak Irish, and 555 spoke it every day outside school (<a class="text-purple-600 dark:text-purple-500 hover:underline" href="https://www.cso.ie/en/csolatestnews/pressreleases/2023pressreleases/pressstatementcensus2022resultsprofile8-theirishlanguageandeducationmayo">CSO</a>).</p>
-        <p class="mb-8 font-light lg:text-xl">A century ago far more of the county spoke it. <a class="text-purple-600 dark:text-purple-500 hover:underline" href="/1926">Find your own parish on the 1926 Gaeltacht map</a> to see how it was classed then.</p>
+        <p class="mb-4 font-light lg:text-xl">Irish is still a community language in three Mayo Gaeltacht areas: <strong>Erris, Achill and Tourmakeady</strong>. In the 2022 census about 10,500 people lived in the Mayo Gaeltacht, 5,956 of them said they could speak Irish, and 555 spoke it every day outside school (<a class="<%= inline_link %>" href="https://www.cso.ie/en/csolatestnews/pressreleases/2023pressreleases/pressstatementcensus2022resultsprofile8-theirishlanguageandeducationmayo">CSO</a>).</p>
+        <p class="mb-8 font-light lg:text-xl">A century ago far more of the county spoke it. <a class="<%= inline_link %>" href="/1926">Find your own parish on the 1926 Gaeltacht map</a> to see how it was classed then.</p>
         <p class="hidden font-medium text-gray-900 lg:block dark:text-white">Click on the map to listen to speakers from all over Mayo and follow the links to their recordings, words and phrases.</p>
       </div>
       <div class="hidden w-full mb-4 rounded-lg lg:mb-0 lg:flex" data-map-target="desktopContainer">
@@ -142,9 +146,9 @@
         <div id="android" class="pt-8 border-t border-gray-200 dark:border-gray-700">
           <h3 class="mb-2 text-xl font-bold text-gray-900 dark:text-white">On your Android phone</h3>
           <p class="mb-4 font-light">A radio of random recordings to listen to in bed or on the go, with the transcript a tap away and the line being spoken on the lock screen. Free: sign in with your Abairt account by email link, no password.</p>
-          <a href="https://github.com/seocahill/abairt/releases/latest/download/abairt-listen.apk" class="inline-flex items-center justify-center px-5 py-3 text-sm font-medium text-center text-white bg-blue-500 border border-blue-500 rounded-lg hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 dark:border-gray-700 dark:focus:ring-gray-800">Download the Android app<% if @android_version %> v<%= @android_version.number %><% end %></a>
+          <a href="https://github.com/seocahill/abairt/releases/latest/download/abairt-listen.apk" class="inline-flex items-center justify-center px-5 py-3 text-sm font-medium text-center text-white <%= blue_button %> rounded-lg hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 dark:border-gray-700 dark:focus:ring-gray-800">Download the Android app<% if @android_version %> v<%= @android_version.number %><% end %></a>
           <% if @android_version&.published_on %><p class="mt-3 text-sm">Latest version released <%= l @android_version.published_on, format: :long %>.</p><% end %>
-          <p class="mt-3 text-sm">For automatic updates, add <code>github.com/seocahill/abairt</code> to <a href="https://obtainium.imranr.dev/" class="text-purple-600 dark:text-purple-500 hover:underline">Obtainium</a>.</p>
+          <p class="mt-3 text-sm">For automatic updates, add <code>github.com/seocahill/abairt</code> to <a href="https://obtainium.imranr.dev/" class="<%= inline_link %>">Obtainium</a>.</p>
         </div>
       </div>
     </div>
@@ -165,14 +169,14 @@
           <span class="text-lg font-semibold text-purple-600 dark:text-purple-300">1</span>
         </div>
         <h3 class="mb-2 text-xl font-bold text-gray-900 dark:text-white">Collect</h3>
-        <p class="font-light">Native speakers and community members upload recordings, and a nightly import brings in Irish-language media, mostly from <a class="text-purple-600 dark:text-purple-500 hover:underline" href="https://turassiar.ie/">Turas Siar</a>.</p>
+        <p class="font-light">Native speakers and community members upload recordings, and a nightly import brings in Irish-language media, mostly from <a class="<%= inline_link %>" href="https://turassiar.ie/">Turas Siar</a>.</p>
       </div>
       <div class="p-6 bg-white rounded-lg shadow-md dark:bg-gray-900">
         <div class="flex items-center justify-center w-10 h-10 mb-4 bg-green-100 rounded-lg dark:bg-green-900">
           <span class="text-lg font-semibold text-green-600 dark:text-green-300">2</span>
         </div>
         <h3 class="mb-2 text-xl font-bold text-gray-900 dark:text-white">Process</h3>
-        <p class="font-light">Each recording is split by speaker, transcribed with <a class="text-purple-600 dark:text-purple-500 hover:underline" href="https://abair.ie">ABAIR</a>'s speech recognition and given a draft English translation.</p>
+        <p class="font-light">Each recording is split by speaker, transcribed with <a class="<%= inline_link %>" href="https://abair.ie">ABAIR</a>'s speech recognition and given a draft English translation.</p>
       </div>
       <div class="p-6 bg-white rounded-lg shadow-md dark:bg-gray-900">
         <div class="flex items-center justify-center w-10 h-10 mb-4 bg-blue-100 rounded-lg dark:bg-blue-900">
@@ -184,8 +188,8 @@
     </div>
     <p class="mt-8 text-center text-gray-500 dark:text-gray-400">
       Are you a native speaker or a fluent Irish speaker?
-      <%= link_to "Sign up", new_registration_path, class: "text-purple-600 dark:text-purple-500 hover:underline font-medium" %> to help check recordings.
-      Building something? There is an <%= link_to "open API", api_docs_path, class: "text-purple-600 dark:text-purple-500 hover:underline font-medium" %>.
+      <%= link_to "Sign up", new_registration_path, class: [inline_link, "font-medium"] %> to help check recordings.
+      Building something? There is an <%= link_to "open API", api_docs_path, class: [inline_link, "font-medium"] %>.
     </p>
   </div>
 </section>
@@ -211,7 +215,7 @@
         <p>Yes. The aim is a high-quality collection of native Irish speech that anyone can use, and we don't want money to stand in the way.</p>
         <p>Abairt is not run for commercial gain and has no analytics or tracking. If you sign up, your email is used for login and notifications, nothing else.</p>
         <p>We make no claim on the material. It is shared freely, and the copyright and licensing belong to the owners of the original recordings.</p>
-        <p>You are welcome to <a href="https://github.com/seocahill/abairt" class="text-purple-600 dark:text-purple-500 hover:underline">fork the code</a> and build a community of your own.</p>
+        <p>You are welcome to <a href="https://github.com/seocahill/abairt" class="<%= inline_link %>">fork the code</a> and build a community of your own.</p>
       <% end %>
       <%= render "home/faq_item", question: "Do I need to sign up?" do %>
         <p><strong>No.</strong> Everything you can listen to, read and search is open. Sign up if you want to help check and improve recordings.</p>
@@ -226,10 +230,10 @@
       <% end %>
       <%= render "home/faq_item", question: "Is the transcription always right?" do %>
         <p>Not always. Transcripts and translations start as machine drafts and are corrected by native speakers; entries marked as confirmed have been checked.</p>
-        <p>The speech services come from <a class="text-purple-600 dark:text-purple-500 hover:underline" href="https://abair.ie">ABAIR</a> and are not always available. <%= link_to "Check their status", abair_status_url, target: "_blank", rel: "noopener", class: "text-purple-600 dark:text-purple-500 hover:underline" %> if something isn't working.</p>
+        <p>The speech services come from <a class="<%= inline_link %>" href="https://abair.ie">ABAIR</a> and are not always available. <%= link_to "Check their status", abair_status_url, target: "_blank", rel: "noopener", class: inline_link %> if something isn't working.</p>
       <% end %>
       <%= render "home/faq_item", question: "Found a problem?" do %>
-        <p>Please <a href="https://github.com/seocahill/abairt/issues" class="text-purple-600 dark:text-purple-500 hover:underline">report it on GitHub</a>. Abairt runs on modest infrastructure, so it may occasionally be slow or briefly down.</p>
+        <p>Please <a href="https://github.com/seocahill/abairt/issues" class="<%= inline_link %>">report it on GitHub</a>. Abairt runs on modest infrastructure, so it may occasionally be slow or briefly down.</p>
       <% end %>
     </div>
   </div>

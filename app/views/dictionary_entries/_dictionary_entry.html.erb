@@ -4,10 +4,10 @@
       <!-- Word/Phrase and Translation -->
       <div class="mb-2">
         <%= render "dictionary_entries/inline_edit", model: entry, method: :word_or_phrase, current_user: current_user do %>
-          <p class="text-lg font-medium text-gray-900"><%= entry.word_or_phrase.present? ? entry.word_or_phrase : "Add word or phrase" %></p>
+          <p <%= lang_attribute(:ga, entry.word_or_phrase) %> class="text-lg font-medium text-gray-900"><%= entry.word_or_phrase.present? ? entry.word_or_phrase : "Add word or phrase" %></p>
         <% end %>
         <%= render "dictionary_entries/inline_edit", model: entry, method: :translation, current_user: current_user do %>
-          <p class="text-gray-600 italic"><%= entry.translation.present? ? entry.translation : "Add translation" %></p>
+          <p <%= lang_attribute(:en, entry.translation) %> class="text-gray-600 italic"><%= entry.translation.present? ? entry.translation : "Add translation" %></p>
         <% end %>
       </div>
 
@@ -66,6 +66,7 @@
     <div class="flex flex-col items-end space-y-2">
       <% if entry.media.attached? %>
         <button class="shrink-0 bg-blue-100 text-blue-600 hover:bg-blue-200 p-2 rounded-full transition-colors duration-200"
+                <% if a11y_basics? %>aria-label="Play"<% end %>
                 data-controller="audio-player"
                 data-action="audio-player#play"
                 data-audio-player-url-value="<%= url_for(entry.media) %>"

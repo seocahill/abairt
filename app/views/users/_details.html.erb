@@ -4,7 +4,7 @@
     <div class="space-y-6">
       <% if current_user == user %>
         <div>
-          <h3 class="text-sm font-medium text-gray-500">Email</h3>
+          <%= content_tag heading_level(:h2, :h3), "Email", class: "text-sm font-medium text-gray-500" %>
           <div class="mt-1">
             <%= render "users/inline_edit", model: user, method: :email, current_user: current_user do %>
               <p class="text-base text-gray-900"><%= user.email %></p>
@@ -13,7 +13,7 @@
         </div>
 
         <div id="password_setting">
-          <h3 class="text-sm font-medium text-gray-500">Password</h3>
+          <%= content_tag heading_level(:h2, :h3), "Password", class: "text-sm font-medium text-gray-500" %>
           <div class="mt-1">
             <%= link_to (user.password_digest? ? "Change password" : "Set a password"), edit_password_path,
                   class: "text-blue-600 hover:text-blue-800 text-sm font-medium" %>
@@ -24,7 +24,7 @@
       <% translation_count = user.translated_entries.count %>
       <% if translation_count.positive? %>
         <div id="translations_link">
-          <h3 class="text-sm font-medium text-gray-500">Translations</h3>
+          <%= content_tag heading_level(:h2, :h3), "Translations", class: "text-sm font-medium text-gray-500" %>
           <div class="mt-1">
             <%= link_to pluralize(translation_count, "translation"), translator_leaderboard_path(user),
                   class: "text-blue-600 hover:text-blue-800 text-sm font-medium" %>
@@ -36,7 +36,7 @@
     <% if user.carries_speaker_data? %>
       <div class="space-y-6" id="speaker_details">
         <div>
-          <h3 class="text-sm font-medium text-gray-500">Voice</h3>
+          <%= content_tag heading_level(:h2, :h3), "Voice", class: "text-sm font-medium text-gray-500" %>
           <div class="mt-1">
             <%= render "users/inline_edit", model: user, method: :voice, current_user: current_user do %>
               <p class="text-base text-gray-900"><%= user.voice&.humanize || "Not specified" %></p>
@@ -45,7 +45,7 @@
         </div>
 
         <div>
-          <h3 class="text-sm font-medium text-gray-500">Dialect</h3>
+          <%= content_tag heading_level(:h2, :h3), "Dialect", class: "text-sm font-medium text-gray-500" %>
           <div class="mt-1">
             <%= render "users/inline_edit", model: user, method: :dialect, current_user: current_user do %>
               <p class="text-base text-gray-900"><%= user.dialect&.humanize || "Not specified" %></p>
@@ -54,7 +54,7 @@
         </div>
 
         <div>
-          <h3 class="text-sm font-medium text-gray-500">Location</h3>
+          <%= content_tag heading_level(:h2, :h3), "Location", class: "text-sm font-medium text-gray-500" %>
           <div class="mt-1 flex items-center">
             <%= render "users/inline_edit", model: user, method: :address, current_user: current_user do %>
               <p class="text-base text-gray-900"><%= user.address || "Not specified" %></p>

@@ -1,3 +1,4 @@
+<% content_for(:page_title, "Dictionary") %>
 <!-- Main Container -->
 <div class="flex flex-col md:flex-row min-h-screen">
   <!-- Left Side - Tags -->
@@ -64,7 +65,7 @@
     <!-- Search Header -->
     <div class="p-6 bg-white border-b">
       <div class="flex items-center justify-between">
-        <h2 class="text-xl font-semibold text-gray-900">Dictionary Entries</h2>
+        <%= content_tag heading_level(:h1, :h2), "Dictionary Entries", class: "text-xl font-semibold text-gray-900" %>
         <% if current_user %>
           <%= link_to new_dictionary_entry_path,
               class: "inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-xs text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-blue-500" do %>
@@ -80,6 +81,7 @@
         <%= form_tag dictionary_entries_path, method: :get,
             data: { controller: "form", turbo_frame: "entries" } do %>
           <div class="relative">
+            <%= label_tag :search, "Search", class: "sr-only" if a11y_basics? %>
             <%= text_field_tag :search, params[:search],
                 placeholder: "Search dictionary entries...",
                 class: "w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500",

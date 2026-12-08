@@ -38,8 +38,14 @@
         </div>
       </div>
       <div class="flex md:hidden items-center">
-        <button type="button" data-action="click->drawer#toggle" class="text-gray-300 hover:text-white focus:text-white focus:outline-hidden">
-          <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <button type="button" data-action="click->drawer#toggle"
+          <% if a11y_basics? %>
+            data-drawer-target="button" aria-label="Menu" aria-expanded="false" aria-controls="site-menu"
+            class="inline-flex items-center justify-center min-w-11 min-h-11 rounded-lg text-gray-300 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          <% else %>
+            class="text-gray-300 hover:text-white focus:text-white focus:outline-hidden"
+          <% end %>>
+          <svg class="h-6 w-6" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16M4 18h16"></path>
           </svg>
         </button>
@@ -48,9 +54,17 @@
   </div>
 
   <!-- Mobile menu drawer -->
-  <div data-drawer-target="drawer" class="fixed top-0 right-0 z-60 h-screen p-4 overflow-y-auto transition-transform translate-x-full bg-gray-800 w-80">
-    <h5 class="text-base font-semibold text-white uppercase">Menu</h5>
-    <button type="button" data-action="click->drawer#close" class="text-gray-400 bg-transparent hover:bg-gray-200 hover:text-gray-900 rounded-lg text-sm p-1.5 absolute top-2.5 right-2.5 inline-flex items-center">
+  <%# With f258 on, the closed drawer is inert so its links take no focus, and
+      the open drawer is a labelled dialog (#258). %>
+  <div data-drawer-target="drawer"
+    <% if a11y_basics? %>
+      id="site-menu" role="dialog" aria-modal="true" aria-label="Menu" inert
+      class="fixed top-0 right-0 z-60 h-screen p-4 overflow-y-auto motion-safe:transition-transform translate-x-full bg-gray-800 w-80"
+    <% else %>
+      class="fixed top-0 right-0 z-60 h-screen p-4 overflow-y-auto transition-transform translate-x-full bg-gray-800 w-80"
+    <% end %>>
+    <%= content_tag heading_level(:p, :h5), "Menu", class: "text-base font-semibold text-white uppercase" %>
+    <button type="button" data-action="click->drawer#close" data-drawer-target="closeButton" class="text-gray-400 bg-transparent hover:bg-gray-200 hover:text-gray-900 rounded-lg text-sm p-1.5 absolute top-2.5 right-2.5 inline-flex items-center">
       <svg class="w-5 h-5" stroke="currentColor" fill="none" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
       </svg>

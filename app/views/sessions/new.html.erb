@@ -1,10 +1,11 @@
+<% content_for(:page_title, "Sign in") %>
 <div class="flex flex-col items-center justify-center min-h-screen py-12 px-4 sm:px-6 lg:px-8">
   <div class="max-w-md w-full space-y-8">
     <%= image_tag "person-speaking.webp", alt: "hero image", width: 960, height: 692 %>
     <div>
-      <h2 class="mt-6 text-center text-3xl font-extrabold text-gray-900">
+      <%= content_tag heading_level(:h1, :h2), class: "mt-6 text-center text-3xl font-extrabold text-gray-900" do %>
         Sign in to your account
-      </h2>
+      <% end %>
       <% if params[:error] == 'invalid_token' %>
         <p class="mt-2 text-center text-sm text-red-600">
           Invalid or expired login link. Please request a new one.

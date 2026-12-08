@@ -11,3 +11,4 @@ f172_place_pages: "Place pages: tapping a place on the map or in a recording ope
 f121_simple_signup: "Sign-up asks for name and email only (no About, no Google reCAPTCHA box), shows what went wrong if it fails, and your own profile page links to setting a password."
 f171_mutation_search: "Dictionary and recording search find a word however its start is mutated (search bean, also find bhean and mbean), and a half-typed last word finds the whole word. The rules are in config/irish_mutations.yml."
 f133_retranscribe: "Re-transcribe a recording without losing anyone's work: a fresh Fotheidil run is shown beside the current lines, to use or keep one by one (admins and the recording's owner)."
+f258_a11y_basics: "Screen reader and keyboard basics on every page: a page language, a title per page, a Skip to content link, a phone menu that keyboard users cannot get lost in, named buttons, labelled filters, and darker colours where text was hard to read."
