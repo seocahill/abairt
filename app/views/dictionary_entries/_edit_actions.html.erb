@@ -1,0 +1,10 @@
+<%# Save and Cancel for a line's edit form (flag f259): 44px tall, Save in the existing blue primary style,
+    Cancel in the listening controls' secondary grey. Escape does what Cancel does. %>
+<div class="flex flex-wrap items-center gap-2 mt-2">
+  <%= form.submit "Save", class: "min-h-[44px] bg-blue-600 text-white px-4 rounded-lg text-sm hover:bg-blue-700 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600" %>
+  <button type="button"
+          class="min-h-[44px] bg-gray-100 text-gray-700 px-4 rounded-lg text-sm hover:bg-gray-200 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+          data-action="click->inline-edit#cancel">Cancel</button>
+  <p class="text-xs text-gray-500">Esc cancels</p>
+</div>
+<div data-inline-edit-target="errors" role="alert"></div>

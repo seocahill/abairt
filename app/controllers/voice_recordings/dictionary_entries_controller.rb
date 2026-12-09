@@ -69,7 +69,7 @@ class VoiceRecordings::DictionaryEntriesController < ApplicationController
       end
     else
       respond_to do |format|
-        format.turbo_stream { render :edit, status: :unprocessable_entity }
+        format.turbo_stream { render turbo_stream: edit_errors_stream(@dictionary_entry), status: :unprocessable_entity }
         format.html { render :edit, status: :unprocessable_entity }
         format.json { render json: { errors: @dictionary_entry.errors.full_messages }, status: :unprocessable_entity }
       end

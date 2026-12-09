@@ -1,4 +1,27 @@
-<% if policy(model).update? %>
+<% if policy(model).update? && line_editing? %>
+  <%# One field of a dictionary entry, edited the same way as a recording line (flag f259). %>
+  <% label, lang = { word_or_phrase: ["Irish", "ga"], translation: ["English", "en"] }.fetch(method, [method.to_s.humanize, nil]) %>
+  <% key = "#{dom_id(model)}_#{method}" %>
+  <div class="group relative" data-controller="inline-edit" data-inline-edit-focus-key-value="<%= key %>"
+       data-action="turbo:submit-end->inline-edit#submitEnd">
+    <div class="flex items-start gap-2">
+      <div data-action="click->inline-edit#edit" class="flex-1 cursor-pointer">
+        <%= yield %>
+      </div>
+      <%= render "dictionary_entries/edit_button", label: "Edit #{label}", controls: "#{key}_form" %>
+    </div>
+    <div id="<%= key %>_form" data-inline-edit-target="form" data-action="keydown.esc->inline-edit#cancel"
+         class="hidden absolute top-0 left-0 w-full bg-white rounded-lg shadow-lg p-4 z-10">
+      <%= form_with(model: model, namespace: key, class: "space-y-2") do |form| %>
+        <div>
+          <%= form.label method, label, class: "block text-sm font-medium text-gray-700" %>
+          <%= form.text_field method, lang: lang, class: "mt-1 block w-full min-h-[44px] rounded-md border-gray-300 shadow-xs focus:border-blue-500 focus:ring-blue-500" %>
+        </div>
+        <%= render "dictionary_entries/edit_actions", form: form %>
+      <% end %>
+    </div>
+  </div>
+<% elsif policy(model).update? %>
   <div class="group relative" data-controller="inline-edit">
     <div data-action="click->inline-edit#showForm" class="cursor-pointer">
       <%= yield %>
@@ -21,4 +44,3 @@
 <% else %>
   <%= yield %>
 <% end %>
-

@@ -97,7 +97,10 @@ class DictionaryEntriesController < ApplicationController
         format.html { redirect_to @dictionary_entry, notice: 'entry was successfully updated.' }
       end
     else
-      render :edit, status: :unprocessable_entity
+      respond_to do |format|
+        format.turbo_stream { render turbo_stream: edit_errors_stream(@dictionary_entry), status: :unprocessable_entity }
+        format.html { render :edit, status: :unprocessable_entity }
+      end
     end
   end
 
