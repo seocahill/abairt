@@ -98,7 +98,9 @@ class DictionaryEntriesController < ApplicationController
       end
     else
       respond_to do |format|
-        format.turbo_stream { render turbo_stream: edit_errors_stream(@dictionary_entry), status: :unprocessable_entity }
+        if params[:inline_edit]
+          format.turbo_stream { render turbo_stream: edit_errors_stream(@dictionary_entry), status: :unprocessable_entity }
+        end
         format.html { render :edit, status: :unprocessable_entity }
       end
     end

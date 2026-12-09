@@ -149,11 +149,31 @@ class LineEditingTest < ActionDispatch::IntegrationTest
     Flipper.enable(:f259_line_editing)
     sign_in
     DictionaryEntry.create!(speaker: @editor, owner: @editor, word_or_phrase: "test word epsilon")
-    patch dictionary_entry_url(@word), params: {dictionary_entry: {word_or_phrase: "test word epsilon"}}, as: :turbo_stream
+    patch dictionary_entry_url(@word), params: {inline_edit: 1, dictionary_entry: {word_or_phrase: "test word epsilon"}}, as: :turbo_stream
     assert_response :unprocessable_entity
     assert_select "turbo-stream[action='update'][targets=\"#dictionary_entry_#{@word.id} [data-inline-edit-target='errors']\"]"
     assert_includes response.body, "already been taken"
     assert_equal "test word delta", @word.reload.word_or_phrase
+  end
+
+  test "a failed save from the standalone edit page still re-renders it with its errors" do
+    sign_in
+    DictionaryEntry.create!(speaker: @editor, owner: @editor, word_or_phrase: "test word epsilon")
+    patch dictionary_entry_url(@word), params: {dictionary_entry: {word_or_phrase: "test word epsilon"}},
+      headers: {"Accept" => "text/vnd.turbo-stream.html, text/html, application/xhtml+xml"}
+    assert_response :unprocessable_entity
+    assert_equal "text/html", response.media_type
+    assert_includes response.body, "already been taken"
+  end
+
+  test "flag on: lines the user can't edit carry no hidden edit form" do
+    Flipper.enable(:f259_line_editing)
+    sign_in
+    get voice_recording_url(@recording)
+    assert_select "#dictionary_entry_#{@confirmed.id} form textarea", false
+    sign_out
+    get voice_recording_url(@recording)
+    assert_select "[data-inline-edit-target='form'] textarea", false
   end
 
   test "a failed recording line save answers with its errors, not a missing template" do

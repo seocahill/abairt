@@ -13,6 +13,7 @@
     <div id="<%= key %>_form" data-inline-edit-target="form" data-action="keydown.esc->inline-edit#cancel"
          class="hidden absolute top-0 left-0 w-full bg-white rounded-lg shadow-lg p-4 z-10">
       <%= form_with(model: model, namespace: key, class: "space-y-2") do |form| %>
+        <%= hidden_field_tag :inline_edit, 1, id: nil %>
         <div>
           <%= form.label method, label, class: "block text-sm font-medium text-gray-700" %>
           <%= form.text_field method, lang: lang, class: "mt-1 block w-full min-h-[44px] rounded-md border-gray-300 shadow-xs focus:border-blue-500 focus:ring-blue-500" %>

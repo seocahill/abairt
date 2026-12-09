@@ -55,9 +55,14 @@ export default class extends Controller {
   }
 
   submitEnd(event) {
+    // Confirm and Deconfirm live in the same row; only this line's edit form counts.
+    if (this.hasFocusKeyValue && !this.formTarget.contains(event.target)) return
     if (event.detail.success === false) {
-      // Keep the form open; the server's message lands in the errors target.
-      if (this.hasButtonTarget) this.focusFirstField()
+      // Keep the form open; a 422 brings the server's own message into the errors target.
+      if (this.hasButtonTarget) {
+        if (event.detail.fetchResponse?.statusCode !== 422) this.showError("Not saved. Please try again.")
+        this.focusFirstField()
+      }
       return
     }
     if (this.hasFocusKeyValue) pendingFocus = { key: this.focusKeyValue, until: Date.now() + 5000 }
@@ -65,8 +70,16 @@ export default class extends Controller {
   }
 
   restoreFocus() {
-    if (!pendingFocus || !this.hasButtonTarget || pendingFocus.key !== this.focusKeyValue) return
-    if (Date.now() <= pendingFocus.until) this.buttonTarget.focus()
+    if (!pendingFocus || pendingFocus.key !== this.focusKeyValue) return
+    if (this.hasButtonTarget && Date.now() <= pendingFocus.until) this.buttonTarget.focus()
     pendingFocus = null
+  }
+
+  showError(message) {
+    if (!this.hasErrorsTarget) return
+    const p = document.createElement("p")
+    p.className = "mt-1 text-sm text-red-600"
+    p.textContent = message
+    this.errorsTarget.replaceChildren(p)
   }
 }

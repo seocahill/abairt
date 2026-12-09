@@ -2,7 +2,7 @@
   <div class="flex items-start justify-between">
     <div class="flex-1">
       <!-- Word/Phrase and Translation -->
-      <div class="mb-2">
+      <div class="mb-2<%= " space-y-1" if line_editing? %>">
         <%= render "dictionary_entries/inline_edit", model: entry, method: :word_or_phrase, current_user: current_user do %>
           <p <%= lang_attribute(:ga, entry.word_or_phrase) %> class="text-lg font-medium text-gray-900"><%= entry.word_or_phrase.present? ? entry.word_or_phrase : "Add word or phrase" %></p>
         <% end %>

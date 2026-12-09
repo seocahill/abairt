@@ -42,6 +42,7 @@
 
       <!-- Edit Mode -->
       <% if line_editing? %>
+      <% if editable %>
       <div class="mb-2 hidden" id="dictionary_entry_<%= entry.id %>_form" data-inline-edit-target="form" data-action="keydown.esc->inline-edit#cancel">
         <%= form_with model: [entry.voice_recording, entry], url: voice_recording_dictionary_entry_path(entry.voice_recording, entry), method: :patch, local: false, namespace: "line_#{entry.id}", data: { turbo: true } do |form| %>
           <div class="space-y-2">
@@ -70,6 +71,7 @@
           </div>
         <% end %>
       </div>
+      <% end %>
       <% else %>
       <div class="mb-2 hidden" data-inline-edit-target="form">
         <%= form_with model: [entry.voice_recording, entry], url: voice_recording_dictionary_entry_path(entry.voice_recording, entry), method: :patch, local: false, data: { turbo: true } do |form| %>
