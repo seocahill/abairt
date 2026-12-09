@@ -1,0 +1,10 @@
+<%# The pencil that opens a line's edit form (flag f259). Always visible on touch screens and phones; with a
+    mouse on md+ it shows on hover or keyboard focus. Same secondary style, icon size and 44px hit area as the
+    listening controls in voice_recordings/_listening_controls.html.erb. %>
+<button type="button" aria-label="<%= label %>" title="<%= label %>" aria-expanded="false" aria-controls="<%= controls %>"
+        data-inline-edit-target="button" data-action="click->inline-edit#edit"
+        class="shrink-0 inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 transition-opacity md:pointer-fine:opacity-0 md:pointer-fine:group-hover:opacity-100 md:pointer-fine:group-focus-within:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">
+  <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+    <path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z" />
+  </svg>
+</button>

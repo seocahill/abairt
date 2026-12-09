@@ -1,4 +1,5 @@
 <% listening_controls = local_assigns[:listening_controls] && entry.region_start && entry.region_end %>
+<% editable = policy(entry).update? && !entry.confirmed? %>
 <div class="bg-white rounded-lg shadow-sm p-4 hover:shadow-md transition-all duration-300 scroll-mt-20" id="dictionary_entry_<%= entry.id %>"
      data-controller="inline-edit<%= " line-seek" if listening_controls %>"
      <% if listening_controls %>
@@ -7,17 +8,19 @@
        data-action="turbo:submit-end->inline-edit#submitEnd click->line-seek#seek"
      <% else %>
        data-action="turbo:submit-end->inline-edit#submitEnd"
-     <% end %>>
-  <div class="flex items-start justify-between">
+     <% end %>
+     <% if line_editing? %>data-inline-edit-focus-key-value="dictionary_entry_<%= entry.id %>"<% end %>>
+  <div class="flex items-start justify-between<%= " gap-2 group" if line_editing? %>">
     <div class="flex-1">
       <!-- Display Mode -->
       <div class="mb-2" data-inline-edit-target="display">
         <div class="group relative">
-        <% if policy(entry).update? && !entry.confirmed? %>
+        <% if editable %>
           <p <%= lang_attribute(:ga, entry.word_or_phrase) %> class="text-lg font-medium text-gray-900 cursor-pointer hover:bg-gray-50 px-2 py-1 rounded-sm"
              data-action="click->inline-edit#edit"><%= entry.word_or_phrase %></p>
           <p <%= lang_attribute(:en, entry.translation) %> class="text-gray-600 italic cursor-pointer hover:bg-gray-50 px-2 py-1 rounded-sm"
              data-action="click->inline-edit#edit"><%= entry.translation %></p>
+          <% unless line_editing? %>
             <button class="absolute top-0 right-0 opacity-0 group-hover:opacity-100 transition-opacity text-gray-400 hover:text-gray-600 p-1"
                     data-action="click->inline-edit#edit"
                     title="Edit">
@@ -25,6 +28,7 @@
                 <path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z" />
               </svg>
             </button>
+          <% end %>
         <% elsif entry.confirmed? %>
           <p <%= lang_attribute(:ga, entry.word_or_phrase) %> class="text-lg font-medium text-gray-900"><%= entry.word_or_phrase %></p>
           <p <%= lang_attribute(:en, entry.translation) %> class="text-gray-600 italic"><%= entry.translation %></p>
@@ -37,6 +41,38 @@
       </div>
 
       <!-- Edit Mode -->
+      <% if line_editing? %>
+      <% if editable %>
+      <div class="mb-2 hidden" id="dictionary_entry_<%= entry.id %>_form" data-inline-edit-target="form" data-action="keydown.esc->inline-edit#cancel">
+        <%= form_with model: [entry.voice_recording, entry], url: voice_recording_dictionary_entry_path(entry.voice_recording, entry), method: :patch, local: false, namespace: "line_#{entry.id}", data: { turbo: true } do |form| %>
+          <div class="space-y-2">
+            <div>
+              <%= form.label :word_or_phrase, "Irish", class: "block text-sm font-medium text-gray-700" %>
+              <%= form.text_area :word_or_phrase,
+                  rows: 2,
+                  lang: "ga",
+                  class: "w-full text-lg font-medium border border-gray-300 rounded-sm px-2 py-1 focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-y min-h-12" %>
+            </div>
+            <div>
+              <%= form.label :translation, "English", class: "block text-sm font-medium text-gray-700" %>
+              <%= form.text_area :translation,
+                  rows: 2,
+                  lang: "en",
+                  class: "w-full text-gray-600 border border-gray-300 rounded-sm px-2 py-1 focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-y min-h-12" %>
+            </div>
+            <div>
+              <%= form.label :speaker_id, "Speaker", class: "block text-sm font-medium text-gray-700" %>
+              <%= form.select :speaker_id,
+                  options_from_collection_for_select(entry.voice_recording.users, :id, :name, entry.speaker_id),
+                  { include_blank: "— select speaker —" },
+                  class: "w-full min-h-[44px] border border-gray-300 rounded-sm px-2 py-1 focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm text-gray-700" %>
+            </div>
+            <%= render "dictionary_entries/edit_actions", form: form %>
+          </div>
+        <% end %>
+      </div>
+      <% end %>
+      <% else %>
       <div class="mb-2 hidden" data-inline-edit-target="form">
         <%= form_with model: [entry.voice_recording, entry], url: voice_recording_dictionary_entry_path(entry.voice_recording, entry), method: :patch, local: false, data: { turbo: true } do |form| %>
           <div class="space-y-2">
@@ -61,6 +97,7 @@
           </div>
         <% end %>
       </div>
+      <% end %>
 
       <% if local_assigns[:stale_translation_ids]&.include?(entry.id) %>
         <div class="mb-2"><%= render "transcription_candidates/stale_translation" %></div>
@@ -92,7 +129,7 @@
       </div>
 
       <!-- Metadata -->
-      <div class="flex items-center space-x-4 text-sm text-gray-500">
+      <div class="<%= line_editing? ? "flex flex-wrap items-center gap-x-4 gap-y-1" : "flex items-center space-x-4" %> text-sm text-gray-500">
         <div class="flex items-center">
           <svg class="w-4 h-4 mr-1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
             <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clip-rule="evenodd" />
@@ -103,7 +140,7 @@
           <svg class="w-4 h-4 mr-1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
             <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd" />
           </svg>
-          <% if policy(entry).update? && !entry.confirmed? %>
+          <% if editable %>
             <button type="button" data-action="click->inline-edit#edit"
                     class="hover:text-blue-600 hover:underline cursor-pointer">
               <%= entry.speaker&.name || "— assign speaker —" %>
@@ -131,22 +168,31 @@
       </div>
     </div>
 
+    <% if line_editing? %>
+    <div class="shrink-0 flex items-start gap-2">
+      <% if editable %>
+        <%= render "dictionary_entries/edit_button", label: "Edit this line", controls: "dictionary_entry_#{entry.id}_form" %>
+      <% end %>
+    <% end %>
     <!-- Play Button -->
-    <button class="shrink-0 bg-blue-100 text-blue-600 hover:bg-blue-200 p-2 rounded-full transition-colors duration-200<%= " min-w-[44px] min-h-[44px] flex items-center justify-center" if listening_controls %>"
+    <button class="shrink-0 bg-blue-100 text-blue-600 hover:bg-blue-200 p-2 rounded-full transition-colors duration-200<%= " min-w-[44px] min-h-[44px] flex items-center justify-center" if listening_controls || line_editing? %>"
             <% if listening_controls %>
               aria-label="Play this line"
               data-action="line-seek#play"
             <% else %>
-              <% if a11y_basics? %>aria-label="Play this line"<% end %>
+              <% if a11y_basics? || line_editing? %>aria-label="Play this line"<% end %>
               data-controller="audio-player"
               data-action="audio-player#play"
             <% end %>
             data-audio-player-url-value="<%= url_for(entry.media) if entry.media.attached? %>"
             data-audio-player-transcription-value="<%= entry.word_or_phrase %>"
             data-audio-player-translation-value="<%= entry.translation %>">
-      <svg class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+      <svg class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"<% if line_editing? %> aria-hidden="true"<% end %>>
         <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd" />
       </svg>
     </button>
+    <% if line_editing? %>
+    </div>
+    <% end %>
   </div>
 </div>

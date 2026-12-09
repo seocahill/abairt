@@ -12,7 +12,7 @@ class ApplicationController < ActionController::Base
 
   PAGE_SIZE = 15
 
-  helper_method :current_user, :admin_user?, :admin_page?, :search_to_moment?, :a11y_basics?
+  helper_method :current_user, :admin_user?, :admin_page?, :search_to_moment?, :a11y_basics?, :line_editing?
   before_action :set_paper_trail_whodunnit
   after_action :verify_authorized, except: [:index, :show], unless: :rails_engine_controller?
 
@@ -76,7 +76,20 @@ class ApplicationController < ActionController::Base
     @a11y_basics = Flipper.enabled?(:f258_a11y_basics, current_user)
   end
 
+  # Edit a line with a keyboard or on a phone, on recordings and the
+  # dictionary (flag f259).
+  def line_editing?
+    return @line_editing if defined?(@line_editing)
+    @line_editing = Flipper.enabled?(:f259_line_editing, current_user)
+  end
+
   private
+
+  # Shows why a save failed inside the line's open edit form (flag f259).
+  def edit_errors_stream(entry)
+    turbo_stream.update_all("##{helpers.dom_id(entry)} [data-inline-edit-target='errors']",
+      partial: "dictionary_entries/edit_errors", locals: {entry:})
+  end
 
   def rails_engine_controller?
     # Skip Pundit verification for Rails engine controllers
