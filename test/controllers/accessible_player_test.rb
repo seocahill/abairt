@@ -116,7 +116,7 @@ class AccessiblePlayerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "video[data-waveform-target='video'][crossorigin='anonymous']" do
       assert_select "track", 2
-      assert_select "track[kind='subtitles'][srclang='ga'][label='Gaeilge'][default][src='#{subtitles_voice_recording_path(@recording, lang: "ga")}']"
+      assert_select "track[kind='subtitles'][srclang='ga'][label='Gaeilge']:not([default])[src='#{subtitles_voice_recording_path(@recording, lang: "ga")}']"
       assert_select "track[kind='subtitles'][srclang='en'][label='English']:not([default])[src='#{subtitles_voice_recording_path(@recording, lang: "en")}']"
     end
     assert_select "label[for='waveform-captions']", text: "Captions"
@@ -165,6 +165,9 @@ class AccessiblePlayerTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "00:00:01.000 --> 00:00:02.500\ntest line alpha"
     assert_includes response.body, "00:00:03.000 --> 00:00:04.000\ntest line beta"
     assert_not_includes response.body, "untimed"
+    # Each cue's number sits directly above its timing line, as WebVTT expects.
+    assert_includes response.body, "\n1\n00:00:01.000 --> 00:00:02.500\n"
+    assert_includes response.body, "\n2\n00:00:03.000 --> 00:00:04.000\n"
     assert_not_includes response.body, "half"
   end
 

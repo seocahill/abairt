@@ -238,8 +238,10 @@ export default class extends Controller {
     this.setCaptions(choice);
   }
 
+  // The listener's own choice is remembered; changes made by the Show Irish /
+  // Show English boxes last only for this visit.
   changeCaptions(event) {
-    this.setCaptions(event.currentTarget.value);
+    this.setCaptions(event.currentTarget.value, { remember: true });
     // Captions in a language the list hides would disagree with it: show it.
     const box = this.languageBox(this.captionsTarget.value);
     if (box && !box.checked) {
@@ -248,10 +250,10 @@ export default class extends Controller {
     }
   }
 
-  setCaptions(choice) {
+  setCaptions(choice, { remember = false } = {}) {
     if (!['ga', 'en', 'off'].includes(choice)) choice = 'ga';
     this.captionsTarget.value = choice;
-    this.storeCaptions(choice);
+    if (remember) this.storeCaptions(choice);
     if (!this.hasVideoTarget) return;
     // 'disabled' rather than 'hidden', so the browser only fetches the track it shows.
     Array.from(this.videoTarget.textTracks).forEach(track => {
@@ -260,7 +262,9 @@ export default class extends Controller {
   }
 
   // Show Irish / Show English: hide a language in the line list. On a video
-  // the captions follow, so there is one setting.
+  // the captions follow: hiding the captioned language moves them to the
+  // other shown language (or off), and showing a language turns captions back
+  // on only if they were off, never replacing a language already showing.
   toggleLanguage(event) {
     this.applyLanguages();
     if (!this.hasCaptionsTarget) return;
@@ -268,7 +272,7 @@ export default class extends Controller {
     const box = event.currentTarget;
     const language = box === this.showIrishTarget ? 'ga' : 'en';
     if (box.checked) {
-      this.setCaptions(language);
+      if (this.captionsTarget.value === 'off') this.setCaptions(language);
     } else if (this.captionsTarget.value === language) {
       const other = language === 'ga' ? 'en' : 'ga';
       this.setCaptions(this.languageBox(other)?.checked ? other : 'off');

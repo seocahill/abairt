@@ -24,10 +24,11 @@
   <% if @recording&.media&.video? %>
     <div class="w-full bg-gray-900">
       <% if @captions %>
-        <%# Irish and English captions from the stored lines (f260); the Captions select below picks one. %>
+        <%# Irish and English captions from the stored lines (f260). The Captions select below picks one
+            (Gaeilge unless the listener chose otherwise); no `default`, so only the shown track is fetched. %>
         <%= tag.video(src: @recording.media.url, class: "mx-auto max-h-[300px]",
                       data: { waveform_target: "video" }, crossorigin: "anonymous") do %>
-          <track kind="subtitles" srclang="ga" label="Gaeilge" src="<%= subtitles_voice_recording_path(@recording, lang: "ga") %>" default>
+          <track kind="subtitles" srclang="ga" label="Gaeilge" src="<%= subtitles_voice_recording_path(@recording, lang: "ga") %>">
           <track kind="subtitles" srclang="en" label="English" src="<%= subtitles_voice_recording_path(@recording, lang: "en") %>">
         <% end %>
       <% else %>
@@ -150,7 +151,7 @@
         <input type="range"
                data-waveform-target="zoom"<% if a11y_basics? || accessible %> aria-label="Zoom waveform"<% end %>
                data-action="input->waveform#zoom"
-               class="<%= accessible ? "flex-1 h-6 cursor-pointer accent-indigo-600" : "flex-1 h-1.5 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-indigo-600" %>"
+               class="<%= accessible ? "flex-1 min-w-0 h-6 cursor-pointer accent-indigo-600" : "flex-1 h-1.5 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-indigo-600" %>"
                min="1"
                max="500"
                value="1">
