@@ -129,6 +129,7 @@ Rails.application.routes.draw do
 
     resources :training_progress, only: [:index]
     resources :assistant_edits, only: [:index]
+    resources :assistant_suggestions, only: [:update]
     resources :transcription_runs, only: [:index]
 
     resources :api, only: [:index] do

@@ -76,23 +76,35 @@ class AssistantEdits
     scope.order(id: :desc)
   end
 
-  # The assistant's suggestions still waiting for a person, per recording: the
-  # open assistant run (reviewed on its own page) and how many lines it holds.
-  # They change nothing until used, so they have no version and aren't above.
+  # The assistant's suggestions still waiting for a person (the "waiting"
+  # tab). They change nothing until used, so they have no version: each is a
+  # pending candidate in the recording's open assistant run, newest first.
   #
-  #   AssistantEdits.awaiting_review  # => [AssistantEdits::Waiting(run:, count: 12), ...]
-  Waiting = Data.define(:run, :count)
-
-  def self.awaiting_review
-    counts = TranscriptionCandidate.pending.where(transcription_run: TranscriptionRun.assistant.ready)
-      .group(:transcription_run_id).count
-    TranscriptionRun.where(id: counts.keys).includes(:voice_recording).newest_first
-      .map { |run| Waiting.new(run:, count: counts[run.id]) }
+  #   AssistantEdits.new(recording_id: 209).waiting  # => a relation, for paging
+  def waiting
+    scope = TranscriptionCandidate.pending.differs.where(transcription_run: TranscriptionRun.assistant.ready)
+    scope = scope.where(dictionary_entry_id: DictionaryEntry.where(voice_recording_id: @recording_id).select(:id)) if @recording_id
+    scope = scope.where(created_at: @on.all_day) if @on
+    scope.order(id: :desc)
   end
 
-  # Recordings with any of the assistant's edits, for the filter, newest first.
+  # context: as on Row.
+  Waiting = Data.define(:candidate, :entry, :context)
+
+  def self.waiting_rows(candidates)
+    candidates = candidates.includes(dictionary_entry: [{voice_recording: {media_attachment: :blob}}, {entry_notes: :user}, {media_attachment: :blob}]).to_a
+    context = LineContext.new(candidates.filter_map { |candidate| candidate.dictionary_entry&.voice_recording_id }.uniq)
+    candidates.map do |candidate|
+      entry = candidate.dictionary_entry
+      Waiting.new(candidate:, entry:, context: entry && context.around(entry))
+    end
+  end
+
+  # Recordings with any of the assistant's edits or suggestions waiting, for
+  # the filter, newest first.
   def self.recordings
     ids = PaperTrail::Version.where(item_type: "DictionaryEntry", via: KINDS.values).select(:item_id)
-    VoiceRecording.where(id: DictionaryEntry.where(id: ids).select(:voice_recording_id)).order(id: :desc)
+    waiting = TranscriptionRun.assistant.awaiting_review.select(:voice_recording_id)
+    VoiceRecording.where(id: DictionaryEntry.where(id: ids).select(:voice_recording_id)).or(VoiceRecording.where(id: waiting)).order(id: :desc)
   end
 end

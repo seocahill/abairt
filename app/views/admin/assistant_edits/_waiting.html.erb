@@ -1,0 +1,23 @@
+<%# The assistant's suggestions still waiting: they change nothing until a person uses one, here or on its recording's review page. %>
+<p class="mb-3 text-sm text-gray-600" data-testid="edits-count"><%= pluralize(count, "suggestion") %> waiting for review</p>
+
+<% if rows.empty? %>
+  <div class="bg-white shadow-sm rounded-lg p-6 text-center text-gray-600">No suggestions from the assistant are waiting.</div>
+<% else %>
+  <div class="admin-table-wrap">
+    <table class="admin-table">
+      <thead>
+        <tr>
+          <th>Line</th>
+          <th>Irish</th>
+          <th>English</th>
+          <th>When</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <%= render partial: "waiting_row", collection: rows, as: :row %>
+      </tbody>
+    </table>
+  </div>
+<% end %>
