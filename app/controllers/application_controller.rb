@@ -12,7 +12,7 @@ class ApplicationController < ActionController::Base
 
   PAGE_SIZE = 15
 
-  helper_method :current_user, :admin_user?, :admin_page?, :search_to_moment?, :a11y_basics?, :line_editing?
+  helper_method :current_user, :admin_user?, :admin_page?, :search_to_moment?, :a11y_basics?, :line_editing?, :accessible_player?
   before_action :set_paper_trail_whodunnit
   after_action :verify_authorized, except: [:index, :show], unless: :rails_engine_controller?
 
@@ -81,6 +81,13 @@ class ApplicationController < ActionController::Base
   def line_editing?
     return @line_editing if defined?(@line_editing)
     @line_editing = Flipper.enabled?(:f259_line_editing, current_user)
+  end
+
+  # Recording player: named, easy-to-hit controls, captions on videos and the
+  # current line announced (flag f260).
+  def accessible_player?
+    return @accessible_player if defined?(@accessible_player)
+    @accessible_player = Flipper.enabled?(:f260_accessible_player, current_user)
   end
 
   private
