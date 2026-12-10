@@ -13,6 +13,10 @@
 #
 # Nothing here changes an entry: accepting goes through the entry's own
 # versioned update.
+#
+# `review_note` is why a person kept the current line instead (optional), so
+# the assistant can look up its rejected suggestions and learn from them
+# (list_rejected_suggestions).
 class TranscriptionCandidate < ApplicationRecord
   belongs_to :transcription_run
   belongs_to :dictionary_entry, optional: true
@@ -28,6 +32,7 @@ class TranscriptionCandidate < ApplicationRecord
   validates :dictionary_entry_id, uniqueness: {scope: [:transcription_run_id, :kind]}, allow_nil: true
   validates :resolved_by, :resolved_at, presence: true, unless: :pending?
   validates :resolved_by, :resolved_at, absence: true, if: :pending?
+  validates :review_note, length: {maximum: EntryNote::MAX_LENGTH}
   validate :ends_after_it_starts
   validate :entry_from_the_same_recording
 
@@ -36,6 +41,8 @@ class TranscriptionCandidate < ApplicationRecord
   scope :acceptable_in_bulk, -> { pending.differs.joins(:dictionary_entry).merge(DictionaryEntry.unconfirmed_accuracy) }
 
   scope :timing_in_bulk, -> { pending.timing }
+  # The assistant's suggestions a person kept the current line over, newest first.
+  scope :rejected_suggestions, -> { dismissed.differs.where(transcription_run: TranscriptionRun.assistant).order(resolved_at: :desc, id: :desc) }
 
   # The ids, among `entries`, of those whose Irish was replaced by an accepted
   # candidate and still reads so, while their translation has stayed as it was
@@ -57,10 +64,10 @@ class TranscriptionCandidate < ApplicationRecord
     differs? && Transcription::Text.cosmetic_difference?(dictionary_entry.word_or_phrase, word_or_phrase)
   end
 
-  def dismiss(by:)
+  def dismiss(by:, note: nil)
     return false unless pending?
 
-    update(status: :dismissed, resolved_by: by, resolved_at: Time.current)
+    update(status: :dismissed, resolved_by: by, resolved_at: Time.current, review_note: note.to_s.strip.presence)
   end
 
   private

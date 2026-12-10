@@ -1,28 +1,6 @@
 <div>
   <%= admin_page_header "Assistant edits",
-        subtitle: "Changes to the Irish that came from the MCP assistant. Each can be undone from here or from the line's versions." %>
-
-  <%# Suggestions not used yet change nothing, so they're not in the list below. %>
-  <section class="mb-6 bg-white shadow-sm rounded-lg p-4" data-testid="awaiting-review">
-    <h2 class="text-sm font-semibold text-gray-900">
-      Waiting for review:
-      <%= pluralize(@waiting.sum(&:count), "suggestion") %> in <%= pluralize(@waiting.size, "recording") %>
-    </h2>
-    <p class="text-xs text-gray-600">Lines a person had worked on, so the assistant suggested a change instead of making it. Nothing changes until one is used.</p>
-    <% if @waiting.any? %>
-      <ul class="mt-2 divide-y divide-gray-100 text-sm">
-        <% @waiting.each do |waiting| %>
-          <li class="py-1.5 flex flex-wrap items-center justify-between gap-2" id="<%= dom_id(waiting.run) %>">
-            <span class="text-gray-700">
-              <%= waiting.run.voice_recording_id %> · <%= waiting.run.voice_recording.title.to_s.truncate(60) %>
-              <span class="text-gray-500">· <%= pluralize(waiting.count, "suggestion") %></span>
-            </span>
-            <%= link_to "Review", transcription_run_path(waiting.run), class: admin_button_class(:secondary) %>
-          </li>
-        <% end %>
-      </ul>
-    <% end %>
-  </section>
+        subtitle: "Changes to the Irish that came from the MCP assistant, and its suggestions still waiting for review. A change can be undone from here or from the line's versions." %>
 
   <%# Filters: a GET form, so the page stays a plain bookmarkable URL. %>
   <%= form_with url: admin_assistant_edits_path, method: :get, class: "mb-4 flex flex-wrap items-end gap-3" do %>
@@ -48,92 +26,13 @@
     <%= admin_filter_link "All", admin_assistant_edits_path(filters), current: @kind.nil? %>
     <%= admin_filter_link "Applied by the assistant", admin_assistant_edits_path(filters.merge(kind: "applied")), current: @kind == "applied" %>
     <%= admin_filter_link "Suggestions used", admin_assistant_edits_path(filters.merge(kind: "accepted")), current: @kind == "accepted" %>
+    <%= admin_filter_link "Waiting for review", admin_assistant_edits_path(filters.merge(kind: "waiting")), current: @kind == "waiting" %>
   </div>
 
-  <p class="mb-3 text-sm text-gray-600" data-testid="edits-count"><%= pluralize(@pagy.count, "change") %></p>
-
-  <% if @rows.empty? %>
-    <div class="bg-white shadow-sm rounded-lg p-6 text-center text-gray-600">No changes from the assistant match.</div>
+  <% if @waiting %>
+    <%= render "waiting", rows: @waiting, count: @pagy.count %>
   <% else %>
-    <div class="admin-table-wrap">
-      <table class="admin-table">
-        <thead>
-          <tr>
-            <th>Line</th>
-            <th>Irish</th>
-            <th>English</th>
-            <th>When</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          <% @rows.each do |row| %>
-            <% entry = row.entry %>
-            <tr id="<%= dom_id(row.version) %>" data-testid="assistant-edit">
-              <td class="align-top whitespace-nowrap">
-                <% if entry %>
-                  <div class="flex items-center gap-2">
-                    <% if entry.media.attached? %>
-                      <button type="button" aria-label="Play this line"
-                              class="shrink-0 bg-blue-100 text-blue-600 hover:bg-blue-200 p-2 rounded-full min-w-9 min-h-9 flex items-center justify-center"
-                              data-controller="audio-player" data-action="audio-player#play"
-                              data-audio-player-url-value="<%= url_for(entry.media) %>">▶</button>
-                    <% end %>
-                    <% if row.context && entry.voice_recording&.media&.attached? %>
-                      <%# The line with the two either side of it, from the whole recording. %>
-                      <button type="button" aria-label="Play with the lines around it" title="Play with the lines around it (<%= format_duration(row.context.first) %> - <%= format_duration(row.context.last) %>)"
-                              class="shrink-0 bg-gray-100 text-gray-700 hover:bg-gray-200 px-2 rounded-full min-h-9 text-xs whitespace-nowrap"
-                              data-testid="play-context"
-                              data-controller="audio-player" data-action="audio-player#play"
-                              data-audio-player-url-value="<%= url_for(entry.voice_recording.media) %>"
-                              data-audio-player-start-value="<%= row.context.first %>"
-                              data-audio-player-end-value="<%= row.context.last %>">▶ context</button>
-                    <% end %>
-                    <div>
-                      <%= link_to "##{entry.id}", dictionary_entry_path(entry), class: "text-blue-600 hover:text-blue-800" %>
-                      <% if entry.voice_recording %>
-                        <div class="text-xs text-gray-500">
-                          <%= link_to "Recording #{entry.voice_recording_id}", voice_recording_path(entry.voice_recording, t: entry.region_start.to_f.round(1)), class: "hover:text-gray-700" %>
-                          <% if entry.region_start %> · <%= format_duration(entry.region_start) %><% end %>
-                        </div>
-                      <% end %>
-                    </div>
-                  </div>
-                <% else %>
-                  <span class="text-gray-500">#<%= row.version.item_id %> (deleted)</span>
-                <% end %>
-              </td>
-              <td class="align-top">
-                <% before_html, after_html = word_diff(row.before, row.after) %>
-                <p class="text-gray-500" data-testid="before"><%= before_html %></p>
-                <p class="text-gray-900" data-testid="after"><%= after_html %></p>
-                <% unless entry.nil? || row.unchanged_since? %>
-                  <p class="mt-1 text-xs text-amber-700" data-testid="changed-since">Changed since. Now: <%= row.current %></p>
-                <% end %>
-                <%= render "entry_notes/list", notes: entry.entry_notes if entry %>
-              </td>
-              <td class="align-top">
-                <p class="text-gray-700 italic"><%= entry&.translation.presence || "—" %></p>
-                <% if row.translation_unchanged? %>
-                  <span class="inline-flex mt-1 px-2 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800" data-testid="translation-stale">Written for the old Irish</span>
-                <% end %>
-              </td>
-              <td class="align-top whitespace-nowrap text-gray-500">
-                <%= time_ago_in_words(row.version.created_at) %> ago
-                <div class="text-xs"><%= row.kind == "accepted" ? "Suggestion used by #{row.by&.name || "someone"}" : "Applied by the assistant" %></div>
-              </td>
-              <td class="align-top">
-                <% if row.unchanged_since? %>
-                  <%= button_to "Undo", reify_path(version_id: row.version.id), method: :post,
-                        class: admin_button_class(:secondary),
-                        form: {data: {turbo_confirm: "Put back \"#{row.before}\"? The line goes back to how it was before this change, translation included."}} %>
-                <% end %>
-              </td>
-            </tr>
-          <% end %>
-        </tbody>
-      </table>
-    </div>
+    <%= render "changes", rows: @rows, count: @pagy.count %>
   <% end %>
 
   <div class="mt-4">

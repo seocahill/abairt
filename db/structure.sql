@@ -239,7 +239,7 @@ FOREIGN KEY ("requested_by_id")
 CREATE INDEX "index_transcription_runs_on_voice_recording_id" ON "transcription_runs" ("voice_recording_id");
 CREATE INDEX "index_transcription_runs_on_requested_by_id" ON "transcription_runs" ("requested_by_id");
 CREATE UNIQUE INDEX "index_transcription_runs_on_fotheidil_video_id" ON "transcription_runs" ("fotheidil_video_id");
-CREATE TABLE IF NOT EXISTS "transcription_candidates" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "transcription_run_id" integer NOT NULL, "dictionary_entry_id" integer, "kind" integer DEFAULT 0 NOT NULL, "region_start" decimal NOT NULL, "region_end" decimal NOT NULL, "region_id" varchar, "speaker_label" varchar, "word_or_phrase" text NOT NULL, "status" integer DEFAULT 0 NOT NULL, "resolved_by_id" integer, "resolved_at" datetime(6), "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, "translation_at_acceptance" text, CONSTRAINT "fk_rails_78bc00d373"
+CREATE TABLE IF NOT EXISTS "transcription_candidates" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "transcription_run_id" integer NOT NULL, "dictionary_entry_id" integer, "kind" integer DEFAULT 0 NOT NULL, "region_start" decimal NOT NULL, "region_end" decimal NOT NULL, "region_id" varchar, "speaker_label" varchar, "word_or_phrase" text NOT NULL, "status" integer DEFAULT 0 NOT NULL, "resolved_by_id" integer, "resolved_at" datetime(6), "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, "translation_at_acceptance" text, "review_note" text, CONSTRAINT "fk_rails_78bc00d373"
 FOREIGN KEY ("transcription_run_id")
   REFERENCES "transcription_runs" ("id")
 , CONSTRAINT "fk_rails_b93afde71b"
@@ -270,7 +270,9 @@ CREATE INDEX "index_entry_notes_on_dictionary_entry_id" ON "entry_notes" ("dicti
 CREATE INDEX "index_entry_notes_on_user_id" ON "entry_notes" ("user_id");
 CREATE INDEX "index_dictionary_entries_on_speaker_id_and_voice_recording_id" ON "dictionary_entries" ("speaker_id", "voice_recording_id");
 CREATE INDEX "index_voice_recordings_on_created_at" ON "voice_recordings" ("created_at");
+CREATE INDEX "index_transcription_candidates_on_status_and_resolved_at" ON "transcription_candidates" ("status", "resolved_at");
 INSERT INTO "schema_migrations" (version) VALUES
+('20261210230000'),
 ('20261210090000'),
 ('20261209090000'),
 ('20261208090000'),

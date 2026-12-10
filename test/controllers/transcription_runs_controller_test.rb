@@ -504,6 +504,25 @@ class TranscriptionRunsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "old words here", version.reify.word_or_phrase
   end
 
+  test "keeping the current line over an assistant's suggestion can say why, for the assistant" do
+    sign_in_as users(:admin)
+    run = assistant_run
+
+    get transcription_run_url(run)
+    assert_select "textarea[name='transcription_candidate[review_note]'][form='dismiss_#{ActionView::RecordIdentifier.dom_id(@suggestion)}']"
+
+    patch transcription_candidate_url(@suggestion), params: {transcription_candidate: {status: "dismissed", review_note: "Wrong word: it's 'old'"}}, as: :turbo_stream
+
+    assert_equal ["dismissed", "Wrong word: it's 'old'"], @suggestion.reload.values_at(:status, :review_note)
+    assert_select "turbo-stream [data-testid=review-note]", /Wrong word/
+  end
+
+  test "a re-transcription's lines have no reason box" do
+    run = ready_run
+    get transcription_run_url(run)
+    assert_select "textarea[name='transcription_candidate[review_note]']", count: 0
+  end
+
   test "the assistant's suggestions are for admins only, not the recording's owner" do
     run = assistant_run # signed in as the owner
 

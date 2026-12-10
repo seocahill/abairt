@@ -94,25 +94,42 @@ class Admin::AssistantEditsControllerTest < ActionDispatch::IntegrationTest
     assert_select "##{dom_id(version)} [data-testid=play-context][data-audio-player-start-value='0.0'][data-audio-player-end-value='4.0']"
   end
 
-  test "counts the suggestions waiting for review and links each recording's review" do
-    Transcription::SuggestCorrection.new(@entry, by: @admin, text: "Bhí sé ag cur báistí").call
-    Transcription::SuggestCorrection.new(line(voice_recordings(:one), "Tá", "Is"), by: @admin, text: "Tá sé").call
-    used = Transcription::SuggestCorrection.new(@other, by: @admin, text: "Tá sé an-fhuar").tap(&:call).candidate
-    used.dismiss(by: @admin)
-    run = @entry.voice_recording.transcription_runs.assistant.sole
-
-    get admin_assistant_edits_url
-
-    assert_select "[data-testid=awaiting-review] h2", /2 suggestions in 1 recording/
-    assert_select "##{dom_id(run)}", /2 suggestions/
-    assert_select "##{dom_id(run)} a[href='#{transcription_run_path(run)}']", "Review"
-    assert_select "[data-testid=assistant-edit]", 0
+  def suggest(entry, text)
+    Transcription::SuggestCorrection.new(entry, by: @admin, text:).tap(&:call).candidate
   end
 
-  test "says when no suggestions are waiting" do
+  test "the waiting tab lists the suggestions not yet used, each linked to its review" do
+    waiting = suggest(@entry, "Bhí sé ag cur báistí")
+    suggest(@other, "Tá sé an-fhuar").dismiss(by: @admin)
+
+    get admin_assistant_edits_url(kind: "waiting")
+
+    assert_select "[data-testid=edits-count]", "1 suggestion waiting for review"
+    assert_select "[data-testid=assistant-suggestion]", 1
+    assert_select "##{dom_id(waiting)} [data-testid=before]", "Bhí sé ag cur"
+    assert_select "##{dom_id(waiting)} [data-testid=after]", "Bhí sé ag cur báistí"
+    assert_select "##{dom_id(waiting)} a[href=?]", transcription_run_path(waiting.transcription_run, anchor: dom_id(waiting)), text: "Open review page"
+  end
+
+  test "waiting suggestions are not changes, and the other tabs don't list them" do
+    suggest(@entry, "Bhí sé ag cur báistí")
+
     get admin_assistant_edits_url
 
-    assert_select "[data-testid=awaiting-review] h2", /0 suggestions in 0 recordings/
+    assert_select "[data-testid=assistant-suggestion]", 0
+    assert_select "[data-testid=edits-count]", "0 changes"
+    assert_select "a[href=?]", admin_assistant_edits_path(kind: "waiting"), text: "Waiting for review"
+  end
+
+  test "the waiting tab filters by recording, which lists recordings with only suggestions" do
+    suggest(@entry, "Bhí sé ag cur báistí")
+    other = suggest(@other, "Tá sé an-fhuar")
+
+    get admin_assistant_edits_url(kind: "waiting", recording: voice_recordings(:two).id)
+
+    assert_select "[data-testid=assistant-suggestion]", 1
+    assert_select "##{dom_id(other)}"
+    assert_select "select[name=recording] option[value='#{voice_recordings(:one).id}']"
   end
 
   test "is listed in the admin menu" do

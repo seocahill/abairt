@@ -1,0 +1,34 @@
+<%# The line a change or suggestion is for: its clip, the lines around it, and where it is. %>
+<td class="align-top whitespace-nowrap">
+  <% if entry %>
+    <div class="flex items-center gap-2">
+      <% if entry.media.attached? %>
+        <button type="button" aria-label="Play this line"
+                class="shrink-0 bg-blue-100 text-blue-600 hover:bg-blue-200 p-2 rounded-full min-w-9 min-h-9 flex items-center justify-center"
+                data-controller="audio-player" data-action="audio-player#play"
+                data-audio-player-url-value="<%= url_for(entry.media) %>">▶</button>
+      <% end %>
+      <% if context && entry.voice_recording&.media&.attached? %>
+        <%# The line with the two either side of it, from the whole recording. %>
+        <button type="button" aria-label="Play with the lines around it" title="Play with the lines around it (<%= format_duration(context.first) %> - <%= format_duration(context.last) %>)"
+                class="shrink-0 bg-gray-100 text-gray-700 hover:bg-gray-200 px-2 rounded-full min-h-9 text-xs whitespace-nowrap"
+                data-testid="play-context"
+                data-controller="audio-player" data-action="audio-player#play"
+                data-audio-player-url-value="<%= url_for(entry.voice_recording.media) %>"
+                data-audio-player-start-value="<%= context.first %>"
+                data-audio-player-end-value="<%= context.last %>">▶ context</button>
+      <% end %>
+      <div>
+        <%= link_to "##{entry.id}", dictionary_entry_path(entry), class: "text-blue-600 hover:text-blue-800" %>
+        <% if entry.voice_recording %>
+          <div class="text-xs text-gray-500">
+            <%= link_to "Recording #{entry.voice_recording_id}", voice_recording_path(entry.voice_recording, t: entry.region_start.to_f.round(1)), class: "hover:text-gray-700" %>
+            <% if entry.region_start %> · <%= format_duration(entry.region_start) %><% end %>
+          </div>
+        <% end %>
+      </div>
+    </div>
+  <% else %>
+    <span class="text-gray-500">#<%= item_id %> (deleted)</span>
+  <% end %>
+</td>

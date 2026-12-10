@@ -1,0 +1,55 @@
+<%# One of the assistant's suggestions: used or rejected here, or on its recording's review page. %>
+<% candidate = row.candidate %>
+<% entry = row.entry %>
+<% error = local_assigns[:error] %>
+<tr id="<%= dom_id(candidate) %>" data-testid="assistant-suggestion">
+  <%= render "admin/assistant_edits/line", entry:, context: row.context, item_id: candidate.dictionary_entry_id %>
+  <td class="align-top">
+    <% if candidate.accepted? %>
+      <p class="text-gray-900" data-testid="after"><%= entry&.word_or_phrase %></p>
+    <% else %>
+      <% current_html, suggested_html = word_diff(entry&.word_or_phrase, candidate.word_or_phrase) %>
+      <p class="text-gray-500" data-testid="before"><%= current_html %></p>
+      <p class="<%= candidate.dismissed? ? "text-gray-400 line-through" : "text-gray-900" %>" data-testid="after"><%= suggested_html %></p>
+    <% end %>
+    <%= render "entry_notes/list", notes: entry.entry_notes if entry %>
+  </td>
+  <td class="align-top">
+    <p class="text-gray-700 italic"><%= entry&.translation.presence || "—" %></p>
+  </td>
+  <td class="align-top whitespace-nowrap text-gray-500">
+    <%= time_ago_in_words(candidate.created_at) %> ago
+    <div class="text-xs">Suggested by the assistant</div>
+  </td>
+  <td class="align-top min-w-64">
+    <% if error %>
+      <p class="mb-2 rounded-sm bg-red-100 text-red-800 px-2 py-1 text-xs" role="alert"><%= error %></p>
+    <% end %>
+    <% if candidate.pending? %>
+      <div class="space-y-2">
+        <% if entry&.unconfirmed? %>
+          <%= button_to "Use suggestion", admin_assistant_suggestion_path(candidate), method: :patch,
+                params: {transcription_candidate: {status: "accepted", current_text: entry.word_or_phrase}},
+                class: "w-full #{admin_button_class(:primary)}" %>
+        <% else %>
+          <p class="text-xs text-gray-500">Confirmed: deconfirm the line to use this.</p>
+        <% end %>
+        <%= form_with url: admin_assistant_suggestion_path(candidate), method: :patch, scope: :transcription_candidate, class: "space-y-1" do |form| %>
+          <%= form.hidden_field :status, value: "dismissed" %>
+          <%= form.label :review_note, "Why not? (optional, the assistant reads this)", for: "review_note_#{candidate.id}", class: "block text-xs text-gray-600" %>
+          <%= form.text_area :review_note, id: "review_note_#{candidate.id}", rows: 2, maxlength: EntryNote::MAX_LENGTH,
+                class: "block w-full rounded-sm border border-gray-300 px-2 py-1 text-sm" %>
+          <%= form.submit "Keep current", class: "w-full #{admin_button_class(:secondary)}" %>
+        <% end %>
+        <%= link_to "Open review page", transcription_run_path(candidate.transcription_run_id, anchor: dom_id(candidate)), class: "block text-xs text-blue-600 hover:text-blue-800" %>
+      </div>
+    <% elsif candidate.accepted? %>
+      <span class="inline-flex px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800" data-testid="resolution">Used</span>
+    <% else %>
+      <span class="inline-flex px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800" data-testid="resolution">Kept current</span>
+      <% if candidate.review_note %>
+        <p class="mt-1 text-xs text-gray-600" data-testid="review-note"><%= candidate.review_note %></p>
+      <% end %>
+    <% end %>
+  </td>
+</tr>

@@ -2,7 +2,8 @@
 
 # Accepting or dismissing one line of a re-transcription (#133).
 #
-# PATCH with transcription_candidate[status] = accepted | dismissed. Accepting
+# PATCH with transcription_candidate[status] = accepted | dismissed, and for
+# dismissed an optional review_note on why. Accepting
 # goes through Transcription::AcceptCandidate, so a confirmed entry is never
 # changed and every change is a normal versioned update.
 class TranscriptionCandidatesController < ApplicationController
@@ -25,18 +26,11 @@ class TranscriptionCandidatesController < ApplicationController
   private
 
   def resolve
-    case candidate_params[:status]
-    when "accepted"
-      service = Transcription::AcceptCandidate.new(@candidate, by: current_user, current_text: candidate_params[:current_text])
-      service.error unless service.call
-    when "dismissed"
-      "This line has already been #{@candidate.status}." unless @candidate.dismiss(by: current_user)
-    else
-      "Choose whether to use the new text or keep the current one."
-    end
+    Transcription::ResolveCandidate.call(@candidate, by: current_user, status: candidate_params[:status],
+      current_text: candidate_params[:current_text], note: candidate_params[:review_note])
   end
 
   def candidate_params
-    params.require(:transcription_candidate).permit(:status, :current_text)
+    params.require(:transcription_candidate).permit(:status, :current_text, :review_note)
   end
 end

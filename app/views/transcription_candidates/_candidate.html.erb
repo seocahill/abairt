@@ -89,6 +89,7 @@
 
   <div class="mt-3">
     <% if candidate.pending? %>
+      <% note_on_dismiss = candidate.differs? && candidate.transcription_run.assistant? %>
       <% if candidate.differs? && entry.confirmed? %>
         <p class="text-xs text-gray-500 mb-2">Confirmed - this flow can't replace it. Deconfirm it first to use the new text.</p>
       <% end %>
@@ -100,16 +101,33 @@
               class: "w-full bg-blue-600 text-white px-3 py-2 rounded-sm hover:bg-blue-700 transition-colors min-h-[44px]",
               form_class: "flex-1" %>
         <% end %>
-        <%= button_to ((candidate.new_segment? || candidate.timing?) ? "Dismiss" : "Keep current"), transcription_candidate_path(candidate),
-            method: :patch,
-            params: {transcription_candidate: {status: "dismissed"}, **carried},
-            class: "w-full bg-gray-300 text-gray-700 px-3 py-2 rounded-sm hover:bg-gray-400 transition-colors min-h-[44px]",
-            form_class: "flex-1" %>
+        <% if note_on_dismiss %>
+          <%= form_with url: transcription_candidate_path(candidate), method: :patch, id: "dismiss_#{dom_id(candidate)}", class: "flex-1" do %>
+            <%= hidden_field_tag "transcription_candidate[status]", "dismissed", id: nil %>
+            <% carried.each do |name, value| %><%= hidden_field_tag name, value, id: nil %><% end %>
+            <%= submit_tag "Keep current", name: nil, class: "w-full bg-gray-300 text-gray-700 px-3 py-2 rounded-sm hover:bg-gray-400 transition-colors min-h-[44px]" %>
+          <% end %>
+        <% else %>
+          <%= button_to ((candidate.new_segment? || candidate.timing?) ? "Dismiss" : "Keep current"), transcription_candidate_path(candidate),
+              method: :patch,
+              params: {transcription_candidate: {status: "dismissed"}, **carried},
+              class: "w-full bg-gray-300 text-gray-700 px-3 py-2 rounded-sm hover:bg-gray-400 transition-colors min-h-[44px]",
+              form_class: "flex-1" %>
+        <% end %>
       </div>
+      <% if note_on_dismiss %>
+        <%# Sent with "Keep current" (form= attribute): why, for the assistant to learn from. %>
+        <label for="review_note_<%= candidate.id %>" class="block mt-2 text-xs text-gray-600">Why keep the current line? (optional, the assistant reads this)</label>
+        <textarea name="transcription_candidate[review_note]" id="review_note_<%= candidate.id %>" form="dismiss_<%= dom_id(candidate) %>" rows="2"
+                  maxlength="<%= EntryNote::MAX_LENGTH %>" class="block w-full mt-1 rounded-sm border border-gray-300 px-2 py-1 text-sm"></textarea>
+      <% end %>
     <% else %>
       <div class="flex flex-wrap items-center gap-2 text-sm">
         <% if candidate.dismissed? %>
           <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-800"><%= (candidate.new_segment? || candidate.timing?) ? "Dismissed" : "Kept current" %></span>
+          <% if candidate.review_note %>
+            <span class="text-gray-600" data-testid="review-note"><%= candidate.review_note %></span>
+          <% end %>
         <% else %>
           <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800"><%= candidate.new_segment? ? "Added as a line" : (candidate.timing? ? "Times set" : "Used new text") %></span>
           <% if entry %>

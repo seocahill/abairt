@@ -1,0 +1,54 @@
+<%# The assistant's changes: applied by it, or its suggestions a person used. Each can be undone while the line is unchanged since. %>
+<p class="mb-3 text-sm text-gray-600" data-testid="edits-count"><%= pluralize(count, "change") %></p>
+
+<% if rows.empty? %>
+  <div class="bg-white shadow-sm rounded-lg p-6 text-center text-gray-600">No changes from the assistant match.</div>
+<% else %>
+  <div class="admin-table-wrap">
+    <table class="admin-table">
+      <thead>
+        <tr>
+          <th>Line</th>
+          <th>Irish</th>
+          <th>English</th>
+          <th>When</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% rows.each do |row| %>
+          <% entry = row.entry %>
+          <tr id="<%= dom_id(row.version) %>" data-testid="assistant-edit">
+            <%= render "line", entry:, context: row.context, item_id: row.version.item_id %>
+            <td class="align-top">
+              <% before_html, after_html = word_diff(row.before, row.after) %>
+              <p class="text-gray-500" data-testid="before"><%= before_html %></p>
+              <p class="text-gray-900" data-testid="after"><%= after_html %></p>
+              <% unless entry.nil? || row.unchanged_since? %>
+                <p class="mt-1 text-xs text-amber-700" data-testid="changed-since">Changed since. Now: <%= row.current %></p>
+              <% end %>
+              <%= render "entry_notes/list", notes: entry.entry_notes if entry %>
+            </td>
+            <td class="align-top">
+              <p class="text-gray-700 italic"><%= entry&.translation.presence || "—" %></p>
+              <% if row.translation_unchanged? %>
+                <span class="inline-flex mt-1 px-2 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800" data-testid="translation-stale">Written for the old Irish</span>
+              <% end %>
+            </td>
+            <td class="align-top whitespace-nowrap text-gray-500">
+              <%= time_ago_in_words(row.version.created_at) %> ago
+              <div class="text-xs"><%= row.kind == "accepted" ? "Suggestion used by #{row.by&.name || "someone"}" : "Applied by the assistant" %></div>
+            </td>
+            <td class="align-top">
+              <% if row.unchanged_since? %>
+                <%= button_to "Undo", reify_path(version_id: row.version.id), method: :post,
+                      class: admin_button_class(:secondary),
+                      form: {data: {turbo_confirm: "Put back \"#{row.before}\"? The line goes back to how it was before this change, translation included."}} %>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% end %>
