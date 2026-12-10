@@ -36,6 +36,8 @@ class DictionaryEntry < ApplicationRecord
   scope :has_recording, -> { joins(:media_attachment) }
   scope :mayo_dialect, -> { joins(:speaker).where(users: { dialect: MAYO_DIALECTS }) }
   scope :has_translation, -> { where.not(translation: [nil, ""]) }
+  # Lines with both a start and an end in their recording.
+  scope :timed, -> { where.not(region_start: nil).where.not(region_end: nil) }
 
   # Scopes are for filtering visability and training data
   # Note: 'pending' conflicts with status enum, so using 'unconfirmed_accuracy' and 'confirmed_accuracy'

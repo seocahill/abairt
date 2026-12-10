@@ -271,6 +271,7 @@ CREATE INDEX "index_entry_notes_on_user_id" ON "entry_notes" ("user_id");
 CREATE INDEX "index_dictionary_entries_on_speaker_id_and_voice_recording_id" ON "dictionary_entries" ("speaker_id", "voice_recording_id");
 CREATE INDEX "index_voice_recordings_on_created_at" ON "voice_recordings" ("created_at");
 INSERT INTO "schema_migrations" (version) VALUES
+('20261210090000'),
 ('20261209090000'),
 ('20261208090000'),
 ('20261207120000'),

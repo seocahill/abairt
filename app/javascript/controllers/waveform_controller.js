@@ -5,7 +5,8 @@ import TimelinePlugin from "wavesurfer.js/dist/plugin/wavesurfer.timeline.js";
 
 export default class extends Controller {
   static targets = ["waveform", "playButton", "timeDisplay", "transcription", "translation",
-                    "gaeSubs", "engSubs", "speed", "video", "editButton", "zoom", "timelineContainer", "startButton", "loopButton", "shortcuts"]
+                    "gaeSubs", "engSubs", "speed", "video", "editButton", "zoom", "timelineContainer", "startButton", "loopButton", "shortcuts",
+                    "captions", "showIrish", "showEnglish", "announcer"]
   static values = {
     url: String,
     regionsUrl: String,
@@ -25,6 +26,7 @@ export default class extends Controller {
     if (!this.hasWaveformTarget) return;
 
     if (this.listeningValue) this.bindListeningControls();
+    if (this.hasCaptionsTarget) this.initCaptions();
 
     if (!this.lazyValue) {
       this.initializeWaveform();
@@ -108,7 +110,9 @@ export default class extends Controller {
 
   replayLine() {
     const line = this.activeLine();
-    if (line) this.seekToLine(line.start, line.end);
+    if (!line) return;
+    this.announceLine(line);
+    this.seekToLine(line.start, line.end);
   }
 
   toggleLoop() {
@@ -127,13 +131,30 @@ export default class extends Controller {
     if (!lines.length) return;
     const t = this.currentTime();
     const current = this.activeLine();
-    let index = current ? lines.indexOf(this.lines().find(l => l.start === current.start && l.end === current.end)) : -1;
+    // Match by times: lines() builds new objects on every call.
+    let index = current ? lines.findIndex(l => l.start === current.start && l.end === current.end) : -1;
     // A few seconds in, "previous" first returns to the start of this line.
     if (direction < 0 && current && t - current.start > 2) {
+      this.announceLine(current);
       return this.seekToLine(current.start, current.end);
     }
     index = Math.min(Math.max(index + direction, 0), lines.length - 1);
+    this.announceLine(lines[index]);
     this.seekToLine(lines[index].start, lines[index].end);
+  }
+
+  // Tells a screen reader which line it moved to (f260). Only Previous, Next
+  // and Replay call this, so continuous playback stays quiet.
+  announceLine(line) {
+    if (!this.hasAnnouncerTarget) return;
+    const lines = this.lines();
+    const index = lines.findIndex(l => l.start === line.start && l.end === line.end);
+    if (index < 0) return;
+    const message = `Line ${index + 1} of ${lines.length}`;
+    // Clear first so the same line twice in a row is announced again.
+    this.announcerTarget.textContent = '';
+    clearTimeout(this._announceTimer);
+    this._announceTimer = setTimeout(() => { this.announcerTarget.textContent = message; }, 100);
   }
 
   skip(seconds) {
@@ -164,7 +185,8 @@ export default class extends Controller {
       ',': () => this.changeSpeedBy(-1),
       '.': () => this.changeSpeedBy(1)
     };
-    const action = actions[event.key.toLowerCase()];
+    // Letters in either case; the arrow keys by their own (mixed-case) names.
+    const action = actions[event.key] || actions[event.key.toLowerCase()];
     if (!action) return;
     event.preventDefault();
     action();
@@ -205,6 +227,74 @@ export default class extends Controller {
     ['play', 'pause', 'previoustrack', 'nexttrack', 'seekbackward', 'seekforward', 'seekto'].forEach(name => {
       try { navigator.mediaSession.setActionHandler(name, null); } catch (_) { /* unsupported action */ }
     });
+  }
+
+  // ─── Captions and languages (f260_accessible_player) ──────────────────────
+
+  static CAPTIONS_KEY = 'abairt.captions';
+
+  initCaptions() {
+    const choice = this.storedCaptions() || 'ga';
+    this.setCaptions(choice);
+  }
+
+  changeCaptions(event) {
+    this.setCaptions(event.currentTarget.value);
+    // Captions in a language the list hides would disagree with it: show it.
+    const box = this.languageBox(this.captionsTarget.value);
+    if (box && !box.checked) {
+      box.checked = true;
+      this.applyLanguages();
+    }
+  }
+
+  setCaptions(choice) {
+    if (!['ga', 'en', 'off'].includes(choice)) choice = 'ga';
+    this.captionsTarget.value = choice;
+    this.storeCaptions(choice);
+    if (!this.hasVideoTarget) return;
+    // 'disabled' rather than 'hidden', so the browser only fetches the track it shows.
+    Array.from(this.videoTarget.textTracks).forEach(track => {
+      track.mode = track.language === choice ? 'showing' : 'disabled';
+    });
+  }
+
+  // Show Irish / Show English: hide a language in the line list. On a video
+  // the captions follow, so there is one setting.
+  toggleLanguage(event) {
+    this.applyLanguages();
+    if (!this.hasCaptionsTarget) return;
+
+    const box = event.currentTarget;
+    const language = box === this.showIrishTarget ? 'ga' : 'en';
+    if (box.checked) {
+      this.setCaptions(language);
+    } else if (this.captionsTarget.value === language) {
+      const other = language === 'ga' ? 'en' : 'ga';
+      this.setCaptions(this.languageBox(other)?.checked ? other : 'off');
+    }
+  }
+
+  applyLanguages() {
+    const layout = document.getElementById('recording-layout');
+    if (!layout) return;
+    if (this.hasShowIrishTarget) layout.classList.toggle('hide-irish', !this.showIrishTarget.checked);
+    if (this.hasShowEnglishTarget) layout.classList.toggle('hide-english', !this.showEnglishTarget.checked);
+  }
+
+  languageBox(language) {
+    if (language === 'ga') return this.hasShowIrishTarget ? this.showIrishTarget : null;
+    if (language === 'en') return this.hasShowEnglishTarget ? this.showEnglishTarget : null;
+    return null;
+  }
+
+  // localStorage can be blocked (private mode); captions then default to Irish.
+  storedCaptions() {
+    try { return window.localStorage.getItem(this.constructor.CAPTIONS_KEY); } catch (_) { return null; }
+  }
+
+  storeCaptions(choice) {
+    try { window.localStorage.setItem(this.constructor.CAPTIONS_KEY, choice); } catch (_) { /* not remembered */ }
   }
 
   // ─── Dummy waveform (shown while loading) ─────────────────────────────────
@@ -538,6 +628,11 @@ export default class extends Controller {
   _updateEditButton() {
     if (!this.hasEditButtonTarget) return;
     const btn = this.editButtonTarget;
+    // f260: the button says it is pressed; its pressed colour comes from aria-pressed.
+    if (btn.hasAttribute('aria-pressed')) {
+      btn.setAttribute('aria-pressed', String(this.editModeValue));
+      return;
+    }
     if (this.editModeValue) {
       btn.classList.remove('text-gray-400', 'hover:text-gray-600');
       btn.classList.add('text-yellow-500', 'hover:text-yellow-600');

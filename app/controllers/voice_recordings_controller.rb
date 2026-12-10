@@ -80,6 +80,7 @@ class VoiceRecordingsController < ApplicationController
     @moment_links = moment_links?
     @listening_controls = listening_controls?
     @early_play = early_play?
+    @captions = accessible_player? && @recording.captionable?
     @check_mode = Flipper.enabled?(:f140_check_mode, current_user)
     @retranscribe = retranscribe?
     @moment = moment_link if (@moment_links || search_to_moment?) && params[:q].blank? && params[:page].blank? && request.format.html?
@@ -230,7 +231,8 @@ class VoiceRecordingsController < ApplicationController
   def subtitles
     @recording = VoiceRecording.find(params[:id])
     authorize @recording, :show?
-    @entries = @recording.dictionary_entries.order(:region_start)
+    # A cue needs a start and an end; untimed lines are left out.
+    @entries = @recording.dictionary_entries.timed.order(:region_start)
     @lang = params[:lang] || "ga"
 
     Rails.logger.debug { "Generating subtitles for recording #{@recording.id} in language #{@lang}" }
@@ -238,7 +240,10 @@ class VoiceRecordingsController < ApplicationController
     Rails.logger.debug { "First entry: #{@entries.first.attributes}" } if @entries.any?
 
     response.headers["Content-Type"] = "text/vtt; charset=utf-8"
-    response.headers["Content-Disposition"] = "inline; filename=#{@recording.title}_#{@lang}.vtt"
+    # Quoted and encoded, so a title with spaces or accents is a valid header.
+    response.headers["Content-Disposition"] = ActionDispatch::Http::ContentDisposition.format(
+      disposition: "inline", filename: "#{@recording.title}_#{@lang}.vtt"
+    )
     response.headers["Access-Control-Allow-Origin"] = "*"
 
     render layout: false

@@ -1,5 +1,9 @@
 <% listening_controls = local_assigns[:listening_controls] && entry.region_start && entry.region_end %>
 <% editable = policy(entry).update? && !entry.confirmed? %>
+<%# f260: Show Irish / Show English hide a language; controls get 44px hit areas and stay in the card. %>
+<% accessible = accessible_player? %>
+<% irish_class = " in-[.hide-irish]:hidden" if accessible %>
+<% english_class = " in-[.hide-english]:hidden" if accessible %>
 <div class="bg-white rounded-lg shadow-sm p-4 hover:shadow-md transition-all duration-300 scroll-mt-20" id="dictionary_entry_<%= entry.id %>"
      data-controller="inline-edit<%= " line-seek" if listening_controls %>"
      <% if listening_controls %>
@@ -11,15 +15,15 @@
      <% end %>
      <% if line_editing? %>data-inline-edit-focus-key-value="dictionary_entry_<%= entry.id %>"<% end %>>
   <div class="flex items-start justify-between<%= " gap-2 group" if line_editing? %>">
-    <div class="flex-1">
+    <div class="flex-1<%= " min-w-0" if accessible %>">
       <!-- Display Mode -->
       <div class="mb-2" data-inline-edit-target="display">
         <div class="group relative">
         <% if editable %>
-          <p <%= lang_attribute(:ga, entry.word_or_phrase) %> class="text-lg font-medium text-gray-900 cursor-pointer hover:bg-gray-50 px-2 py-1 rounded-sm"
-             data-action="click->inline-edit#edit"><%= entry.word_or_phrase %></p>
-          <p <%= lang_attribute(:en, entry.translation) %> class="text-gray-600 italic cursor-pointer hover:bg-gray-50 px-2 py-1 rounded-sm"
-             data-action="click->inline-edit#edit"><%= entry.translation %></p>
+          <p <%= lang_attribute(:ga, entry.word_or_phrase) %> class="text-lg font-medium text-gray-900 cursor-pointer hover:bg-gray-50 px-2 py-1 rounded-sm<%= irish_class %>"
+             <% if accessible %>data-line-language="ga" <% end %>data-action="click->inline-edit#edit"><%= entry.word_or_phrase %></p>
+          <p <%= lang_attribute(:en, entry.translation) %> class="text-gray-600 italic cursor-pointer hover:bg-gray-50 px-2 py-1 rounded-sm<%= english_class %>"
+             <% if accessible %>data-line-language="en" <% end %>data-action="click->inline-edit#edit"><%= entry.translation %></p>
           <% unless line_editing? %>
             <button class="absolute top-0 right-0 opacity-0 group-hover:opacity-100 transition-opacity text-gray-400 hover:text-gray-600 p-1"
                     data-action="click->inline-edit#edit"
@@ -30,12 +34,12 @@
             </button>
           <% end %>
         <% elsif entry.confirmed? %>
-          <p <%= lang_attribute(:ga, entry.word_or_phrase) %> class="text-lg font-medium text-gray-900"><%= entry.word_or_phrase %></p>
-          <p <%= lang_attribute(:en, entry.translation) %> class="text-gray-600 italic"><%= entry.translation %></p>
+          <p <%= lang_attribute(:ga, entry.word_or_phrase) %> class="text-lg font-medium text-gray-900<%= irish_class %>"<% if accessible %> data-line-language="ga"<% end %>><%= entry.word_or_phrase %></p>
+          <p <%= lang_attribute(:en, entry.translation) %> class="text-gray-600 italic<%= english_class %>"<% if accessible %> data-line-language="en"<% end %>><%= entry.translation %></p>
           <p class="text-xs text-gray-500 mt-1">Confirmed - cannot edit. Deconfirm to edit.</p>
         <% else %>
-          <p <%= lang_attribute(:ga, entry.word_or_phrase) %> class="text-lg font-medium text-gray-900"><%= entry.word_or_phrase %></p>
-          <p <%= lang_attribute(:en, entry.translation) %> class="text-gray-600 italic"><%= entry.translation %></p>
+          <p <%= lang_attribute(:ga, entry.word_or_phrase) %> class="text-lg font-medium text-gray-900<%= irish_class %>"<% if accessible %> data-line-language="ga"<% end %>><%= entry.word_or_phrase %></p>
+          <p <%= lang_attribute(:en, entry.translation) %> class="text-gray-600 italic<%= english_class %>"<% if accessible %> data-line-language="en"<% end %>><%= entry.translation %></p>
         <% end %>
         </div>
       </div>
@@ -129,8 +133,8 @@
       </div>
 
       <!-- Metadata -->
-      <div class="<%= line_editing? ? "flex flex-wrap items-center gap-x-4 gap-y-1" : "flex items-center space-x-4" %> text-sm text-gray-500">
-        <div class="flex items-center">
+      <div class="<%= if accessible then "flex flex-wrap items-center gap-x-3 gap-y-1" elsif line_editing? then "flex flex-wrap items-center gap-x-4 gap-y-1" else "flex items-center space-x-4" end %> text-sm text-gray-500">
+        <div class="flex items-center<%= " whitespace-nowrap" if accessible %>">
           <svg class="w-4 h-4 mr-1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
             <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clip-rule="evenodd" />
           </svg>
@@ -142,7 +146,7 @@
           </svg>
           <% if editable %>
             <button type="button" data-action="click->inline-edit#edit"
-                    class="hover:text-blue-600 hover:underline cursor-pointer">
+                    class="hover:text-blue-600 hover:underline cursor-pointer<%= " min-h-[44px] whitespace-nowrap" if accessible %>">
               <%= entry.speaker&.name || "— assign speaker —" %>
             </button>
           <% elsif entry.speaker %>
@@ -155,10 +159,11 @@
           <%= render "voice_recordings/share_link",
                 label: "Copy link to this line",
                 url: voice_recording_url(recording, t: entry.region_start.to_f.round(1)),
-                title: recording.title %>
+                title: recording.title,
+                compact: accessible %>
         <% end %>
         <% if entry.edits.any? %>
-          <%= link_to dictionary_entry_path(entry), class: "flex items-center text-gray-500 hover:text-gray-700", data: { turbo_frame: "_top" } do %>
+          <%= link_to dictionary_entry_path(entry), class: "flex items-center text-gray-500 hover:text-gray-700#{" min-h-[44px] whitespace-nowrap" if accessible}", data: { turbo_frame: "_top" } do %>
             <svg class="w-4 h-4 mr-1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
               <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clip-rule="evenodd" />
             </svg>
@@ -175,12 +180,12 @@
       <% end %>
     <% end %>
     <!-- Play Button -->
-    <button class="shrink-0 bg-blue-100 text-blue-600 hover:bg-blue-200 p-2 rounded-full transition-colors duration-200<%= " min-w-[44px] min-h-[44px] flex items-center justify-center" if listening_controls || line_editing? %>"
+    <button class="shrink-0 bg-blue-100 text-blue-600 hover:bg-blue-200 p-2 rounded-full transition-colors duration-200<%= " min-w-[44px] min-h-[44px] flex items-center justify-center" if listening_controls || line_editing? || accessible %>"
             <% if listening_controls %>
               aria-label="Play this line"
               data-action="line-seek#play"
             <% else %>
-              <% if a11y_basics? || line_editing? %>aria-label="Play this line"<% end %>
+              <% if a11y_basics? || line_editing? || accessible %>aria-label="Play this line"<% end %>
               data-controller="audio-player"
               data-action="audio-player#play"
             <% end %>

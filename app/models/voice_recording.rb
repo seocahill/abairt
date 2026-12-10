@@ -112,6 +112,11 @@ class VoiceRecording < ApplicationRecord
     media if media.attached? && media.audio?
   end
 
+  # A video with at least one timed line can carry Irish and English captions.
+  def captionable?
+    media.attached? && media.video? && dictionary_entries.timed.exists?
+  end
+
   # The lines of the transcript, in the order they are heard. Only the ones a
   # person has checked, unless the caller says it can show the rest (each line
   # then says whether it was checked, so the app can mark the machine's work).
