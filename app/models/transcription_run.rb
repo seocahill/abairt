@@ -10,7 +10,8 @@
 # An `assistant` run holds Irish corrections the admin MCP assistant suggested
 # for lines it may not change itself (see Transcription::SuggestCorrection).
 # It has no Fotheidil job and is ready for review as soon as it is made; its
-# suggestions are decided one at a time, never accepted in bulk.
+# suggestions are never accepted all at once: a person decides each, or ticks
+# several and uses them together ("Use selected").
 class TranscriptionRun < ApplicationRecord
   belongs_to :voice_recording
   belongs_to :requested_by, class_name: "User"

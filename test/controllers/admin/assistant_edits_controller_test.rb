@@ -94,6 +94,27 @@ class Admin::AssistantEditsControllerTest < ActionDispatch::IntegrationTest
     assert_select "##{dom_id(version)} [data-testid=play-context][data-audio-player-start-value='0.0'][data-audio-player-end-value='4.0']"
   end
 
+  test "counts the suggestions waiting for review and links each recording's review" do
+    Transcription::SuggestCorrection.new(@entry, by: @admin, text: "Bhí sé ag cur báistí").call
+    Transcription::SuggestCorrection.new(line(voice_recordings(:one), "Tá", "Is"), by: @admin, text: "Tá sé").call
+    used = Transcription::SuggestCorrection.new(@other, by: @admin, text: "Tá sé an-fhuar").tap(&:call).candidate
+    used.dismiss(by: @admin)
+    run = @entry.voice_recording.transcription_runs.assistant.sole
+
+    get admin_assistant_edits_url
+
+    assert_select "[data-testid=awaiting-review] h2", /2 suggestions in 1 recording/
+    assert_select "##{dom_id(run)}", /2 suggestions/
+    assert_select "##{dom_id(run)} a[href='#{transcription_run_path(run)}']", "Review"
+    assert_select "[data-testid=assistant-edit]", 0
+  end
+
+  test "says when no suggestions are waiting" do
+    get admin_assistant_edits_url
+
+    assert_select "[data-testid=awaiting-review] h2", /0 suggestions in 0 recordings/
+  end
+
   test "is listed in the admin menu" do
     get admin_assistant_edits_url
     assert_select "a[href='#{admin_assistant_edits_path}']", "Assistant edits"
