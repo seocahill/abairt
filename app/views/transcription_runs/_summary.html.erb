@@ -5,7 +5,7 @@
     <% if counts.values.sum.zero? %>
       Every line has been reviewed.
     <% else %>
-      <%= pending_candidates_summary(run) %>, waiting for you.<%= run.assistant? ? " Each is the assistant's correction of a line it was not sure it could change itself: decide them one at a time." : " Lines where the new text is the same are not shown." %>
+      <%= pending_candidates_summary(run) %>, waiting for you.<%= run.assistant? ? " Each is the assistant's correction of a line it was not sure it could change itself: decide each one, or tick several and use them together." : " Lines where the new text is the same are not shown." %>
     <% end %>
   </p>
   <p class="text-sm mt-1">
@@ -33,6 +33,20 @@
             class: "w-full bg-blue-600 text-white px-3 py-2 rounded-sm hover:bg-blue-700 transition-colors min-h-[44px]",
             form_class: "flex-1",
             form: {data: {turbo_confirm: "Give times to #{pluralize(timing, "line")} that have none? The text of the lines is not changed."}} %>
+      <% end %>
+      <% if run.assistant? && bulk.positive? %>
+        <%# The ticked lines below belong to this form through their form= attribute. %>
+        <%= form_with url: transcription_run_acceptance_path(run), id: "accept_selected", class: "flex-1",
+              data: {controller: "select-all", turbo_confirm: "Use the suggested text on the lines you ticked? Each change can be undone from the line's versions."} do %>
+          <%= hidden_field_tag "candidate_ids[]", "", id: nil %>
+          <%= hidden_field_tag :seen_at, seen_at.to_r.to_s, id: nil %>
+          <%= hidden_field_tag :hide_cosmetic, 1, id: nil if hide_cosmetic %>
+          <div class="flex gap-2">
+            <button type="button" data-action="select-all#toggle" class="flex-1 bg-white border border-gray-300 text-gray-700 px-3 py-2 rounded-sm hover:bg-gray-50 min-h-[44px]">Select all</button>
+            <%= submit_tag "Use selected", name: nil,
+                  class: "flex-1 bg-blue-600 text-white px-3 py-2 rounded-sm hover:bg-blue-700 transition-colors min-h-[44px]" %>
+          </div>
+        <% end %>
       <% end %>
       <%= button_to "Dismiss run", transcription_run_dismissal_path(run),
           class: "w-full bg-gray-300 text-gray-700 px-3 py-2 rounded-sm hover:bg-gray-400 transition-colors min-h-[44px]",

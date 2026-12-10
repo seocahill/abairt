@@ -76,6 +76,20 @@ class AssistantEdits
     scope.order(id: :desc)
   end
 
+  # The assistant's suggestions still waiting for a person, per recording: the
+  # open assistant run (reviewed on its own page) and how many lines it holds.
+  # They change nothing until used, so they have no version and aren't above.
+  #
+  #   AssistantEdits.awaiting_review  # => [AssistantEdits::Waiting(run:, count: 12), ...]
+  Waiting = Data.define(:run, :count)
+
+  def self.awaiting_review
+    counts = TranscriptionCandidate.pending.where(transcription_run: TranscriptionRun.assistant.ready)
+      .group(:transcription_run_id).count
+    TranscriptionRun.where(id: counts.keys).includes(:voice_recording).newest_first
+      .map { |run| Waiting.new(run:, count: counts[run.id]) }
+  end
+
   # Recordings with any of the assistant's edits, for the filter, newest first.
   def self.recordings
     ids = PaperTrail::Version.where(item_type: "DictionaryEntry", via: KINDS.values).select(:item_id)

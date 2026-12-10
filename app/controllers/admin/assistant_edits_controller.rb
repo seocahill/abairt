@@ -14,6 +14,7 @@ module Admin
       @pagy, versions = pagy(edits.versions, limit: 50)
       @rows = AssistantEdits.rows(versions)
       @recordings = AssistantEdits.recordings
+      @waiting = AssistantEdits.awaiting_review
       @kind = kind
     end
 

@@ -34,6 +34,24 @@ class Transcription::AcceptAllTest < ActiveSupport::TestCase
     assert_equal "a correction meanwhile", changed.reload.word_or_phrase
   end
 
+  test "with ids, only the chosen lines, even on an assistant run, and still not ones changed since" do
+    @run.update!(source: :assistant, fotheidil_video_id: nil)
+    chosen = entry("one two")
+    changed = entry("three four")
+    other = entry("five six")
+    candidate(chosen, "one too")
+    changed_candidate = candidate(changed, "three for")
+    candidate(other, "five sics")
+    seen_at = Time.current
+    travel 1.second
+    changed.update!(word_or_phrase: "a correction meanwhile")
+
+    result = Transcription::AcceptAll.call(@run, by: @admin, seen_at:, ids: [@run.transcription_candidates.find_by!(dictionary_entry: chosen).id, changed_candidate.id])
+
+    assert_equal({accepted: 1, skipped: 1}, result)
+    assert_equal ["one too", "a correction meanwhile", "five six"], [chosen, changed, other].map { |e| e.reload.word_or_phrase }
+  end
+
   test "lines that differ only in case or punctuation are left when they are hidden" do
     cosmetic = entry("tá sé go maith")
     real = entry("bhí sé ann")

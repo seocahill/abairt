@@ -2,6 +2,28 @@
   <%= admin_page_header "Assistant edits",
         subtitle: "Changes to the Irish that came from the MCP assistant. Each can be undone from here or from the line's versions." %>
 
+  <%# Suggestions not used yet change nothing, so they're not in the list below. %>
+  <section class="mb-6 bg-white shadow-sm rounded-lg p-4" data-testid="awaiting-review">
+    <h2 class="text-sm font-semibold text-gray-900">
+      Waiting for review:
+      <%= pluralize(@waiting.sum(&:count), "suggestion") %> in <%= pluralize(@waiting.size, "recording") %>
+    </h2>
+    <p class="text-xs text-gray-600">Lines a person had worked on, so the assistant suggested a change instead of making it. Nothing changes until one is used.</p>
+    <% if @waiting.any? %>
+      <ul class="mt-2 divide-y divide-gray-100 text-sm">
+        <% @waiting.each do |waiting| %>
+          <li class="py-1.5 flex flex-wrap items-center justify-between gap-2" id="<%= dom_id(waiting.run) %>">
+            <span class="text-gray-700">
+              <%= waiting.run.voice_recording_id %> · <%= waiting.run.voice_recording.title.to_s.truncate(60) %>
+              <span class="text-gray-500">· <%= pluralize(waiting.count, "suggestion") %></span>
+            </span>
+            <%= link_to "Review", transcription_run_path(waiting.run), class: admin_button_class(:secondary) %>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+  </section>
+
   <%# Filters: a GET form, so the page stays a plain bookmarkable URL. %>
   <%= form_with url: admin_assistant_edits_path, method: :get, class: "mb-4 flex flex-wrap items-end gap-3" do %>
     <%= hidden_field_tag :kind, @kind if @kind %>

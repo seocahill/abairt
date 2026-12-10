@@ -5,6 +5,13 @@
 <% carried = {seen_at: seen_at.to_r.to_s, hide_cosmetic: (1 if hide_cosmetic)}.compact %>
 <div class="bg-white rounded-lg shadow-sm p-4" id="<%= dom_id(candidate) %>" data-testid="candidate">
   <div class="flex items-center gap-3 mb-3">
+    <%# Ticked for "Use selected" in the summary (the assistant's suggestions only). %>
+    <% if candidate.transcription_run.assistant? && candidate.pending? && candidate.differs? && entry.unconfirmed? %>
+      <label class="shrink-0 min-w-[44px] min-h-[44px] flex items-center justify-center cursor-pointer">
+        <input type="checkbox" name="candidate_ids[]" value="<%= candidate.id %>" form="accept_selected"
+               class="h-5 w-5 rounded-sm border-gray-300" aria-label="Select this suggestion" data-testid="select-candidate">
+      </label>
+    <% end %>
     <% own_clip = entry&.media&.attached? && !candidate.timing? %>
     <% clip_url = own_clip ? url_for(entry.media) : audio_url %>
     <button type="button"

@@ -8,7 +8,8 @@ module Transcription
   #   differing line whose entry is unconfirmed. Confirmed entries and new
   #   segments are left for a person. With `hide_cosmetic`, lines that differ
   #   only in case or punctuation are left too, as the page doesn't show them.
-  #   Never for the assistant's suggestions (TranscriptionRun#bulk_acceptable?).
+  #   Never for the assistant's suggestions (TranscriptionRun#bulk_acceptable?)
+  #   unless `ids` is given: then only the lines the person ticked, on any run.
   # - `kind: :timing` gives every pending line without times the times found
   #   for it. Its text is never touched.
   #
@@ -18,13 +19,15 @@ module Transcription
   #
   #   Transcription::AcceptAll.call(run, by: user, seen_at: 5.minutes.ago)
   #   # => {accepted: 3, skipped: 1}
+  #   Transcription::AcceptAll.call(run, by: user, seen_at:, ids: [12, 14])
   class AcceptAll
-    def self.call(run, by:, seen_at:, kind: :differs, hide_cosmetic: false)
-      new(run, by:, seen_at:, kind:, hide_cosmetic:).call
+    def self.call(run, by:, seen_at:, kind: :differs, hide_cosmetic: false, ids: nil)
+      new(run, by:, seen_at:, kind:, hide_cosmetic:, ids:).call
     end
 
-    def initialize(run, by:, seen_at:, kind:, hide_cosmetic:)
+    def initialize(run, by:, seen_at:, kind:, hide_cosmetic:, ids: nil)
       @run = run
+      @ids = ids
       @user = by
       @seen_at = seen_at
       @kind = kind
@@ -39,9 +42,10 @@ module Transcription
     private
 
     def candidates
-      return [] if @kind == :differs && !@run.bulk_acceptable?
+      return [] if @kind == :differs && !@run.bulk_acceptable? && @ids.nil?
 
       scope = (@kind == :timing) ? @run.transcription_candidates.timing_in_bulk : @run.transcription_candidates.acceptable_in_bulk
+      scope = scope.where(id: @ids) if @ids
       candidates = scope.includes(:dictionary_entry).in_time_order.to_a
       @hide_cosmetic ? candidates.reject(&:cosmetic?) : candidates
     end

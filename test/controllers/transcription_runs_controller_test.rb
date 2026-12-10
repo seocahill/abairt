@@ -427,7 +427,7 @@ class TranscriptionRunsControllerTest < ActionDispatch::IntegrationTest
     run
   end
 
-  test "an admin reviews the assistant's suggestions one at a time, never all at once" do
+  test "an admin reviews the assistant's suggestions by choosing them, never all at once" do
     sign_in_as users(:admin)
     run = assistant_run
 
@@ -435,11 +435,48 @@ class TranscriptionRunsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "h1", "Assistant suggestions"
     assert_select "##{ActionView::RecordIdentifier.dom_id(@suggestion)}", /Suggested by the assistant/
-    assert_select "form[action='#{transcription_run_acceptance_path(run)}']", count: 0
+    assert_select "input[type=submit][value^='Accept all']", count: 0
+    assert_select "button[type=submit]", text: /Accept all/, count: 0
 
     post transcription_run_acceptance_url(run), params: {seen_at: 1.minute.from_now.to_r.to_s}
     assert_equal "old words here", @entry.reload.word_or_phrase
     assert @suggestion.reload.pending?
+  end
+
+  test "an admin ticks several of the assistant's suggestions and uses them together" do
+    sign_in_as users(:admin)
+    run = assistant_run
+    second = DictionaryEntry.create!(voice_recording: @recording, owner: @owner, word_or_phrase: "second line", region_start: 7, region_end: 8)
+    left = DictionaryEntry.create!(voice_recording: @recording, owner: @owner, word_or_phrase: "left alone", region_start: 9, region_end: 10)
+    ticked = run.transcription_candidates.create!(dictionary_entry: second, region_start: 7, region_end: 8, word_or_phrase: "second lines")
+    unticked = run.transcription_candidates.create!(dictionary_entry: left, region_start: 9, region_end: 10, word_or_phrase: "left alone!")
+    locked = run.transcription_candidates.create!(dictionary_entry: @confirmed, region_start: 4, region_end: 6, word_or_phrase: "checked lime")
+
+    get transcription_run_url(run)
+    assert_select "form#accept_selected[action='#{transcription_run_acceptance_path(run)}'] input[type=submit][value='Use selected']"
+    assert_select "##{ActionView::RecordIdentifier.dom_id(ticked)} input[name='candidate_ids[]'][form=accept_selected][value='#{ticked.id}']"
+    assert_select "##{ActionView::RecordIdentifier.dom_id(locked)} [data-testid=select-candidate]", count: 0
+    seen_at = css_select("form#accept_selected input[name=seen_at]").first["value"]
+
+    post transcription_run_acceptance_url(run), params: {seen_at:, candidate_ids: ["", @suggestion.id, ticked.id, locked.id]}
+
+    assert_redirected_to transcription_run_url(run)
+    assert_equal "Used the new text on 2 lines.", flash[:notice]
+    assert_equal ["suggested words here", "second lines", "left alone", "checked line"],
+      [@entry, second, left, @confirmed].map { |entry| entry.reload.word_or_phrase }
+    assert unticked.reload.pending?
+    assert locked.reload.pending?
+    assert_equal "mcp_suggestion", second.versions.reorder(:id).last.via
+  end
+
+  test "using selected with nothing ticked changes nothing" do
+    sign_in_as users(:admin)
+    run = ready_run
+
+    post transcription_run_acceptance_url(run), params: {seen_at: 1.minute.from_now.to_r.to_s, candidate_ids: [""]}
+
+    assert_equal "old words here", @entry.reload.word_or_phrase
+    assert @differs.reload.pending?
   end
 
   test "an admin reviewing a line sees its notes; the recording's owner doesn't" do
