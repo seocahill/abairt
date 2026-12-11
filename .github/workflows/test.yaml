@@ -82,12 +82,16 @@ jobs:
         uses: ruby/setup-ruby@v1
         with:
           bundler-cache: true
+      # Build the CSS before the test process starts: with CI set the app eager
+      # loads, and the asset pipeline won't see a tailwind.css built later by
+      # test:prepare.
       - name: Update Dependencies
-        run: yarn install --immutable --immutable-cache --check-cache
+        run: |
+          yarn install --immutable --immutable-cache --check-cache
+          bin/rails assets:precompile
       - name: Create DB
         run: bin/rails db:prepare
       # The runner image ships Google Chrome; Cuprite drives it directly.
-      # test:system builds the Tailwind CSS first (test:prepare).
       - name: Accessibility audit
         run: bin/rails test:system
       - name: Screenshots of failed pages
