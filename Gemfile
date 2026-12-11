@@ -69,6 +69,10 @@ gem "flipper-ui", "~> 1.5"
 group :test do
   gem 'mocha'
   gem 'rails-controller-testing'
+  # System tests: the axe accessibility audit (#261)
+  gem 'capybara'
+  gem 'cuprite', require: false
+  gem 'capybara_accessibility_audit'
 end
 
 # Development and test gems
