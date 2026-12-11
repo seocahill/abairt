@@ -25,30 +25,34 @@ class AccessibilityTest < ApplicationSystemTestCase
     sign_in: -> { login_path }
   }.freeze
 
-  # pass => {rule => [issue, pages]}. Every entry names an open issue.
-  # :editor is the recording page signed in as its owner.
-  #
-  # With the flags off, the site is as listeners see it today: #258, #259 and
-  # #260 fixed these behind their flags, so they go for good when the flags
-  # are on for everyone and retired (#20, the site is not accessible).
+  # pass => {rule => [issue, pages]}: the rule is skipped on those pages.
+  # Every entry names an open issue. :editor is the recording page signed in
+  # as its owner. With the flags off, the site is as listeners see it today:
+  # #258, #259 and #260 fixed these behind their flags, and they go for good
+  # when the flags are switched on for everyone and retired (#275).
   KNOWN_VIOLATIONS = {
     "flags off" => {
-      "html-has-lang" => [20, %i[home recordings recording dictionary speakers speaker tags sign_in editor]],
-      "button-name" => [20, %i[home recordings recording dictionary speakers speaker tags sign_in editor]],
-      "select-name" => [20, %i[recordings recording speakers tags editor]],
-      "label" => [20, %i[recording editor]],
-      "color-contrast" => [20, %i[home recordings]],
-      "link-in-text-block" => [20, %i[home]],
-      "link-name" => [274, %i[editor]]
+      "html-has-lang" => [275, %i[home recordings recording dictionary speakers speaker tags sign_in editor]],
+      "button-name" => [275, %i[home recordings recording dictionary speakers speaker tags sign_in editor]],
+      "select-name" => [275, %i[recordings recording speakers tags editor]],
+      "label" => [275, %i[recording editor]],
+      "color-contrast" => [275, %i[home recordings]],
+      "link-in-text-block" => [275, %i[home]]
     },
-    "a11y flags on" => {
-      "link-name" => [274, %i[editor]]
-    }
+    "a11y flags on" => {}
+  }.freeze
+
+  # selector => [issue, pages]: one known element left out of the audit, so
+  # the rest of the page is still held to every rule.
+  KNOWN_ELEMENTS = {
+    # The pencil beside the Speakers heading has no name (#274). Its twin at
+    # the top of the page has a title, so this matches only the pencil.
+    %(a[href$="/speakers"]:not([title])) => [274, %i[editor]]
   }.freeze
 
   # Leaflet's zoom buttons are sized by its CDN stylesheet, which these runs
   # don't fetch, so without it they fail target-size on a page that is fine.
-  THIRD_PARTY = %w[.leaflet-control-container].freeze
+  THIRD_PARTY = %w[.leaflet-control-zoom].freeze
 
   setup do
     DictionaryEntry.any_instance.stubs(:create_audio_snippet).returns(true)
@@ -84,22 +88,28 @@ class AccessibilityTest < ApplicationSystemTestCase
   end
 
   # The site ignores the phone's colour scheme today (dark: needs a .dark
-  # class nothing sets), so this guards the day it starts following it.
+  # class nothing sets), so this passes; it fails on contrast the day the
+  # dark: styles start following the phone. Run with the flags on, where
+  # color-contrast is not skipped.
   test "home page with a dark colour scheme" do
+    A11Y_FLAGS.each { Flipper.enable(it) }
     page.driver.browser.page.command("Emulation.setEmulatedMedia",
       features: [{name: "prefers-color-scheme", value: "dark"}])
-    audit "flags off", :home, "desktop, dark", home_path
+    audit "a11y flags on", :home, "desktop, dark", home_path
   end
 
   private
 
   def audit(pass, name, size, path)
-    known = KNOWN_VIOLATIONS.fetch(pass).filter_map { |rule, (_issue, pages)| rule if name.in?(pages) }
+    rules = KNOWN_VIOLATIONS.fetch(pass).select { |_rule, (_issue, pages)| name.in?(pages) }
+    elements = KNOWN_ELEMENTS.select { |_selector, (_issue, pages)| name.in?(pages) }
 
-    with_accessibility_audit_options(skipping: known, excluding: THIRD_PARTY) { visit path }
+    # One selector list: axe reads an array of selectors as a path into iframes.
+    excluding = (THIRD_PARTY + elements.keys).join(", ")
+    with_accessibility_audit_options(skipping: rules.keys, excluding:) { visit path }
 
-    puts "axe: #{name} (#{path}) at #{size}, #{pass}: clean" \
-      "#{" apart from known #{known.join(", ")}" if known.any?}"
+    known = rules.merge(elements).map { |what, (issue, _pages)| "#{what} (##{issue})" }
+    puts "axe: #{name} (#{path}) at #{size}, #{pass}: clean#{" apart from known #{known.join(", ")}" if known.any?}"
   end
 
   def sign_in(user)

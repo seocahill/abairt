@@ -6,8 +6,8 @@ require "capybara/cuprite"
 # capybara_accessibility_audit runs axe after every visit and click and fails
 # the test on a WCAG 2.2 AA violation (#261).
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
-  CHROME_MISSING = "Chrome is not installed, so system tests are skipped. " \
-    "Install Chrome or Chromium, or set BROWSER_PATH, to run them."
+  CHROME_MISSING = "Chrome is not installed, so system tests can't run. " \
+    "Install Chrome or Chromium, or set BROWSER_PATH."
 
   # Only the app server resolves: recording media, map tiles and CDN
   # stylesheets are never fetched, so a run doesn't depend on the network.
@@ -34,5 +34,11 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
     path.present? && File.executable?(path)
   end
 
-  setup { skip CHROME_MISSING unless self.class.chrome_available? }
+  # Skipped locally without Chrome, but never on CI, where a skip would turn
+  # the accessibility gate green without auditing anything.
+  setup do
+    next if self.class.chrome_available?
+
+    ENV["CI"].present? ? flunk(CHROME_MISSING) : skip(CHROME_MISSING)
+  end
 end

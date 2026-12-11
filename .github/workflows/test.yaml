@@ -64,6 +64,7 @@ jobs:
   # the Test workflow, and so blocks the deploy, like scan and test do.
   a11y:
     runs-on: ubuntu-24.04 # Pinned: drop only once ruby/setup-ruby ships a prebuilt for .ruby-version on ubuntu-26.04 (unchecked for 3.4.13)
+    timeout-minutes: 15
 
     services:
       redis:
@@ -77,18 +78,22 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
-      - name: Install ffmpeg
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
         with:
           bundler-cache: true
       - name: Update Dependencies
-        run: |
-          yarn install --immutable --immutable-cache --check-cache
-          bin/rails assets:precompile
+        run: yarn install --immutable --immutable-cache --check-cache
       - name: Create DB
         run: bin/rails db:prepare
       # The runner image ships Google Chrome; Cuprite drives it directly.
+      # test:system builds the Tailwind CSS first (test:prepare).
       - name: Accessibility audit
         run: bin/rails test:system
+      - name: Screenshots of failed pages
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: a11y-screenshots
+          path: tmp/screenshots
+          if-no-files-found: ignore
