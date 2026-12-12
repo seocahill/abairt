@@ -90,7 +90,7 @@ module Admin
       assert_select "nav[aria-label=Admin] a[aria-current=page]", count: 1, text: "Users"
 
       get admin_root_path
-      assert_select "nav[aria-label=Admin] a[aria-current=page]", count: 1, text: "Overview"
+      assert_select "nav[aria-label=Admin] a[aria-current=page]", count: 1, text: "Inbox"
     end
 
     test "the top bar's Admin link is marked on admin pages only" do

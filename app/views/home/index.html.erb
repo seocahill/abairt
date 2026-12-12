@@ -1,4 +1,7 @@
 <%= content_for(:page_title, "") %>
+<% if redesign? %>
+<%= render "home/redesign" %>
+<% else %>
 <%# f258 (#258): links inside running text are underlined, not told apart by
     colour alone, and the blue buttons are a step darker for contrast. %>
 <% inline_link = a11y_basics? ? "text-purple-600 dark:text-purple-500 underline" : "text-purple-600 dark:text-purple-500 hover:underline" %>
@@ -292,3 +295,4 @@
 </footer>
 <% end %>
 </div>
+<% end %>

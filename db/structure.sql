@@ -272,6 +272,7 @@ CREATE INDEX "index_dictionary_entries_on_speaker_id_and_voice_recording_id" ON 
 CREATE INDEX "index_voice_recordings_on_created_at" ON "voice_recordings" ("created_at");
 CREATE INDEX "index_transcription_candidates_on_status_and_resolved_at" ON "transcription_candidates" ("status", "resolved_at");
 INSERT INTO "schema_migrations" (version) VALUES
+('20261212090000'),
 ('20261210230000'),
 ('20261210090000'),
 ('20261209090000'),

@@ -1,0 +1,72 @@
+<%# The site navigation in the 2026 redesign (flag redesign): four ways in,
+    named for what a listener wants to do. The phone menu is always the
+    accessible one (f258's behaviour), so it needs no flag of its own. %>
+<% link = "px-1 py-2 text-[15px] text-ink hover:text-moss" %>
+<% current = "px-1 py-2 text-[15px] text-moss font-semibold" %>
+<nav class="site-chrome border-b border-rule bg-paper" data-controller="drawer" aria-label="Main">
+  <div class="mx-auto flex max-w-6xl items-center gap-8 px-4 py-3 sm:px-6 lg:px-10">
+    <%= link_to "Abairt", home_path, class: "font-display text-[28px] font-medium leading-none text-moss" %>
+
+    <div class="hidden flex-1 items-center gap-6 md:flex">
+      <%= link_to "Listen", voice_recordings_path, class: (controller_name == "voice_recordings" ? current : link) %>
+      <%= link_to "Words", dictionary_entries_path, class: (controller_name == "dictionary_entries" ? current : link) %>
+      <%= link_to "Speakers", users_path, class: (controller_name == "users" ? current : link) %>
+      <%= link_to "Map", voice_recordings_path(view: "map"), class: link %>
+    </div>
+
+    <div class="hidden items-center gap-4 text-sm md:flex">
+      <% if admin_user? %>
+        <%= link_to "Admin", admin_root_path, class: ["rounded-full px-3 py-1.5", admin_page? ? "bg-moss text-white" : "text-ink-2 hover:bg-paper-2"], aria: {current: (admin_page? ? "true" : nil)} %>
+      <% end %>
+      <% if current_user.nil? %>
+        <%= link_to "Sign up", new_registration_path, class: "text-ink-2 hover:text-moss" %>
+        <%= link_to "Log in", login_path, class: "rounded-full border border-moss px-4 py-1.5 font-medium text-moss hover:bg-moss hover:text-white" %>
+      <% else %>
+        <%= link_to current_user.name, current_user, class: "text-ink-2 hover:text-moss" %>
+        <%= button_to "Log out", logout_path, method: :delete, class: "rounded-full px-3 py-1.5 text-ink-2 hover:bg-paper-2" %>
+      <% end %>
+    </div>
+
+    <button type="button" data-action="click->drawer#toggle" data-drawer-target="button"
+            aria-label="Menu" aria-expanded="false" aria-controls="site-menu"
+            class="ml-auto inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-ink hover:bg-paper-2 md:hidden">
+      <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"></path>
+      </svg>
+    </button>
+  </div>
+
+  <div data-drawer-target="drawer" id="site-menu" role="dialog" aria-modal="true" aria-label="Menu" inert
+       class="fixed top-0 right-0 z-60 h-screen w-80 translate-x-full overflow-y-auto bg-moss-deep p-4 motion-safe:transition-transform">
+    <p class="font-display text-2xl text-white">Abairt</p>
+    <button type="button" data-action="click->drawer#close" data-drawer-target="closeButton"
+            class="absolute top-3 right-3 inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-sage hover:bg-moss hover:text-white">
+      <svg class="h-5 w-5" stroke="currentColor" fill="none" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+      </svg>
+      <span class="sr-only">Close menu</span>
+    </button>
+    <% item = "flex min-h-12 items-center rounded-lg px-3 text-base text-moss-line hover:bg-moss hover:text-white" %>
+    <ul class="mt-6 space-y-1">
+      <li><%= link_to "Home", home_path, class: item %></li>
+      <li><%= link_to "Listen", voice_recordings_path, class: item %></li>
+      <li><%= link_to "Words", dictionary_entries_path, class: item %></li>
+      <li><%= link_to "Speakers", users_path, class: item %></li>
+      <li><%= link_to "Map", voice_recordings_path(view: "map"), class: item %></li>
+      <li><%= link_to "Translators", translator_leaderboard_index_path, class: item %></li>
+      <% if current_user.present? %>
+        <li><%= link_to current_user.name, current_user, class: item %></li>
+        <% if admin_user? %>
+          <li class="mt-4 border-t border-moss-mid pt-4" data-admin-menu>
+            <p class="mb-1 px-3 text-xs font-semibold tracking-wider text-sage uppercase">Admin</p>
+            <%= render "admin_links" %>
+          </li>
+        <% end %>
+        <li><%= button_to "Log out", logout_path, method: :delete, class: "#{item} w-full text-left" %></li>
+      <% else %>
+        <li><%= link_to "Sign up", new_registration_path, class: item %></li>
+        <li><%= link_to "Log in", login_path, class: item %></li>
+      <% end %>
+    </ul>
+  </div>
+</nav>

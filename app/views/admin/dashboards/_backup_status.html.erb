@@ -1,7 +1,7 @@
 <%# Not a link, so it keeps the link cards' shape without their hover. %>
-<div class="block min-h-12 p-4 bg-white shadow-sm rounded-lg <%= "ring-2 ring-red-600" unless status.ok? %>" data-backup-status="<%= status.ok? ? "ok" : "problem" %>">
-  <span class="block font-medium text-gray-900">Backups</span>
-  <span class="block mt-1 text-sm text-gray-500">
+<div class="block min-h-12 rounded-xl border border-rule bg-white p-4 <%= "ring-2 ring-red-600" unless status.ok? %>" data-backup-status="<%= status.ok? ? "ok" : "problem" %>">
+  <span class="block font-medium text-ink">Backups</span>
+  <span class="block mt-1 text-sm text-ink-3">
     <% if (snapshot = status.last_snapshot) %>
       Last snapshot: <%= time_ago_in_words(snapshot.created_at) %> ago (<%= status.snapshotted_databases.join(", ") %>)
     <% else %>

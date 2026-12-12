@@ -23,17 +23,17 @@
     <%= javascript_importmap_tags %>
     <%= listening_controller_preload_tags %>
   </head>
-  <body>
+  <body<% if redesign? %> class="rd"<% end %>>
     <%= render "skip_link" if a11y_basics? %>
     <% admin_shell = admin_user? && admin_page? %>
     <div class="min-h-screen<%= " flex flex-col" if admin_shell %>">
       <!-- Navbar -->
-      <%= render "nav" %>
+      <%= render(redesign? ? "nav_redesign" : "nav") %>
 
       <% if admin_shell %>
         <div class="md:flex flex-1">
           <%= render "admin_navigation" %>
-          <div class="flex-1 min-w-0">
+          <div class="flex-1 min-w-0 bg-paper font-ui text-ink">
             <%= render "flash" %>
             <%# Admin pages get their spacing from here, so every one sits
                 the same distance from the sidebar and the top bar. %>
