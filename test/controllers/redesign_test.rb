@@ -184,6 +184,60 @@ class RedesignTest < ActionDispatch::IntegrationTest
     assert_select "[data-controller~=map] #map"
   end
 
+  test "speaker profile: who they are, their recordings and their lines" do
+    speaker = users(:speaker)
+    get user_path(speaker)
+
+    assert_response :success
+    assert_select "h1#profile_name", speaker.name
+    assert_select "#lines-heading", "Lines"
+    assert_select "#entries-container > [id^=dictionary_entry_]", minimum: 1
+  end
+
+  test "word page: the line, who said it, and its versions" do
+    line = @lines.first
+    line.update!(word_or_phrase: "líne a haon")
+    get dictionary_entry_path(line)
+
+    assert_response :success
+    assert_select "h1", "líne a haon"
+    assert_select "#versions-heading", "Versions"
+    assert_select "a[href=?]", voice_recording_path(@recording, t: 1.0)
+  end
+
+  test "topics: every topic, by letter or search" do
+    get tags_voice_recordings_path
+
+    assert_response :success
+    assert_select "h1", "Topics"
+    assert_select "nav[aria-label='By first letter'] a[aria-current=true]", "All"
+  end
+
+  test "translators and a translator's lines" do
+    @lines.first.update!(translator: users(:one))
+    get translator_leaderboard_index_path
+    assert_select "h1", "Translators"
+    assert_select "a[href=?]", translator_leaderboard_path(users(:one))
+
+    get translator_leaderboard_path(users(:one))
+    assert_select "h1", users(:one).name
+    assert_select "#entries-container > [id^=dictionary_entry_]", minimum: 1
+  end
+
+  test "sign in and sign up in the new look, with the same fields" do
+    get login_path
+    assert_select "body.rd"
+    assert_select "h1", "Sign in"
+    assert_select "form[action=?] input#password-email[name=email]", login_path
+    assert_select "form[action=?] input#email-address[name=email]", login_requests_path
+    assert_select "input#token[name=token]"
+
+    get new_registration_path
+    assert_select "h1", "Cláraigh / Sign up"
+    assert_select "form#claraigh input[name=?][required]", "user[name]"
+    assert_select "input[name=?]", "bot-field"
+  end
+
   private
 
   def sign_in_stub(user)

@@ -1,0 +1,48 @@
+<%# A speaker's page in the 2026 redesign (flag redesign): who they are, then
+    their recordings to play, then the lines they say. %>
+<div class="mx-auto max-w-5xl px-4 py-8 font-ui sm:px-6">
+  <%= render "users/redesign/profile_card", user: @user %>
+
+  <% if @recordings.any? %>
+    <section class="mt-10" aria-labelledby="recordings-heading">
+      <div class="mb-3 flex items-baseline justify-between gap-4">
+        <h2 id="recordings-heading" class="font-display text-3xl font-normal text-moss-deep">Recordings</h2>
+        <p class="text-sm text-ink-3"><%= pluralize(@recordings_count, "recording") %></p>
+      </div>
+      <div class="grid gap-3">
+        <% @recordings.each do |recording| %>
+          <%= render "voice_recordings/redesign/recording", recording: recording %>
+        <% end %>
+      </div>
+      <% if @recordings_count > @recordings.size %>
+        <p class="mt-3 text-sm text-ink-3">The <%= @recordings.size %> newest of <%= @recordings_count %>. Search <%= link_to "Listen", voice_recordings_path(search: @user.name, view: "list"), class: "text-moss underline" %> for the rest.</p>
+      <% end %>
+    </section>
+  <% end %>
+
+  <% if @pagy.count.positive? %>
+    <section class="mt-10" aria-labelledby="lines-heading">
+      <div class="mb-3 flex items-baseline justify-between gap-4">
+        <h2 id="lines-heading" class="font-display text-3xl font-normal text-moss-deep">Lines</h2>
+        <p class="text-sm text-ink-3"><%= number_with_delimiter(@pagy.count) %> words and phrases</p>
+      </div>
+      <div id="entries-container" class="divide-y divide-rule rounded-2xl border border-rule bg-white">
+        <% @entries.each do |entry| %>
+          <% next if entry.word_or_phrase.blank? %>
+          <%= render "dictionary_entries/redesign/entry", entry: entry, current_user: current_user %>
+        <% end %>
+      </div>
+      <% if @pagy.pages > 1 %>
+        <div class="mt-5 flex items-center justify-between">
+          <p class="text-sm text-ink-3"><%= @pagy.from %>–<%= @pagy.to %> of <%= number_with_delimiter(@pagy.count) %></p>
+          <div class="flex gap-2">
+            <% if @pagy.previous %><%= link_to "Previous", user_path(@user, page: @pagy.previous), class: "inline-flex min-h-10 items-center rounded-full border border-rule-strong bg-white px-4 text-sm hover:border-moss" %><% end %>
+            <% if @pagy.next %><%= link_to "Next", user_path(@user, page: @pagy.next), class: "inline-flex min-h-10 items-center rounded-full border border-rule-strong bg-white px-4 text-sm hover:border-moss" %><% end %>
+          </div>
+        </div>
+      <% end %>
+    </section>
+  <% end %>
+
+  <%= render "users/api_access", user: @user if current_user == @user && (current_user.admin? || current_user.api_user?) %>
+</div>
