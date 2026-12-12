@@ -1,0 +1,82 @@
+<%# Words, in the 2026 redesign (flag redesign): search every word and phrase
+    and hear it said. Same search, filters and paging as before. %>
+<% keep = {search: params[:search], tag: params[:tag], media: params[:media], show_all: params[:show_all]} %>
+<div class="mx-auto max-w-4xl px-4 py-8 font-ui sm:px-6">
+  <div class="flex flex-wrap items-start justify-between gap-4">
+    <div>
+      <h1 class="font-display text-4xl font-normal text-moss-deep">Words</h1>
+      <p class="mt-1 text-sm text-ink-3"><%= number_with_delimiter(@pagy.count) %> words and phrases<%= " tagged #{params[:tag]}" if params[:tag].present? %>, most in a native speaker's own voice</p>
+    </div>
+    <% if current_user %>
+      <%= link_to "New entry", new_dictionary_entry_path, class: "inline-flex min-h-10 items-center rounded-full bg-moss px-4 text-sm font-medium text-white hover:bg-moss-deep" %>
+    <% end %>
+  </div>
+
+  <%= form_tag dictionary_entries_path, method: :get, role: "search", class: "mt-5", data: {controller: "form", turbo_frame: "entries"} do %>
+    <label class="flex min-h-14 items-center gap-3 rounded-xl border-[1.5px] border-moss bg-white px-4">
+      <svg class="h-5 w-5 shrink-0 text-ink-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+      <span class="sr-only">Search words and phrases, in Irish or English</span>
+      <%= search_field_tag :search, params[:search], placeholder: "Search in Irish or English",
+            class: "h-full min-w-0 flex-1 border-0 bg-transparent p-0 text-lg text-ink placeholder:text-ink-3 focus:ring-0",
+            data: {action: "input->form#submit"} %>
+    </label>
+    <%= hidden_field_tag :tag, params[:tag] if params[:tag].present? %>
+    <div class="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm text-ink-2">
+      <label class="inline-flex min-h-9 items-center gap-2">
+        <%= check_box_tag :media, "1", params[:media].present?, include_hidden: false, class: "h-4 w-4 rounded text-moss focus:ring-moss", data: {action: "change->form#submit"} %>
+        Only ones you can hear
+      </label>
+      <label class="inline-flex min-h-9 items-center gap-2">
+        <%= check_box_tag :show_all, "1", params[:show_all] == "1", include_hidden: true, class: "h-4 w-4 rounded text-moss focus:ring-moss", data: {action: "change->form#submit"} %>
+        Include machine transcriptions not yet reviewed
+      </label>
+    </div>
+  <% end %>
+
+  <% if @tags.any? %>
+    <nav class="mt-4 flex flex-wrap items-center gap-1.5" aria-label="Topics">
+      <%= tag_chips(@tags.first(12), ->(tag) { dictionary_entries_path(keep.merge(tag:)) }, current: params[:tag]) %>
+    </nav>
+    <details class="mt-2" data-controller="tag-filter">
+      <summary class="inline-flex min-h-9 cursor-pointer items-center text-sm text-moss underline">All <%= @tags.size %> topics</summary>
+      <div class="mt-2 rounded-2xl border border-rule bg-white p-4">
+        <label class="sr-only" for="tag-filter-input">Find a topic</label>
+        <input id="tag-filter-input" type="search" placeholder="Find a topic" data-tag-filter-target="input" data-action="input->tag-filter#filter"
+               class="min-h-10 w-full rounded-lg border border-rule-strong px-3 text-sm focus:border-moss focus:ring-moss">
+        <div class="mt-3 flex max-h-64 flex-wrap gap-1.5 overflow-y-auto">
+          <% @tags.each do |tag| %>
+            <%= link_to dictionary_entries_path(keep.merge(tag: tag.name)), data: {tag_filter_target: "tag"},
+                  class: "inline-flex min-h-8 items-center gap-1 rounded-full bg-paper-2 px-3 text-[13px] text-ink-2 hover:bg-rule" do %>
+              <%= tag.name %> <span class="opacity-70 tabular-nums"><%= tag.taggings_count %></span>
+            <% end %>
+          <% end %>
+        </div>
+      </div>
+    </details>
+  <% end %>
+
+  <%= turbo_frame_tag "entries", class: "mt-6 block" do %>
+    <div id="entries-container" class="divide-y divide-rule rounded-2xl border border-rule bg-white">
+      <%= render partial: "dictionary_entry", collection: @dictionary_entries, as: :entry, locals: {current_user: current_user} %>
+    </div>
+    <% if @dictionary_entries.empty? %>
+      <p class="mt-4 text-sm text-ink-2">Nothing found. Try another spelling, or include machine transcriptions not yet reviewed.</p>
+    <% end %>
+
+    <% if @pagy.pages > 1 %>
+      <div class="mt-6 flex items-center justify-between">
+        <p class="text-sm text-ink-3"><%= @pagy.from %>–<%= @pagy.to %> of <%= number_with_delimiter(@pagy.count) %></p>
+        <div class="flex gap-2">
+          <% if @pagy.previous %>
+            <%= link_to "Previous", dictionary_entries_path(keep.merge(page: @pagy.previous)), data: {turbo_frame: "entries"},
+                  class: "inline-flex min-h-10 items-center rounded-full border border-rule-strong bg-white px-4 text-sm hover:border-moss" %>
+          <% end %>
+          <% if @pagy.next %>
+            <%= link_to "Next", dictionary_entries_path(keep.merge(page: @pagy.next)), data: {turbo_frame: "entries"},
+                  class: "inline-flex min-h-10 items-center rounded-full border border-rule-strong bg-white px-4 text-sm hover:border-moss" %>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
+  <% end %>
+</div>

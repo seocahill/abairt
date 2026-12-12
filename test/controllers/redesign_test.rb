@@ -120,6 +120,46 @@ class RedesignTest < ActionDispatch::IntegrationTest
     assert_select "p", /Every line in this recording has been checked/
   end
 
+  test "listen: the recordings page in the new look, dialect areas as chips" do
+    get voice_recordings_path(dialect: "acaill")
+
+    assert_response :success
+    assert_select "h1", "Listen"
+    assert_select "nav[aria-label='Dialect areas'] a[aria-current=true]", "Acaill"
+    assert_select "nav[aria-label='Dialect areas'] a", text: "All of Mayo"
+    assert_select "form[role=search] input[name=search]"
+    assert_select "#recordings-container"
+    assert_select "[data-controller~=map] #map"
+  end
+
+  test "listen: list view drops the map" do
+    get voice_recordings_path(view: "list")
+
+    assert_select "#map", false
+    assert_select "[role=group][aria-label='Show as'] a[aria-current=true]", "List"
+  end
+
+  test "words: search every word and phrase, each with who said it and where" do
+    get dictionary_entries_path(show_all: "1")
+
+    assert_response :success
+    assert_select "h1", "Words"
+    assert_select "form[role=search] input[name=search]"
+    assert_select "input[type=checkbox][name=media]"
+    assert_select "#entries-container > [id^=dictionary_entry_]", minimum: 1
+    assert_select "#entries-container p.font-display", minimum: 1
+  end
+
+  test "speakers: the people in the collection, with the map" do
+    get users_path
+
+    assert_response :success
+    assert_select "h1", "Speakers"
+    assert_select "nav[aria-label='Dialect areas'] a[aria-current=true]", "All of Mayo"
+    assert_select "#users-container"
+    assert_select "[data-controller~=map] #map"
+  end
+
   private
 
   def sign_in_stub(user)

@@ -1,4 +1,7 @@
 <% if recording.media.attached? %>
+<% if redesign? %>
+  <%= render "voice_recordings/redesign/recording", recording: recording %>
+<% else %>
   <%
     pct = recording.percentage_transcribed
     progress_color = pct >= 90 ? 'bg-emerald-500' : pct >= 50 ? 'bg-amber-500' : 'bg-red-400'
@@ -127,4 +130,5 @@
       </div>
     </div>
   </div>
+<% end %>
 <% end %>

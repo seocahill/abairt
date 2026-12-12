@@ -1,3 +1,6 @@
+<% if redesign? %>
+<%= render "users/redesign/user", user: user %>
+<% else %>
 <div class="bg-white rounded-lg shadow-lg p-6">
   <div class="flex items-start justify-between">
     <div>
@@ -38,3 +41,4 @@
     <% end %>
   </div>
 </div>
+<% end %>

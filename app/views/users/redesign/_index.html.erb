@@ -1,0 +1,57 @@
+<%# Speakers, in the 2026 redesign (flag redesign): the people whose voices
+    are in the collection, on the map and in a list. Same search, dialect
+    filter, pins and infinite scroll as before. %>
+<div class="flex min-h-screen flex-col font-ui md:flex-row" data-controller="map" data-map-pins-value="<%= @pins.to_json %>">
+  <div class="hidden md:block md:w-[44%] md:shrink-0 md:border-r md:border-rule" data-map-target="desktopContainer">
+    <div id="map" class="h-screen w-full"></div>
+  </div>
+
+  <div class="flex h-screen min-w-0 flex-1 flex-col">
+    <div class="border-b border-rule bg-paper px-4 pt-6 pb-4 sm:px-8">
+      <h1 class="font-display text-4xl font-normal text-moss-deep">Speakers</h1>
+      <p class="mt-1 text-sm text-ink-3">The people whose voices are in the collection<%= ", from #{dialect_name(params[:dialect])}" if params[:dialect].present? %></p>
+
+      <%= form_tag users_path, method: :get, role: "search", class: "mt-4", data: {controller: "form", turbo_frame: "users"} do %>
+        <%= hidden_field_tag :dialect, params[:dialect] if params[:dialect].present? %>
+        <label class="flex min-h-12 items-center gap-3 rounded-xl border-[1.5px] border-moss bg-white px-4">
+          <svg class="h-5 w-5 shrink-0 text-ink-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+          <span class="sr-only">Search speakers by name</span>
+          <%= search_field_tag :search, params[:search], placeholder: "Find a speaker",
+                class: "h-full min-w-0 flex-1 border-0 bg-transparent p-0 text-base text-ink placeholder:text-ink-3 focus:ring-0",
+                data: {action: "input->form#submit"} %>
+        </label>
+      <% end %>
+
+      <nav class="mt-3 flex flex-wrap gap-2" aria-label="Dialect areas">
+        <%= dialect_chips(->(dialect) { users_path(search: params[:search], dialect:) }, current: params[:dialect]) %>
+      </nav>
+    </div>
+
+    <div class="flex-1 overflow-y-auto bg-paper px-4 py-5 sm:px-8" data-controller="infinite-scroll">
+      <%= turbo_frame_tag "users" do %>
+        <div id="users-container" class="grid gap-3" data-infinite-scroll-target="container">
+          <%= render @users %>
+        </div>
+        <% if @users.empty? %>
+          <p class="rounded-2xl border border-rule bg-white p-6 text-sm text-ink-2">No speakers match.</p>
+        <% end %>
+        <%= render "shared/pagination", pagy: @pagy, infinite_scroll: true %>
+      <% end %>
+    </div>
+  </div>
+
+  <button type="button" class="fixed right-4 bottom-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-moss text-white shadow-lg md:hidden"
+          data-action="click->map#openModal" aria-label="Show map">
+    <svg class="h-6 w-6" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd" /></svg>
+  </button>
+
+  <div class="fixed inset-0 z-50 hidden bg-moss-deep/60" data-map-target="modal">
+    <div class="relative h-full w-full">
+      <button type="button" class="absolute top-4 right-4 z-50 flex h-11 w-11 items-center justify-center rounded-full bg-white shadow-lg"
+              data-action="click->map#closeModal" aria-label="Close map">
+        <svg class="h-6 w-6 text-ink-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+      </button>
+      <div data-map-target="modalContainer" class="h-full w-full"></div>
+    </div>
+  </div>
+</div>

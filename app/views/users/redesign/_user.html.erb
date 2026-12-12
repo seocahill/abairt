@@ -1,0 +1,15 @@
+<%# One speaker on Speakers (flag redesign). %>
+<% recordings = user.spoken_voice_recordings.count %>
+<% lines = user.spoken_dictionary_entries.count %>
+<%= link_to user_path(user), data: {turbo: false}, class: "flex items-center gap-4 rounded-2xl border border-rule bg-white p-4 hover:border-moss sm:p-5" do %>
+  <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-moss-soft font-display text-xl text-moss" aria-hidden="true"><%= user.name.to_s.first %></span>
+  <span class="min-w-0 flex-1">
+    <span class="block font-display text-xl text-moss-deep"><%= user.name %></span>
+    <span class="mt-0.5 block text-[13px] text-ink-3">
+      <%= safe_join([(dialect_name(user.dialect) if user.dialect.present?), pluralize(recordings, "recording"), pluralize(lines, "line")].compact, " · ") %>
+    </span>
+  </span>
+  <% if user.lat_lang.present? %>
+    <svg class="h-5 w-5 shrink-0 text-moss-line" viewBox="0 0 20 20" fill="currentColor" aria-label="On the map" role="img"><path fill-rule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd" /></svg>
+  <% end %>
+<% end %>

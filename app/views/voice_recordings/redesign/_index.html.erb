@@ -1,0 +1,96 @@
+<%# Listen: every recording, in the 2026 redesign (flag redesign). The same
+    map, filters, search and infinite scroll as before; a quieter list of
+    recordings beside the map, or across the page in list view. %>
+<% filters = {search: params[:search], tag: params[:tag], dialect: params[:dialect], order: params[:order]} %>
+<% map_view = @view_mode == "map" %>
+<div class="flex min-h-screen flex-col font-ui md:flex-row" data-controller="map" data-map-pins-value="<%= @pins.to_json %>">
+  <% if map_view %>
+    <div class="hidden md:block md:w-[44%] md:shrink-0 md:border-r md:border-rule" data-map-target="desktopContainer">
+      <div id="map" class="h-screen w-full"></div>
+    </div>
+  <% end %>
+
+  <div class="flex h-screen min-w-0 flex-1 flex-col">
+    <div class="border-b border-rule bg-paper px-4 pt-6 pb-4 sm:px-8">
+      <div class="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 class="font-display text-4xl font-normal text-moss-deep">Listen</h1>
+          <p class="mt-1 text-sm text-ink-3"><%= number_with_delimiter(@pagy.count) %> recordings<%= " in #{dialect_name(params[:dialect])}" if params[:dialect].present? %><%= " about #{params[:tag]}" if params[:tag].present? %></p>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="hidden rounded-full bg-paper-2 p-[3px] sm:flex" role="group" aria-label="Show as">
+            <%= link_to "Map", voice_recordings_path(filters.merge(view: "map")), aria: {current: (map_view ? "true" : nil)},
+                  class: ["rounded-full px-4 py-1.5 text-[13px] font-medium", map_view ? "bg-white text-moss-deep shadow-sm" : "text-ink-2"] %>
+            <%= link_to "List", voice_recordings_path(filters.merge(view: "list")), aria: {current: (map_view ? nil : "true")},
+                  class: ["rounded-full px-4 py-1.5 text-[13px] font-medium", map_view ? "text-ink-2" : "bg-white text-moss-deep shadow-sm"] %>
+          </div>
+          <% if policy(VoiceRecording).create? %>
+            <%= link_to "New", new_voice_recording_path, class: "inline-flex min-h-9 items-center rounded-full bg-moss px-4 text-sm font-medium text-white hover:bg-moss-deep" %>
+          <% end %>
+          <% if current_user&.admin? %>
+            <%= link_to "Import", new_import_path, class: "inline-flex min-h-9 items-center rounded-full border border-rule-strong px-4 text-sm text-ink-2 hover:border-moss" %>
+          <% end %>
+        </div>
+      </div>
+
+      <%= form_tag voice_recordings_path, method: :get, role: "search", class: "mt-4 flex flex-wrap gap-2",
+            data: {controller: "form", turbo_frame: "recordings"} do %>
+        <%= hidden_field_tag :view, @view_mode %>
+        <%= hidden_field_tag :dialect, params[:dialect] if params[:dialect].present? %>
+        <%= hidden_field_tag :tag, params[:tag] if params[:tag].present? %>
+        <label class="flex min-h-12 min-w-0 flex-[1_1_18rem] items-center gap-3 rounded-xl border-[1.5px] border-moss bg-white px-4">
+          <svg class="h-5 w-5 shrink-0 text-ink-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+          <span class="sr-only">Search recordings and their lines</span>
+          <%= search_field_tag :search, params[:search], placeholder: "Search titles and lines",
+                class: "h-full min-w-0 flex-1 border-0 bg-transparent p-0 text-base text-ink placeholder:text-ink-3 focus:ring-0",
+                data: {action: "input->form#submit"} %>
+        </label>
+        <%= label_tag :order, "Sort by", class: "sr-only" %>
+        <%= select_tag :order, options_for_select([["Newest", "newest"], ["Oldest", "oldest"], ["Best checked", "best"]], params[:order] || "newest"),
+              class: "min-h-12 rounded-xl border border-rule-strong bg-white px-3 text-sm text-ink-2 focus:border-moss focus:ring-moss",
+              data: {action: "change->form#submit"} %>
+      <% end %>
+
+      <nav class="mt-3 flex flex-wrap gap-2" aria-label="Dialect areas">
+        <%= dialect_chips(->(dialect) { voice_recordings_path(filters.merge(view: @view_mode, dialect:)) }, current: params[:dialect]) %>
+      </nav>
+
+      <% if @tags.any? %>
+        <nav class="mt-3 hidden flex-wrap items-center gap-1.5 sm:flex" aria-label="Topics">
+          <%= tag_chips(@tags.first(map_view ? 6 : 12), ->(tag) { voice_recordings_path(filters.merge(view: @view_mode, tag:)) }, current: params[:tag]) %>
+          <%= link_to "All topics", tags_voice_recordings_path, class: "px-2 text-[13px] text-moss underline" %>
+        </nav>
+        <p class="mt-3 text-sm sm:hidden"><%= link_to "Browse topics (#{@tags.size})", tags_voice_recordings_path, class: "text-moss underline" %></p>
+      <% end %>
+    </div>
+
+    <div class="flex-1 overflow-y-auto bg-paper px-4 py-5 sm:px-8" data-controller="infinite-scroll">
+      <%= turbo_frame_tag "recordings" do %>
+        <div id="recordings-container" class="grid gap-3 <%= map_view ? "grid-cols-1" : "grid-cols-1 lg:grid-cols-2" %>" data-infinite-scroll-target="container">
+          <%= render partial: "recording", collection: @recordings %>
+        </div>
+        <% if @recordings.empty? %>
+          <p class="rounded-2xl border border-rule bg-white p-6 text-sm text-ink-2">No recordings match. Try another word, or <%= link_to "show every recording", voice_recordings_path(view: @view_mode), class: "text-moss underline", data: {turbo_frame: "_top"} %>.</p>
+        <% end %>
+        <%= render "shared/pagination", pagy: @pagy, infinite_scroll: true %>
+      <% end %>
+    </div>
+  </div>
+
+  <% if map_view %>
+    <button type="button" class="fixed right-4 bottom-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-moss text-white shadow-lg md:hidden"
+            data-action="click->map#openModal" aria-label="Show map">
+      <svg class="h-6 w-6" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd" /></svg>
+    </button>
+  <% end %>
+
+  <div class="fixed inset-0 z-50 hidden bg-moss-deep/60" data-map-target="modal">
+    <div class="relative h-full w-full">
+      <button type="button" class="absolute top-4 right-4 z-50 flex h-11 w-11 items-center justify-center rounded-full bg-white shadow-lg"
+              data-action="click->map#closeModal" aria-label="Close map">
+        <svg class="h-6 w-6 text-ink-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+      </button>
+      <div data-map-target="modalContainer" class="h-full w-full"></div>
+    </div>
+  </div>
+</div>
