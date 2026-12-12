@@ -3,10 +3,10 @@ require "test_helper"
 module Admin
   class DashboardsControllerTest < ActionDispatch::IntegrationTest
     ALWAYS_LISTED = %w[/admin/recordings /admin/assistant_edits /admin/transcription_runs
-      /admin/users /flipper /jobs /admin/api].freeze
+      /admin/users /admin/locations /flipper /jobs /admin/api].freeze
     # Out of the navigation, not gone: still routed, and back with one line in
     # AdminNavigation.
-    UNLISTED = %w[/admin_emails /admin/locations /admin/questions /admin/training_progress].freeze
+    UNLISTED = %w[/admin_emails /admin/questions /admin/training_progress].freeze
     RETIRED = %w[/admin/media_imports /admin/data_dashboard /admin/asr /admin/island_context_playground].freeze
 
     setup do

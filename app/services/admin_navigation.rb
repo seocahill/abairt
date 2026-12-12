@@ -13,8 +13,7 @@ class AdminNavigation
   private
 
   # Transcription first: the admin's job is running it. Email users,
-  # Locations, Questions and Training progress are out of the navigation but
-  # not gone: their routes and pages still work, and adding an item here
+  # Questions and Training progress are out of the navigation but not gone: their routes and pages still work, and adding an item here
   # brings one back.
   def definitions
     routes = Rails.application.routes.url_helpers
@@ -25,7 +24,8 @@ class AdminNavigation
         item("Re-transcriptions", "Fresh transcripts from ABAIR: running, failed or waiting for review.", routes.admin_transcription_runs_path)
       ],
       "People" => [
-        item("Users", "Members and sign-ups, speakers and unnamed voices, staff and API access.", routes.admin_users_path)
+        item("Users", "Members and sign-ups, speakers and unnamed voices, staff and API access.", routes.admin_users_path),
+        item("Locations", "Where speakers and recordings are from: check, merge and geocode places.", routes.admin_locations_path)
       ],
       "Settings" => [
         item("Feature flags", "Switch features on and off (Flipper).", "/flipper", turbo: false),
