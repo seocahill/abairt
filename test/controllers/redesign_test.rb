@@ -44,12 +44,36 @@ class RedesignTest < ActionDispatch::IntegrationTest
     assert_no_match(/Mayo Irish course|word ?lists?|Anki|spaced repetition/i, response.body)
   end
 
-  test "home: the new navigation names the four ways in" do
+  test "home: the new navigation names the three ways in, and a way back" do
     get home_path
 
     assert_select "nav[aria-label=Main]" do
-      %w[Listen Words Speakers Map].each { |label| assert_select "a", text: label }
+      %w[Listen Words Speakers].each { |label| assert_select "a", text: label }
+      assert_select "a", text: "Map", count: 0
+      assert_select "form[action=?] button", classic_look_path, text: "Old Abairt"
     end
+  end
+
+  test "Old Abairt: a browser can go back to the old look, and come back" do
+    post classic_look_path
+    assert_redirected_to home_path
+
+    get home_path
+    assert_select "body.rd", false
+    assert_select "[data-testid=home-redesign]", false
+    assert_select "form[action=?] input[name=_method][value=delete]", classic_look_path
+    assert_select "form[action=?] button", classic_look_path, text: "New Abairt"
+
+    delete classic_look_path
+    get home_path
+    assert_select "body.rd"
+  end
+
+  test "Old Abairt: no switch to offer when the redesign is off" do
+    Flipper.disable(:redesign)
+    get home_path
+
+    assert_select "form[action=?]", classic_look_path, false
   end
 
   test "home: no story card when nothing can be played yet" do

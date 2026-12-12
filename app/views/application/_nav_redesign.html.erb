@@ -1,5 +1,6 @@
-<%# The site navigation in the 2026 redesign (flag redesign): four ways in,
-    named for what a listener wants to do. The phone menu is always the
+<%# The site navigation in the 2026 redesign (flag redesign): three ways in,
+    named for what a listener wants to do (Listen opens on the map), and a
+    way back to Old Abairt. The phone menu is always the
     accessible one (f258's behaviour), so it needs no flag of its own. %>
 <% link = "px-1 py-2 text-[15px] text-ink hover:text-moss" %>
 <% current = "px-1 py-2 text-[15px] text-moss font-semibold" %>
@@ -11,10 +12,11 @@
       <%= link_to "Listen", voice_recordings_path, class: (controller_name == "voice_recordings" ? current : link) %>
       <%= link_to "Words", dictionary_entries_path, class: (controller_name == "dictionary_entries" ? current : link) %>
       <%= link_to "Speakers", users_path, class: (controller_name == "users" ? current : link) %>
-      <%= link_to "Map", voice_recordings_path(view: "map"), class: link %>
     </div>
 
     <div class="hidden items-center gap-4 text-sm md:flex">
+      <%= button_to "Old Abairt", classic_look_path, title: "Go back to the look from before the redesign",
+            class: "cursor-pointer text-ink-3 underline decoration-rule-strong hover:text-moss" %>
       <% if admin_user? %>
         <%= link_to "Admin", admin_root_path, class: ["rounded-full px-3 py-1.5", admin_page? ? "bg-moss text-white" : "text-ink-2 hover:bg-paper-2"], aria: {current: (admin_page? ? "true" : nil)} %>
       <% end %>
@@ -52,7 +54,6 @@
       <li><%= link_to "Listen", voice_recordings_path, class: item %></li>
       <li><%= link_to "Words", dictionary_entries_path, class: item %></li>
       <li><%= link_to "Speakers", users_path, class: item %></li>
-      <li><%= link_to "Map", voice_recordings_path(view: "map"), class: item %></li>
       <li><%= link_to "Translators", translator_leaderboard_index_path, class: item %></li>
       <% if current_user.present? %>
         <li><%= link_to current_user.name, current_user, class: item %></li>
@@ -67,6 +68,7 @@
         <li><%= link_to "Sign up", new_registration_path, class: item %></li>
         <li><%= link_to "Log in", login_path, class: item %></li>
       <% end %>
+      <li class="mt-4 border-t border-moss-mid pt-4"><%= button_to "Old Abairt", classic_look_path, class: "#{item} w-full cursor-pointer text-left" %></li>
     </ul>
   </div>
 </nav>

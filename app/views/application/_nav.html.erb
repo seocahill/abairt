@@ -26,6 +26,9 @@
           <% if admin_user? %>
             <%= link_to "Admin", admin_root_path, class: ["px-3 py-2 rounded-md text-sm font-medium", admin_page? ? "bg-gray-700 text-white" : "text-gray-300 hover:bg-gray-700 hover:text-white"], aria: {current: (admin_page? ? "true" : nil)} %>
           <% end %>
+          <% if redesign_available? %>
+            <%= button_to "New Abairt", classic_look_path, method: :delete, class: "ml-2 rounded-md bg-emerald-700 px-3 py-2 text-sm font-medium text-white hover:bg-emerald-800" %>
+          <% end %>
           <div class="ml-3 relative flex items-center">
             <% if current_user.nil? %>
               <%= link_to "Sign Up", new_registration_path, class: "text-white px-3 py-2 rounded-md text-sm font-medium" %>
@@ -109,6 +112,11 @@
           </li>
           <li>
             <%= link_to 'Login', login_path, class: "flex items-center p-2 text-base font-normal text-gray-300 rounded-lg hover:bg-gray-700 hover:text-white" %>
+          </li>
+        <% end %>
+        <% if redesign_available? %>
+          <li>
+            <%= button_to "New Abairt", classic_look_path, method: :delete, class: "flex items-center p-2 text-base font-normal text-gray-300 rounded-lg hover:bg-gray-700 hover:text-white w-full text-left" %>
           </li>
         <% end %>
       </ul>

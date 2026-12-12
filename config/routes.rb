@@ -224,5 +224,8 @@ Rails.application.routes.draw do
   direct(:abair_status) { "https://status.abair.ie/status/main" }
   get "status", to: redirect("https://status.abair.ie/status/main")
 
+  # Old Abairt: switch this browser back to the look from before the redesign.
+  resource :classic_look, only: %i[create destroy]
+
   root to: 'application#root_redirect'
 end
