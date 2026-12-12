@@ -53,6 +53,7 @@ class RedesignTest < ActionDispatch::IntegrationTest
   end
 
   test "home: no story card when nothing can be played yet" do
+    NowPlaying.stubs(:pick).returns(nil)
     get home_path
 
     assert_select "[data-testid=now-playing]", false
@@ -76,7 +77,7 @@ class RedesignTest < ActionDispatch::IntegrationTest
     assert_select "#recording-layout[data-controller~=rd-mode]"
     assert_select "button[data-action='rd-mode#focus'][aria-pressed=false]", text: "Focus"
     assert_select "button[data-action='rd-mode#read'][aria-pressed=true]", text: "Read along"
-    assert_select ".rd-transcript #entries-container [id^=dictionary_entry_]", 3
+    assert_select ".rd-transcript #entries-container > [id^=dictionary_entry_]", 3
     assert_select "[data-testid=transcript-progress]", text: /checked 0 of 3 lines/
   end
 
@@ -159,7 +160,7 @@ module Admin
       assert_select "[data-testid=inbox-suggestion]" do
         assert_select "[data-testid=before]", "Bhí sé ag cur"
         assert_select "[data-testid=after]", "Bhí sé ag cur báistí"
-        assert_select "form[action=?] input[type=submit][value='Use suggestion']", admin_assistant_suggestion_path(candidate)
+        assert_select "form[action=?] button[type=submit]", admin_assistant_suggestion_path(candidate), text: "Use suggestion"
         assert_select "form[action=?] textarea[name='transcription_candidate[review_note]']", admin_assistant_suggestion_path(candidate)
         assert_select "form[action=?] input[type=submit][value='Keep current']", admin_assistant_suggestion_path(candidate)
       end
