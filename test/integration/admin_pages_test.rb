@@ -88,7 +88,7 @@ class AdminPagesTest < ActionDispatch::IntegrationTest
     email = emails(:one)
     location = locations(:belmullet)
     [
-      admin_root_path, admin_users_path, admin_user_path(user), new_admin_user_path, edit_admin_user_path(user),
+      admin_root_path, admin_recordings_path, admin_users_path, admin_user_path(user), new_admin_user_path, edit_admin_user_path(user),
       admin_emails_path, new_admin_email_path, admin_email_path(email), edit_admin_email_path(email),
       admin_locations_path, edit_admin_location_path(location), admin_questions_path,
       admin_training_progress_index_path, admin_api_index_path

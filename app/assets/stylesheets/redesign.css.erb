@@ -1,0 +1,265 @@
+/*
+ * The 2026 redesign (flag redesign). Everything here is scoped under .rd,
+ * which the layout puts on <body> only when the flag is on, so with the flag
+ * off nothing changes.
+ *
+ * Most of the new pages are built with Tailwind classes (moss, gorse, paper:
+ * see the @theme block in app/assets/tailwind/application.css). This file
+ * holds the two things classes can't do well:
+ *
+ * - restyling the recording page's existing line cards and player, whose
+ *   markup and Stimulus hooks stay exactly as they are (waveform, line-seek,
+ *   inline-edit), so the new look can't break listening or editing;
+ * - focus mode, which is pure CSS on top of the player's own
+ *   .waveform-active-entry class: only the line being spoken and its
+ *   neighbours stay on screen.
+ *
+ * Plain CSS loads after the Tailwind build and is unlayered, so it wins over
+ * the utility classes it overrides without !important.
+ */
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("<%= asset_path("inter-latin-wght-normal.woff2") %>") format("woff2");
+}
+
+@font-face {
+  font-family: "Newsreader";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("<%= asset_path("newsreader-latin-wght-normal.woff2") %>") format("woff2");
+}
+
+@font-face {
+  font-family: "Newsreader";
+  font-style: italic;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("<%= asset_path("newsreader-latin-wght-italic.woff2") %>") format("woff2");
+}
+
+body.rd {
+  font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
+  background: #fbfaf7;
+  color: #1b1f1d;
+}
+
+/* ---------------------------------------------------------------------------
+ * Read along: the recording page's lines, as a transcript rather than cards.
+ * ------------------------------------------------------------------------ */
+
+.rd .rd-transcript #entries-container > [id^="dictionary_entry_"] {
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-inline: -16px;
+  transform: none;
+  scale: none; /* Tailwind 4's scale-[1.02] on the active line uses the scale property */
+  transition: background-color 200ms ease;
+}
+
+.rd .rd-transcript #entries-container > [id^="dictionary_entry_"]:hover {
+  box-shadow: none;
+  background: #f3f1eb;
+}
+
+.rd .rd-transcript [data-inline-edit-target="display"] p:nth-of-type(1) {
+  font-family: "Newsreader", Georgia, serif;
+  font-weight: 400;
+  font-size: 1.3rem;
+  line-height: 1.35;
+  color: #14271f;
+  padding-inline: 0;
+}
+
+.rd .rd-transcript [data-inline-edit-target="display"] p:nth-of-type(2) {
+  font-size: 0.95rem;
+  color: #4a5a52;
+  padding-inline: 0;
+}
+
+/* The line being spoken. The player adds these classes itself; the redesign
+   swaps its blue card for a quiet green band and a bigger line. */
+.rd .rd-transcript #entries-container > .waveform-active-entry,
+.rd .rd-transcript #entries-container > .waveform-active-entry:hover {
+  background: #eef3ef;
+  border: 0;
+  box-shadow: none;
+  transform: none;
+}
+
+.rd .rd-transcript .waveform-active-entry [data-inline-edit-target="display"] p:nth-of-type(1) {
+  font-size: 1.7rem;
+  line-height: 1.3;
+}
+
+.rd .rd-transcript .waveform-active-entry [data-inline-edit-target="display"] p:nth-of-type(2) {
+  font-size: 1.05rem;
+  color: #3e4743;
+}
+
+/* ---------------------------------------------------------------------------
+ * The player bar: the same waveform partial and controller, docked at the
+ * bottom of the page in moss with a gorse play button.
+ * ------------------------------------------------------------------------ */
+
+.rd .rd-player {
+  --wave-color: #3a5045;
+  --wave-progress-color: #e8b931;
+  --wave-cursor-color: #ffffff;
+  --wave-height: 48;
+}
+
+/* The partial sets 80px inline for the old layout; docked, 48 is enough. */
+.rd .rd-player [data-waveform-target="waveform"] {
+  height: 48px !important;
+}
+
+.rd .rd-player [data-controller~="waveform"] {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  color: #fff;
+}
+
+.rd .rd-player [data-controller~="waveform"] > .border-t {
+  border-color: #34493f;
+  margin-top: 0;
+}
+
+.rd .rd-player [data-waveform-target="playButton"] {
+  background: #e8b931;
+  color: #14271f;
+  font-weight: 600;
+  border-radius: 999px;
+}
+
+.rd .rd-player [data-waveform-target="playButton"]:hover {
+  background: #f3cc5c;
+}
+
+.rd .rd-player [role="group"][aria-label="Listening controls"] button {
+  background: transparent;
+  color: #fff;
+  border-radius: 999px;
+}
+
+.rd .rd-player [role="group"][aria-label="Listening controls"] button:hover {
+  background: #2a4438;
+}
+
+.rd .rd-player [role="group"][aria-label="Listening controls"] button[aria-pressed="true"] {
+  background: #e8b931;
+  color: #14271f;
+}
+
+.rd .rd-player [data-waveform-target="timeDisplay"],
+.rd .rd-player label,
+.rd .rd-player .text-gray-500,
+.rd .rd-player .text-gray-600 {
+  color: #c9d6cf;
+}
+
+.rd .rd-player select {
+  background-color: #20382d;
+  border-color: #4c6157;
+  color: #fff;
+  border-radius: 999px;
+}
+
+.rd .rd-player a,
+.rd .rd-player button:not([data-waveform-target="playButton"]) {
+  color: #fff;
+}
+
+/* The shortcuts pop-up opens downwards in the old layout; docked at the
+   bottom it has to open upwards and stay readable. */
+.rd .rd-player [data-waveform-target="shortcuts"] {
+  top: auto;
+  bottom: 100%;
+  margin-bottom: 0.5rem;
+  color: #1b1f1d;
+}
+
+/* ---------------------------------------------------------------------------
+ * Focus mode: one big line at a time, the lines either side dimmed, on moss.
+ * Turned on by the rd-mode controller adding .rd-focus to the page.
+ * ------------------------------------------------------------------------ */
+
+.rd .rd-focus {
+  background: #14271f;
+  color: #fff;
+}
+
+.rd .rd-focus .rd-hide-in-focus {
+  display: none;
+}
+
+.rd .rd-focus .rd-transcript #entries-container > [id^="dictionary_entry_"] {
+  display: none;
+}
+
+.rd .rd-focus .rd-transcript #entries-container > .waveform-active-entry,
+.rd .rd-focus .rd-transcript #entries-container > [id^="dictionary_entry_"]:has(+ .waveform-active-entry),
+.rd .rd-focus .rd-transcript #entries-container > .waveform-active-entry + [id^="dictionary_entry_"],
+.rd .rd-focus .rd-transcript #entries-container:not(:has(.waveform-active-entry)) > [id^="dictionary_entry_"]:nth-child(-n + 3) {
+  display: block;
+}
+
+.rd .rd-focus .rd-transcript #entries-container > [id^="dictionary_entry_"],
+.rd .rd-focus .rd-transcript #entries-container > [id^="dictionary_entry_"]:hover,
+.rd .rd-focus .rd-transcript #entries-container > .waveform-active-entry {
+  background: transparent;
+}
+
+.rd .rd-focus .rd-transcript [data-inline-edit-target="display"] p:nth-of-type(1) {
+  color: #6f857a;
+  font-size: 1.25rem;
+}
+
+.rd .rd-focus .rd-transcript [data-inline-edit-target="display"] p:nth-of-type(2) {
+  display: none;
+}
+
+.rd .rd-focus .rd-transcript .waveform-active-entry [data-inline-edit-target="display"] p:nth-of-type(1) {
+  color: #fff;
+  font-size: clamp(1.9rem, 4vw, 2.9rem);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.rd .rd-focus .rd-transcript .waveform-active-entry [data-inline-edit-target="display"] p:nth-of-type(2) {
+  display: block;
+  color: #a9bdb3;
+  font-size: 1.15rem;
+  margin-top: 0.75rem;
+}
+
+/* In focus the line is for listening: no edit buttons, notes or badges. */
+.rd .rd-focus .rd-transcript #entries-container > [id^="dictionary_entry_"] :is(button, form, .text-xs, [data-inline-edit-target="form"]) {
+  display: none;
+}
+
+.rd .rd-focus .rd-transcript-wrap {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: calc(100vh - 16rem);
+}
+
+/* Focus takes the whole screen: the site navigation steps aside until Escape
+   or Read along brings it back. */
+body.rd:has(.rd-focus) > div > .site-chrome {
+  display: none;
+}
+
+body.rd:has(.rd-focus) {
+  background: #14271f;
+}

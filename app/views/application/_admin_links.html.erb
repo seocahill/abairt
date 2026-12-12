@@ -1,9 +1,16 @@
-<%# The admin pages, grouped. Used by the desktop sidebar and the phone menu. %>
+<%# The admin pages, grouped. Used by the desktop sidebar and the phone menu.
+    The inbox shows how much is waiting on a person. %>
+<% waiting = admin_waiting_count %>
 <ul class="space-y-1">
-  <li><%= admin_nav_link "Overview", admin_root_path, exact: true %></li>
+  <li class="relative">
+    <%= admin_nav_link "Inbox", admin_root_path, exact: true %>
+    <% if waiting.positive? %>
+      <span class="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 rounded-full bg-gorse px-2 py-0.5 text-xs font-semibold text-moss-deep tabular-nums" aria-label="<%= waiting %> waiting"><%= waiting %></span>
+    <% end %>
+  </li>
 </ul>
 <% AdminNavigation.new.sections.each do |section| %>
-  <p class="mt-4 mb-1 px-2 md:px-3 text-xs font-semibold uppercase tracking-wider text-gray-400"><%= section.title %></p>
+  <p class="mt-5 mb-1 px-2 md:px-3 text-xs font-semibold uppercase tracking-wider text-sage"><%= section.title %></p>
   <ul class="space-y-1">
     <% section.items.each do |item| %>
       <li><%= admin_nav_link item.title, item.path, turbo: item.turbo %></li>

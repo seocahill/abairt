@@ -1,0 +1,190 @@
+require "test_helper"
+
+# The 2026 redesign (flag redesign): the home page, the recording page with
+# read along and focus, and check mode in the new look. With the flag off
+# every page is as it was (the existing tests cover that). The admin inbox
+# ships without a flag: see Admin::InboxTest below.
+class RedesignTest < ActionDispatch::IntegrationTest
+  setup do
+    Flipper.enable(:redesign)
+    @recording = voice_recordings(:one)
+    @recording.dictionary_entries.destroy_all
+    @lines = [1, 2, 3].map do |n|
+      DictionaryEntry.create!(voice_recording: @recording, speaker: users(:speaker), owner: users(:one),
+        word_or_phrase: "líne #{n}", translation: "line #{n}", region_start: n, region_end: n + 1)
+    end
+  end
+
+  test "flag off: the old home page and navigation" do
+    Flipper.disable(:redesign)
+    get home_path
+
+    assert_select "body.rd", false
+    assert_select "[data-testid=home-redesign]", false
+    assert_select "h2", text: "The Irish of Mayo"
+  end
+
+  test "home: the headline, a search box, the four dialect areas and the 1926 map" do
+    get home_path
+
+    assert_response :success
+    assert_select "body.rd"
+    assert_select "[data-testid=home-redesign]"
+    assert_select "h1", text: "Mayo Irish, in its speakers' own voices."
+    assert_select "form[action=?][method=get] input[name=search]", voice_recordings_path
+    assert_select "a[href=?]", voice_recordings_path(dialect: "acaill")
+    assert_select "a[href=?]", voice_recordings_path(dialect: "tuaisceart_mhaigh_eo")
+    assert_select "a[href=?]", "/1926"
+    assert_select "a[href=?]", "https://github.com/seocahill/abairt/releases/latest/download/abairt-listen.apk"
+  end
+
+  test "home: still sticks to the collection, no course or learning tools" do
+    get home_path
+
+    assert_no_match(/Mayo Irish course|word ?lists?|Anki|spaced repetition/i, response.body)
+  end
+
+  test "home: the new navigation names the four ways in" do
+    get home_path
+
+    assert_select "nav[aria-label=Main]" do
+      %w[Listen Words Speakers Map].each { |label| assert_select "a", text: label }
+    end
+  end
+
+  test "home: no story card when nothing can be played yet" do
+    NowPlaying.stubs(:pick).returns(nil)
+    get home_path
+
+    assert_select "[data-testid=now-playing]", false
+  end
+
+  test "home: the story card shows a line and opens the recording there" do
+    NowPlaying.stubs(:pick).returns(NowPlaying::Pick.new(recording: @recording, line: @lines[1]))
+    get home_path
+
+    assert_select "[data-testid=now-playing]" do
+      assert_select "p[lang=ga]", text: "líne 2"
+      assert_select "p[lang=en]", text: "line 2"
+      assert_select "a[href=?]", voice_recording_path(@recording, t: 2.0)
+    end
+  end
+
+  test "recording: read along, with a Focus switch and the lines" do
+    get voice_recording_path(@recording)
+
+    assert_response :success
+    assert_select "#recording-layout[data-controller~=rd-mode]"
+    assert_select "button[data-action='rd-mode#focus'][aria-pressed=false]", text: "Focus"
+    assert_select "button[data-action='rd-mode#read'][aria-pressed=true]", text: "Read along"
+    assert_select ".rd-transcript #entries-container > [id^=dictionary_entry_]", 3
+    assert_select "[data-testid=transcript-progress]", text: /checked 0 of 3 lines/
+  end
+
+  test "recording: the player is the same waveform controller" do
+    get voice_recording_path(@recording)
+
+    assert_select ".rd-player [data-controller~=waveform]"
+  end
+
+  test "recording: Help check only with check mode on" do
+    sign_in_stub(users(:admin))
+    get voice_recording_path(@recording)
+    assert_select "a[href=?]", voice_recording_check_path(@recording), false
+
+    Flipper.enable(:f140_check_mode)
+    get voice_recording_path(@recording)
+    assert_select "a[href=?]", voice_recording_check_path(@recording), text: "Help check this recording"
+  end
+
+  test "check mode: the line, the same form and shortcuts, and the lines around it" do
+    sign_in_stub(users(:one))
+    Flipper.enable(:f140_check_mode)
+    get voice_recording_check_path(@recording, entry_id: @lines[1].id)
+
+    assert_response :success
+    assert_select "[data-testid=check-count]", "3 of 3 left"
+    assert_select "[data-controller=check] textarea[name='dictionary_entry[word_or_phrase]']", text: /líne 2/
+    assert_select "input[type=submit][value='Confirm and next']"
+    assert_select "nav[aria-label='Lines around this one'] li", 3
+    assert_select "nav[aria-label='Lines around this one'] [aria-current=true]", text: /líne 2/
+    assert_select "nav[aria-label='Lines around this one'] a[href=?]", voice_recording_check_path(@recording, entry_id: @lines[0].id)
+  end
+
+  test "check mode: says so when every line is checked" do
+    sign_in_stub(users(:one))
+    Flipper.enable(:f140_check_mode)
+    @lines.each { |line| line.update!(accuracy_status: :confirmed) }
+    get voice_recording_check_path(@recording)
+
+    assert_select "p", /Every line in this recording has been checked/
+  end
+
+  private
+
+  def sign_in_stub(user)
+    ApplicationController.any_instance.stubs(:current_user).returns(user)
+  end
+end
+
+module Admin
+  class InboxTest < ActionDispatch::IntegrationTest
+    setup do
+      @admin = users(:admin)
+      ApplicationController.any_instance.stubs(:current_user).returns(@admin)
+      ApplicationController.any_instance.stubs(:admin_user?).returns(true)
+      ApplicationController.any_instance.stubs(:ensure_admin).returns(true)
+    end
+
+    test "the admin home opens on what is waiting, then every admin page" do
+      get admin_root_path
+
+      assert_response :success
+      assert_select "h1", text: "Inbox"
+      assert_select "[data-testid=inbox-item]", 3
+      assert_select "[data-testid=inbox-item][href=?]", admin_assistant_edits_path(kind: "waiting")
+      assert_select "[data-testid=inbox-item][href=?]", admin_transcription_runs_path(status: "ready")
+      assert_select "[data-testid=inbox-item][href=?]", admin_users_path(kind: "members", pending: true)
+      assert_select "[data-testid=inbox-suggestion]", false
+      assert_select "[data-testid=inbox-empty]", text: /Nothing waiting on you/
+      assert_select "[data-testid=inbox-checking] a[href=?]", admin_recordings_path
+    end
+
+    test "the oldest waiting suggestion can be used or kept from the inbox" do
+      entry = DictionaryEntry.create!(voice_recording: voice_recordings(:one), owner: users(:one), speaker: users(:temporary),
+        word_or_phrase: "Bhí sé ag cur", translation: "It was putting", region_start: 1, region_end: 2, added_in_review: true)
+      candidate = Transcription::SuggestCorrection.new(entry, by: @admin, text: "Bhí sé ag cur báistí").tap(&:call).candidate
+
+      get admin_root_path
+
+      assert_select "[data-testid=inbox-suggestion]" do
+        assert_select "[data-testid=before]", "Bhí sé ag cur"
+        assert_select "[data-testid=after]", "Bhí sé ag cur báistí"
+        assert_select "form[action=?] button[type=submit]", admin_assistant_suggestion_path(candidate), text: /Use suggestion/
+        assert_select "form[action=?] textarea[name='transcription_candidate[review_note]']", admin_assistant_suggestion_path(candidate)
+        assert_select "form[action=?] input[type=submit][value='Keep current']", admin_assistant_suggestion_path(candidate)
+        assert_select "a[href=?]", admin_root_path(after: candidate.id), text: "Skip"
+      end
+
+      get admin_root_path(after: candidate.id)
+      assert_select "[data-testid=inbox-suggestion]", false
+    end
+
+    test "sign-ups can be let in from the inbox" do
+      pending = User.create!(name: "Nua", email: "nua@example.com", role: :student, confirmed: false)
+      get admin_root_path
+
+      assert_select "[data-testid=inbox-signups]" do
+        assert_select "form[action=?] button", approve_admin_user_path(pending), text: "Approve"
+        assert_select "form[action=?] button", reject_admin_user_path(pending), text: "Reject"
+      end
+    end
+
+    test "the inbox badge counts what is waiting" do
+      User.create!(name: "Nua", email: "nua@example.com", role: :student, confirmed: false)
+      get admin_root_path
+
+      assert_select "nav[aria-label=Admin] [aria-label$=waiting]"
+    end
+  end
+end

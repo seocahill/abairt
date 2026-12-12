@@ -58,4 +58,12 @@ class CheckQueueTest < ActiveSupport::TestCase
     @first.update_columns(region_start: nil, region_end: nil)
     assert_nil @queue.context(@first.reload)
   end
+
+  test "nearby: the lines either side, checked or not, in the order heard" do
+    @first.update!(accuracy_status: :confirmed)
+
+    assert_equal [@first, @second, @third], @queue.nearby(@second)
+    assert_equal [@second, @third], @queue.nearby(@third, before: 1)
+    assert_equal [@first, @second], @queue.nearby(@first, after: 1)
+  end
 end

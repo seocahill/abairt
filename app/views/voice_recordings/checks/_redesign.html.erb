@@ -1,0 +1,131 @@
+<%# Check mode in the 2026 redesign (flag redesign). The same check controller,
+    form and shortcuts as before; around them, the lines either side so a
+    checker can see where they are in the story. %>
+<% done = @queue.total - @queue.remaining %>
+<% percent = @queue.total.zero? ? 0 : (done * 100.0 / @queue.total).round %>
+<div class="flex min-h-[calc(100vh-4rem)] flex-col font-ui text-ink">
+  <header class="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-rule bg-white px-4 py-3 sm:px-7">
+    <%= link_to "← Back to listening", voice_recording_path(@voice_recording), class: "inline-flex min-h-11 items-center text-sm text-moss underline" %>
+    <p class="min-w-0 flex-1 font-display text-xl text-moss-deep">
+      Checking · <span <%= lang_attribute(:ga, @voice_recording.title) %>><%= @voice_recording.title %></span>
+    </p>
+    <% if @entry %>
+      <div class="flex items-center gap-2.5 text-[13px] text-ink-2">
+        <span data-testid="check-count"><%= @queue.remaining %> of <%= @queue.total %> left</span>
+        <div class="h-1.5 w-36 overflow-hidden rounded-full bg-rule" role="progressbar" aria-label="Lines checked" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<%= percent %>">
+          <div class="h-full bg-moss" style="width: <%= percent %>%"></div>
+        </div>
+      </div>
+    <% end %>
+  </header>
+
+  <% if flash[:alert] %>
+    <p class="mx-4 mt-3 rounded-lg bg-red-100 px-3 py-2 text-sm text-red-800 sm:mx-7" role="alert"><%= flash[:alert] %></p>
+  <% end %>
+
+  <% if @entry %>
+    <% audio_url = @entry.media.attached? ? url_for(@entry.media) : (url_for(@voice_recording.media) if @voice_recording.media.attached?) %>
+    <% timed = @nearby.select(&:region_start) %>
+    <% if timed.size > 1 %>
+      <div class="flex h-9 items-center gap-[2px] border-b border-rule bg-white px-4 sm:px-7" aria-hidden="true">
+        <% timed.each do |line| %>
+          <% width = [(line.region_end.to_f - line.region_start.to_f), 0.5].max %>
+          <span class="h-[60%] rounded-[3px] <%= line.id == @entry.id ? "h-full bg-gorse" : (line.confirmed? ? "bg-moss-line" : "bg-rule") %>" style="flex: <%= width.round(2) %>"></span>
+        <% end %>
+      </div>
+    <% end %>
+
+    <div class="flex flex-1 flex-wrap">
+      <nav class="hidden min-w-0 flex-[1_1_320px] border-r border-rule bg-white lg:block" aria-label="Lines around this one">
+        <ol>
+          <% @nearby.each do |line| %>
+            <% current = line.id == @entry.id %>
+            <li>
+              <% row = capture do %>
+                <span class="w-10 shrink-0 pt-0.5 text-xs text-ink-3 tabular-nums"><%= format_duration(line.region_start) if line.region_start %></span>
+                <span class="min-w-0 flex-1">
+                  <span class="block font-display text-base text-moss-deep" lang="ga"><%= line.word_or_phrase %></span>
+                  <span class="mt-0.5 block text-[13px] text-ink-3" lang="en"><%= line.translation %></span>
+                </span>
+                <% if line.confirmed? %><span class="shrink-0 text-xs text-moss" title="Checked">✓<span class="sr-only"> checked</span></span><% end %>
+              <% end %>
+              <% if current %>
+                <div class="flex gap-3 border-b border-rule bg-gorse-soft px-5 py-3" aria-current="true"><%= row %></div>
+              <% elsif line.confirmed? %>
+                <div class="flex gap-3 border-b border-rule px-5 py-3 opacity-70"><%= row %></div>
+              <% else %>
+                <%= link_to voice_recording_check_path(@voice_recording, entry_id: line.id), class: "flex gap-3 border-b border-rule px-5 py-3 hover:bg-paper-2" do %><%= row %><% end %>
+              <% end %>
+            </li>
+          <% end %>
+        </ol>
+      </nav>
+
+      <main class="flex min-w-0 flex-[999_1_560px] flex-col gap-4 px-4 py-6 sm:px-9"
+            id="dictionary_entry_<%= @entry.id %>"
+            data-controller="check"
+            data-check-previous-url-value="<%= voice_recording_check_path(@voice_recording, entry_id: @preceding.id) if @preceding %>"
+            data-check-next-url-value="<%= voice_recording_check_path(@voice_recording, entry_id: @following.id) if @following %>"
+            data-check-exit-url-value="<%= voice_recording_path(@voice_recording) %>"
+            data-check-start-value="<%= @entry.media.attached? ? 0 : @entry.region_start.to_f %>"
+            data-check-end-value="<%= @entry.media.attached? ? 0 : @entry.region_end.to_f %>">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button type="button" aria-label="Replay this line" title="Replay (Alt+R)" data-action="check#replay"
+                  class="flex h-12 w-12 items-center justify-center rounded-full bg-moss text-white hover:bg-moss-deep">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"></path></svg>
+          </button>
+          <label class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-rule-strong bg-white px-3.5 text-sm">
+            <input type="checkbox" data-check-target="loop" data-action="check#toggleLoop" class="rounded text-moss focus:ring-moss"> Loop
+          </label>
+          <% if @context %>
+            <button type="button" data-testid="play-context" title="Play with the lines around it (Alt+C)" data-action="check#playContext"
+                    class="min-h-11 rounded-lg border border-rule-strong bg-white px-3.5 text-sm hover:border-moss">
+              With the lines around it
+            </button>
+            <audio data-check-target="contextAudio" src="<%= url_for(@voice_recording.media) %>" preload="none"
+                   data-context-start="<%= @context.first %>" data-context-end="<%= @context.last %>"></audio>
+          <% end %>
+          <span class="ml-auto text-[13px] text-ink-3 tabular-nums">
+            <%= format_duration(@entry.region_start) %> – <%= format_duration(@entry.region_end) %> · <%= @entry.speaker&.name || "No speaker" %>
+          </span>
+        </div>
+        <audio data-check-target="audio" src="<%= audio_url %>" preload="auto"></audio>
+
+        <%= form_with model: @entry, scope: :dictionary_entry, url: voice_recording_check_path(@voice_recording, entry_id: @entry.id), method: :patch, data: {check_target: "form"}, class: "flex flex-col gap-4" do |form| %>
+          <div>
+            <%= form.label :word_or_phrase, "Irish, as it's said", class: "mb-1.5 block text-[13px] font-medium text-ink-2" %>
+            <%= form.text_area :word_or_phrase, rows: 2, autofocus: true, lang: "ga",
+                  placeholder: "Word or phrase",
+                  data: {action: "keydown->check#fieldKey"},
+                  class: "block min-h-12 w-full resize-y rounded-xl border-[1.5px] border-moss bg-white px-3.5 py-3 font-display text-2xl leading-snug text-moss-deep focus:border-moss focus:ring-moss" %>
+          </div>
+          <div>
+            <%= form.label :translation, "English", class: "mb-1.5 block text-[13px] font-medium text-ink-2" %>
+            <%= form.text_area :translation, rows: 2, lang: "en",
+                  placeholder: "Translation",
+                  data: {action: "keydown->check#fieldKey"},
+                  class: "block min-h-12 w-full resize-y rounded-xl border border-rule-strong bg-white px-3.5 py-3 text-base text-ink focus:border-moss focus:ring-moss" %>
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <%= form.submit "Confirm and next", class: "min-h-12 cursor-pointer rounded-xl bg-moss px-6 text-base font-medium text-white hover:bg-moss-deep" %>
+            <% if @following %>
+              <%= link_to "Not sure, skip", voice_recording_check_path(@voice_recording, entry_id: @following.id), title: "Skip without confirming",
+                    class: "inline-flex min-h-12 items-center rounded-xl border border-rule-strong bg-white px-5 text-[15px] hover:border-moss" %>
+            <% end %>
+            <% if @preceding %>
+              <%= link_to "Previous", voice_recording_check_path(@voice_recording, entry_id: @preceding.id), title: "Previous (Shift+Tab)",
+                    class: "inline-flex min-h-12 items-center px-3 text-[15px] text-ink-2 underline" %>
+            <% end %>
+          </div>
+        <% end %>
+
+        <p class="hidden text-xs text-ink-3 md:block">Enter confirms and moves on (Shift+Enter for a new line) · Alt+R replays · Alt+C plays it with the lines around it · Alt+Right skips · Esc goes back to listening</p>
+      </main>
+    </div>
+  <% else %>
+    <div class="mx-auto mt-16 max-w-md rounded-2xl border border-rule bg-white p-8 text-center">
+      <p class="font-display text-2xl text-moss-deep">Every line in this recording has been checked.</p>
+      <%= link_to "Back to listening", voice_recording_path(@voice_recording), class: "mt-5 inline-flex min-h-11 items-center rounded-lg bg-moss px-5 text-white hover:bg-moss-deep" %>
+    </div>
+  <% end %>
+</div>

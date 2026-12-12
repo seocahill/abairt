@@ -26,14 +26,14 @@ class AdminPageHelperTest < ActionView::TestCase
     current = Nokogiri::HTML.fragment(admin_filter_link("All", "/admin/users", current: true)).at_css("a")
     other = Nokogiri::HTML.fragment(admin_filter_link("Pending", "/admin/users?pending=true", current: false)).at_css("a")
 
-    assert_includes current["class"], "bg-blue-600"
+    assert_includes current["class"], "bg-moss"
     assert_equal "true", current["aria-current"]
-    assert_includes other["class"], "bg-gray-200"
+    assert_includes other["class"], "bg-paper-2"
     assert_nil other["aria-current"]
   end
 
   test "button classes share a shape and differ only in colour" do
-    assert_includes admin_button_class(:primary), "bg-blue-600"
+    assert_includes admin_button_class(:primary), "bg-moss"
     assert_includes admin_button_class(:danger), "bg-red-600"
     assert admin_button_class(:secondary).start_with?(AdminPageHelper::BUTTON_CLASS)
     assert_raises(KeyError) { admin_button_class(:purple) }

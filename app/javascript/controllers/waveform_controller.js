@@ -386,13 +386,13 @@ export default class extends Controller {
 
       this.waveSurfer = WaveSurfer.create({
         container: this.waveformTarget,
-        waveColor: '#6366F1',
-        progressColor: '#312E81',
-        cursorColor: '#F59E0B',
+        waveColor: this.cssValue('--wave-color', '#6366F1'),
+        progressColor: this.cssValue('--wave-progress-color', '#312E81'),
+        cursorColor: this.cssValue('--wave-cursor-color', '#F59E0B'),
         barWidth: 2,
         barRadius: 3,
         cursorWidth: 1,
-        height: 80,
+        height: parseInt(this.cssValue('--wave-height', '80'), 10) || 80,
         barGap: 3,
         responsive: true,
         normalize: true,
@@ -755,6 +755,13 @@ export default class extends Controller {
   }
 
   // ─── Highlight current entry ──────────────────────────────────────────────
+
+  // A value from a CSS custom property set around the player (the redesign's
+  // player bar sets its colours and height), or the original when none is set.
+  cssValue(name, fallback) {
+    const value = getComputedStyle(this.element).getPropertyValue(name).trim()
+    return value || fallback
+  }
 
   highlightCurrentEntry(currentTime) {
     document.querySelectorAll('.waveform-active-entry').forEach(el => {

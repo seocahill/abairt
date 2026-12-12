@@ -18,6 +18,15 @@ module VoiceRecordingsHelper
     "#{confirmed}/#{total} transcriptions confirmed"
   end
 
+  # How much of a recording native speakers have checked, for the redesign's
+  # transcript card (flag redesign).
+  #   checked_lines(recording) # => {checked: 12, total: 133, percent: 9}
+  def checked_lines(recording)
+    total = recording.dictionary_entries.count
+    checked = recording.dictionary_entries.confirmed_accuracy.count
+    {checked:, total:, percent: total.zero? ? 0 : (checked * 100.0 / total).round}
+  end
+
   def pill_color(entry)
     case entry.quality
     when "low"

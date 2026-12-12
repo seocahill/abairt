@@ -1,3 +1,6 @@
+<% if redesign? %>
+<%= render "voice_recordings/checks/redesign" %>
+<% else %>
 <div class="container mx-auto px-4 py-6 max-w-2xl">
   <div class="flex items-center justify-between mb-4">
     <%= link_to "← #{@voice_recording.title}", voice_recording_path(@voice_recording), class: "text-blue-600 hover:text-blue-800 min-h-[44px] inline-flex items-center" %>
@@ -83,3 +86,4 @@
     </div>
   <% end %>
 </div>
+<% end %>

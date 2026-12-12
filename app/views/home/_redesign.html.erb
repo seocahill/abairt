@@ -1,0 +1,150 @@
+<%# The home page in the 2026 redesign (flag redesign). Listening comes first:
+    a search box and a story already cued up, then the four dialect areas to
+    tune to, the newest recordings, the 1926 map, and the ways to help. %>
+<% districts = [
+  {dialect: "tuaisceart_mhaigh_eo", name: "Tuaisceart Mhaigh Eo", blurb: "Erris and the north-west of the county. Still a Gaeltacht."},
+  {dialect: "acaill", name: "Acaill", blurb: "Achill and the coast around it. Still a Gaeltacht, close to Ulster in sound and words."},
+  {dialect: "lár_chonnachta", name: "Lár Chonnachta", blurb: "South Mayo, including Tourmakeady. Tourmakeady is still a Gaeltacht."},
+  {dialect: "connacht_ó_thuaidh", name: "Connachta ó Thuaidh", blurb: "North-east Mayo. Recordings of its last native speakers survive."}
+] %>
+<% bars = [30, 55, 40, 80, 62, 35, 90, 70, 45, 25, 60, 85, 50, 38, 72, 95, 66, 40, 28, 58, 82, 47, 36, 68, 88, 52, 30, 64, 78, 44, 26, 56, 92, 61, 39, 71, 49, 33, 84, 57] %>
+<div class="font-ui text-ink" data-testid="home-redesign">
+  <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-10">
+    <section class="flex flex-wrap items-center gap-10 py-12 lg:gap-14 lg:py-16">
+      <div class="min-w-0 flex-[1_1_30rem]">
+        <p class="mb-4 text-[13px] tracking-[0.12em] text-ink-3 uppercase">Gaeilge Mhaigh Eo · Mayo Irish</p>
+        <h1 class="font-display text-5xl leading-[1.04] font-normal tracking-tight text-moss-deep lg:text-6xl">Mayo Irish, in its speakers' own voices.</h1>
+        <p class="mt-5 max-w-xl text-lg leading-relaxed text-ink-2">Press play on a story, or look up any word and hear how it's said in Erris, Achill, Tourmakeady and east Mayo, transcribed and translated line by line.</p>
+        <%= form_with url: voice_recordings_path, method: :get, class: "mt-7 flex h-15 max-w-xl items-center gap-3 rounded-xl border-[1.5px] border-moss bg-white py-1.5 pr-1.5 pl-4", role: "search" do %>
+          <svg class="h-5 w-5 shrink-0 text-ink-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+          <%= search_field_tag :search, nil, placeholder: "Search #{number_with_delimiter(@stats[:recordings])} recordings and their lines", "aria-label": "Search recordings and lines",
+                class: "h-full min-w-0 flex-1 border-0 bg-transparent p-0 text-[17px] text-ink placeholder:text-ink-3 focus:ring-0" %>
+          <%= submit_tag "Search", name: nil, class: "h-12 shrink-0 cursor-pointer rounded-lg bg-moss px-5 text-[15px] font-medium text-white hover:bg-moss-deep" %>
+        <% end %>
+        <p class="mt-3 text-sm text-ink-3">Or <%= link_to "browse every recording", voice_recordings_path, class: "text-moss underline" %>, on a list or a map.</p>
+      </div>
+
+      <% if @now_playing %>
+        <% pick = @now_playing %>
+        <figure class="m-0 min-w-0 flex-[1_1_26rem] rounded-[20px] bg-moss-deep p-7 text-white" data-testid="now-playing">
+          <div class="flex items-center justify-between gap-3">
+            <p class="text-xs tracking-[0.14em] text-gorse uppercase">A story to start with</p>
+            <%= link_to "Another story", home_path, class: "rounded-full border border-[#4c6157] px-3 py-1.5 text-xs text-moss-line hover:bg-moss" %>
+          </div>
+          <p class="mt-3.5 font-display text-[22px]" <%= lang_attribute(:ga, pick.recording.title) %>><%= pick.recording.title %></p>
+          <% if pick.recording.speakers.any? %>
+            <p class="mt-0.5 text-[13px] text-sage"><%= pick.recording.speakers.map(&:name).to_sentence %></p>
+          <% end %>
+          <blockquote class="m-0 mt-6">
+            <p class="font-display text-[28px] leading-tight" lang="ga"><%= pick.line.word_or_phrase %></p>
+            <p class="mt-2 text-[15px] text-sage italic" lang="en"><%= pick.line.translation %></p>
+          </blockquote>
+          <div class="mt-6 flex items-center gap-4">
+            <%= link_to voice_recording_path(pick.recording, t: pick.seconds.round(1)), "aria-label": "Listen from this line",
+                  class: "flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-gorse hover:bg-[#f3cc5c]" do %>
+              <svg class="h-6 w-6" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="#14271f"></path></svg>
+            <% end %>
+            <div class="flex h-9 flex-1 items-center gap-[2px]" aria-hidden="true">
+              <% bars.each_with_index do |height, index| %>
+                <span class="flex-1 rounded-sm <%= index < 8 ? "bg-gorse" : "bg-moss-mid" %>" style="height: <%= height %>%"></span>
+              <% end %>
+            </div>
+          </div>
+        </figure>
+      <% end %>
+    </section>
+
+    <section class="pb-14" aria-labelledby="districts-heading">
+      <h2 id="districts-heading" class="mb-4 font-display text-[32px] font-normal text-moss-deep">Tune to a district</h2>
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <% districts.each do |district| %>
+          <%= link_to voice_recordings_path(dialect: district[:dialect]), class: "flex flex-col gap-1.5 rounded-2xl border border-rule bg-white p-5 hover:border-moss" do %>
+            <span class="flex items-center justify-between gap-3">
+              <span class="font-display text-[22px] text-moss-deep"><%= district[:name] %></span>
+              <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-moss-soft" aria-hidden="true">
+                <svg class="h-3 w-3" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="#1e3a2f"></path></svg>
+              </span>
+            </span>
+            <span class="text-sm leading-relaxed text-ink-2"><%= district[:blurb] %></span>
+          <% end %>
+        <% end %>
+      </div>
+      <p class="mt-4 text-sm text-ink-3">The divisions follow Tomás Ó Máille's account of Connacht Irish as it stood in 1927.</p>
+    </section>
+
+    <section class="grid grid-cols-2 border-y border-rule lg:grid-cols-4" aria-label="The collection in numbers">
+      <% [[@stats[:recordings], "recordings"], [@stats[:speakers], "native speakers"], [@stats[:phrases], "words and phrases"], [@stats[:with_audio], "you can hear"]].each_with_index do |(count, label), index| %>
+        <div class="px-0 py-6 <%= "border-l border-rule pl-6" if index.positive? %> <%= "max-lg:border-l-0 max-lg:pl-0" if index == 2 %>">
+          <p class="font-display text-[38px] leading-none text-moss-deep"><%= number_with_delimiter(count) %></p>
+          <p class="mt-1.5 text-sm text-ink-3"><%= label %></p>
+        </div>
+      <% end %>
+    </section>
+
+    <section class="flex flex-wrap gap-12 py-14">
+      <div class="min-w-0 flex-[1_1_28rem]">
+        <div class="mb-2 flex items-baseline justify-between">
+          <h2 class="font-display text-[32px] font-normal text-moss-deep">New to listen to</h2>
+          <%= link_to "All #{number_with_delimiter(@stats[:recordings])}", voice_recordings_path, class: "text-[15px] text-moss underline" %>
+        </div>
+        <ul>
+          <% @recent.each do |recording| %>
+            <li>
+              <%= link_to voice_recording_path(recording), class: "flex items-center gap-4 border-b border-rule py-4 hover:bg-paper-2" do %>
+                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-rule-strong" aria-hidden="true">
+                  <svg class="h-3 w-3" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="#1e3a2f"></path></svg>
+                </span>
+                <span class="min-w-0 flex-1">
+                  <span class="block font-display text-[19px] text-moss-deep" <%= lang_attribute(:ga, recording.title) %>><%= recording.title %></span>
+                  <% if recording.speakers.any? %>
+                    <span class="mt-0.5 block text-[13px] text-ink-3"><%= recording.speakers.map(&:name).to_sentence %></span>
+                  <% end %>
+                </span>
+                <% if recording.duration_seconds.to_f.positive? %>
+                  <span class="text-[13px] text-ink-3 tabular-nums"><%= format_duration(recording.duration_seconds) %></span>
+                <% end %>
+              <% end %>
+            </li>
+          <% end %>
+        </ul>
+      </div>
+      <div class="flex min-w-0 flex-[1_1_24rem] flex-col gap-3">
+        <%= link_to "/1926" do %>
+          <%= image_tag "home/gaeltacht-1926-map.webp", alt: "The 1926 Gaeltacht map of Mayo, each district coloured by how much Irish was spoken there", width: 1150, height: 625, loading: "lazy", class: "w-full rounded-2xl border border-rule" %>
+        <% end %>
+        <p class="text-[15px] text-ink-2">Was your parish Irish-speaking in 1926? <%= link_to "Find it on the map", "/1926", class: "text-moss underline" %></p>
+      </div>
+    </section>
+
+    <section class="grid gap-4 pb-16 md:grid-cols-3">
+      <%= link_to (current_user ? voice_recordings_path : new_registration_path), class: "rounded-2xl bg-moss p-6 text-white hover:bg-moss-deep" do %>
+        <span class="block text-xs tracking-widest text-gorse uppercase">Native or fluent speaker?</span>
+        <span class="mt-2.5 block font-display text-2xl">Help check lines</span>
+        <span class="mt-2 block text-sm leading-relaxed text-moss-line">Listen to a line, fix the Irish or the English, confirm. Enter takes you to the next one.</span>
+      <% end %>
+      <a href="https://github.com/seocahill/abairt/releases/latest/download/abairt-listen.apk" class="rounded-2xl border border-rule bg-white p-6 hover:border-moss">
+        <span class="block text-xs tracking-widest text-ink-3 uppercase">On your phone</span>
+        <span class="mt-2.5 block font-display text-2xl text-moss-deep">Download the Android app<% if @android_version %> v<%= @android_version.number %><% end %></span>
+        <span class="mt-2 block text-sm leading-relaxed text-ink-2">A radio of random recordings, with the line being spoken on your lock screen. Free, no password.</span>
+      </a>
+      <a href="/api/docs" class="rounded-2xl border border-rule bg-white p-6 hover:border-moss">
+        <span class="block text-xs tracking-widest text-ink-3 uppercase">Building something?</span>
+        <span class="mt-2.5 block font-display text-2xl text-moss-deep">The open API</span>
+        <span class="mt-2 block text-sm leading-relaxed text-ink-2">Every recording, line and speaker, for apps and research.</span>
+      </a>
+    </section>
+  </div>
+</div>
+
+<% content_for :footer do %>
+  <footer class="border-t border-rule bg-paper-2">
+    <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-6 px-4 py-7 text-sm text-ink-2 sm:px-6 lg:px-10">
+      <span>Speech recognition by <a href="https://abair.ie" class="underline">ABAIR</a> · with <a href="https://turassiar.ie/" class="underline">Turas Siar</a>, <a href="http://focailfholaithe.fng.ie/counties/maigh-eo" class="underline">Focail Fholaithe</a> and <a href="https://www.gaeilgeiorrais.ie/" class="underline">Gaeilge Iorrais</a></span>
+      <span class="flex gap-5">
+        <a href="https://github.com/seocahill/abairt/blob/master/docs/about.md" class="underline">About</a>
+        <a href="https://github.com/seocahill/abairt/blob/master/docs/privacy.md" class="underline">Privacy</a>
+        <a href="https://github.com/seocahill/abairt" class="underline">GitHub</a>
+      </span>
+    </div>
+  </footer>
+<% end %>
