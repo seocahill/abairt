@@ -134,7 +134,7 @@ class Admin::AssistantEditsControllerTest < ActionDispatch::IntegrationTest
 
   test "is listed in the admin menu" do
     get admin_assistant_edits_url
-    assert_select "a[href='#{admin_assistant_edits_path}']", "Assistant edits"
+    assert_select "a[href='#{admin_assistant_edits_path}']", "Assistant suggestions"
   end
 
   test "is for admins only" do

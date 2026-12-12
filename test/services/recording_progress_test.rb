@@ -6,7 +6,6 @@ class RecordingProgressTest < ActiveSupport::TestCase
     @busy = voice_recordings(:one)
     @done = voice_recordings(:two)
     line(@busy, users(:speaker))
-    line(@busy, users(:speaker))
     line(@busy, users(:temporary))
     line(@done, users(:speaker), confirmed: true)
   end
@@ -21,7 +20,7 @@ class RecordingProgressTest < ActiveSupport::TestCase
     progress = RecordingProgress.new([@busy, @done])
 
     busy = progress.for(@busy)
-    assert_equal [3, 0, 3, 1], [busy.lines, busy.checked, busy.unchecked, busy.unnamed]
+    assert_equal [2, 0, 2, 1], [busy.lines, busy.checked, busy.unchecked, busy.unnamed]
     assert_equal 0, busy.percent
 
     done = progress.for(@done)
@@ -44,7 +43,7 @@ class RecordingProgressTest < ActiveSupport::TestCase
 
   test "the whole corpus" do
     overall = RecordingProgress.overall
-    assert_equal [4, 1, 25], [overall.lines, overall.checked, overall.percent]
+    assert_equal [3, 1, 33], [overall.lines, overall.checked, overall.percent]
   end
 
   test "the latest re-transcription of each recording" do
