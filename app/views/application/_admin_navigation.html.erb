@@ -1,8 +1,10 @@
-<%# Admin pages, tablet and desktop: a sidebar column as tall as the page,
-    whose links stay in view while the page scrolls. On phones these links
-    are in the hamburger menu instead. %>
+<%# Admin pages, tablet and desktop: a moss sidebar as tall as the page, whose
+    links stay in view while the page scrolls. On phones these links are in
+    the hamburger menu instead. %>
 <nav aria-label="Admin" class="site-chrome hidden md:block md:w-56 lg:w-64 md:shrink-0 bg-moss-deep font-ui">
-  <div class="md:sticky md:top-0 md:max-h-screen md:overflow-y-auto px-3 py-4">
+  <div class="flex flex-col md:sticky md:top-0 md:max-h-screen md:min-h-[calc(100vh-4rem)] md:overflow-y-auto px-3 py-5">
+    <p class="mb-5 px-3 font-display text-2xl text-white">Abairt <span class="font-ui text-xs text-sage">admin</span></p>
     <%= render "admin_links" %>
+    <%= link_to "← Back to the site", home_path, class: "mt-auto pt-8 px-3 text-sm text-sage hover:text-white" %>
   </div>
 </nav>

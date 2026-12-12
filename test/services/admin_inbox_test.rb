@@ -4,7 +4,7 @@ class AdminInboxTest < ActiveSupport::TestCase
   test "counts what is waiting on a person, each with where to deal with it" do
     items = AdminInbox.new.items
 
-    assert_equal ["Assistant suggestions", "Re-transcriptions to review", "Sign-ups to approve", "Questions waiting"], items.map(&:title)
+    assert_equal ["Assistant suggestions", "Re-transcriptions to review", "Sign-ups to approve"], items.map(&:title)
     assert(items.all? { |item| item.count.is_a?(Integer) && item.path.start_with?("/admin") })
   end
 
@@ -18,5 +18,10 @@ class AdminInboxTest < ActiveSupport::TestCase
 
   test "no suggestion when the assistant has none waiting" do
     assert_nil AdminInbox.new.next_suggestion
+  end
+
+  test "count adds up everything waiting" do
+    inbox = AdminInbox.new
+    assert_equal inbox.items.sum(&:count), inbox.count
   end
 end

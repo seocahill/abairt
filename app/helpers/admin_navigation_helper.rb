@@ -15,6 +15,12 @@ module AdminNavigationHelper
       data: {turbo: (turbo ? nil : false)}
   end
 
+  # How much is waiting on a person (AdminInbox), for the badge on Inbox.
+  # Counted once per page, whether the sidebar, the phone menu or both show it.
+  def admin_waiting_count
+    @admin_waiting_count ||= AdminInbox.new.count
+  end
+
   private
 
   def admin_nav_current?(path)

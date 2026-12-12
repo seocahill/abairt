@@ -141,13 +141,13 @@ module Admin
 
       assert_response :success
       assert_select "h1", text: "Inbox"
-      assert_select "[data-testid=inbox-item]", 4
+      assert_select "[data-testid=inbox-item]", 3
       assert_select "[data-testid=inbox-item][href=?]", admin_assistant_edits_path(kind: "waiting")
       assert_select "[data-testid=inbox-item][href=?]", admin_transcription_runs_path(status: "ready")
       assert_select "[data-testid=inbox-item][href=?]", admin_users_path(kind: "members", pending: true)
-      assert_select "[data-testid=inbox-item][href=?]", admin_questions_path(status: "waiting")
-      assert_select "h2", text: "Everything else"
       assert_select "[data-testid=inbox-suggestion]", false
+      assert_select "[data-testid=inbox-empty]", text: /Nothing waiting on you/
+      assert_select "[data-testid=inbox-checking] a[href=?]", admin_recordings_path
     end
 
     test "the oldest waiting suggestion can be used or kept from the inbox" do
@@ -160,10 +160,31 @@ module Admin
       assert_select "[data-testid=inbox-suggestion]" do
         assert_select "[data-testid=before]", "Bhí sé ag cur"
         assert_select "[data-testid=after]", "Bhí sé ag cur báistí"
-        assert_select "form[action=?] button[type=submit]", admin_assistant_suggestion_path(candidate), text: "Use suggestion"
+        assert_select "form[action=?] button[type=submit]", admin_assistant_suggestion_path(candidate), text: /Use suggestion/
         assert_select "form[action=?] textarea[name='transcription_candidate[review_note]']", admin_assistant_suggestion_path(candidate)
         assert_select "form[action=?] input[type=submit][value='Keep current']", admin_assistant_suggestion_path(candidate)
+        assert_select "a[href=?]", admin_root_path(after: candidate.id), text: "Skip"
       end
+
+      get admin_root_path(after: candidate.id)
+      assert_select "[data-testid=inbox-suggestion]", false
+    end
+
+    test "sign-ups can be let in from the inbox" do
+      pending = User.create!(name: "Nua", email: "nua@example.com", role: :student, confirmed: false)
+      get admin_root_path
+
+      assert_select "[data-testid=inbox-signups]" do
+        assert_select "form[action=?] button", approve_admin_user_path(pending), text: "Approve"
+        assert_select "form[action=?] button", reject_admin_user_path(pending), text: "Reject"
+      end
+    end
+
+    test "the inbox badge counts what is waiting" do
+      User.create!(name: "Nua", email: "nua@example.com", role: :student, confirmed: false)
+      get admin_root_path
+
+      assert_select "nav[aria-label=Admin] [aria-label$=waiting]"
     end
   end
 end

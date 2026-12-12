@@ -2,8 +2,11 @@ require "test_helper"
 
 module Admin
   class DashboardsControllerTest < ActionDispatch::IntegrationTest
-    ALWAYS_LISTED = %w[/admin/users /admin_emails /admin/locations /admin/questions
-      /admin/training_progress /flipper /jobs /admin/api].freeze
+    ALWAYS_LISTED = %w[/admin/recordings /admin/assistant_edits /admin/transcription_runs
+      /admin/users /flipper /jobs /admin/api].freeze
+    # Out of the navigation, not gone: still routed, and back with one line in
+    # AdminNavigation.
+    UNLISTED = %w[/admin_emails /admin/locations /admin/questions /admin/training_progress].freeze
     RETIRED = %w[/admin/media_imports /admin/data_dashboard /admin/asr /admin/island_context_playground].freeze
 
     setup do
@@ -15,7 +18,18 @@ module Admin
       sign_in_as(@admin)
       get admin_root_path
       assert_response :success
-      ALWAYS_LISTED.each { |path| assert_select "main a[href=?]", path, true, "missing #{path}" }
+      ALWAYS_LISTED.each { |path| assert_select "nav[aria-label=Admin] a[href=?]", path, true, "missing #{path}" }
+    end
+
+    test "pages outside transcription are out of the navigation but still work" do
+      sign_in_as(@admin)
+      get admin_root_path
+      UNLISTED.each { |path| assert_select "nav[aria-label=Admin] a[href=?]", path, false, "#{path} is still listed" }
+
+      UNLISTED.each do |path|
+        get path
+        assert_response :success, path
+      end
     end
 
     test "retired pages (#203) are gone: not linked, and not routed" do
@@ -60,7 +74,7 @@ module Admin
 
     test "the admin sidebar on other admin pages links every admin page" do
       sign_in_as(@admin)
-      get admin_locations_path
+      get admin_users_path
       ALWAYS_LISTED.each { |path| assert_select "nav[aria-label=Admin] a[href=?]", path, true, "missing #{path}" }
       assert_select "nav[aria-label=Admin] a[href=?]", admin_root_path
     end

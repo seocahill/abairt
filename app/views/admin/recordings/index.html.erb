@@ -1,0 +1,109 @@
+<div>
+  <%= admin_page_header "Recordings", subtitle: "Where the transcription stands, recording by recording, the most unchecked lines first." %>
+
+  <section class="mb-6 rounded-2xl border border-rule bg-white p-5" aria-label="The whole corpus" data-testid="overall-progress">
+    <div class="flex flex-wrap items-baseline justify-between gap-2">
+      <p class="font-display text-2xl text-moss-deep">
+        <%= number_with_delimiter(@overall.checked) %> of <%= number_with_delimiter(@overall.lines) %> lines checked
+      </p>
+      <p class="text-sm text-ink-3"><%= @overall.percent %>% of the corpus · <%= number_with_delimiter(@overall.unchecked) %> to go</p>
+    </div>
+    <div class="mt-3 h-2 overflow-hidden rounded-full bg-rule" role="progressbar" aria-label="Lines checked across the corpus" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<%= @overall.percent %>">
+      <div class="h-full rounded-full bg-moss" style="width: <%= @overall.percent %>%"></div>
+    </div>
+  </section>
+
+  <div class="mb-4 flex flex-wrap items-center gap-2">
+    <% {"needs_checking" => "Needs checking", "unnamed_speakers" => "Unnamed voices", "all" => "All"}.each do |filter, label| %>
+      <%= admin_filter_link label, admin_recordings_path(show: filter, q: params[:q].presence), current: @filter == filter %>
+    <% end %>
+    <%= form_with url: admin_recordings_path, method: :get, class: "ml-auto flex gap-2", role: "search" do %>
+      <%= hidden_field_tag :show, @filter %>
+      <%= search_field_tag :q, params[:q], placeholder: "Find a recording", "aria-label": "Find a recording by title",
+            class: "min-h-9 w-56 rounded-lg border border-rule-strong bg-white px-3 text-sm focus:border-moss focus:ring-moss" %>
+      <%= submit_tag "Find", name: nil, class: admin_button_class(:secondary) %>
+    <% end %>
+  </div>
+
+  <% if @recordings.empty? %>
+    <p class="rounded-xl border border-rule bg-white p-6 text-sm text-ink-3">
+      <%= @filter == "needs_checking" && params[:q].blank? ? "Every line of every recording is checked." : "No recordings here." %>
+    </p>
+  <% else %>
+    <div class="admin-table-wrap">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>Recording</th>
+            <th>Checked</th>
+            <th class="text-right">To check</th>
+            <th class="text-right">Unnamed voices</th>
+            <th>Re-transcription</th>
+            <th><span class="sr-only">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @recordings.each do |recording| %>
+            <% row = @progress.for(recording) %>
+            <tr data-testid="recording-row">
+              <td class="min-w-72 max-w-md">
+                <%= link_to recording.title.presence || "Recording #{recording.id}", voice_recording_path(recording),
+                      class: "font-display text-base text-moss-deep hover:underline", lang: "ga" %>
+                <% names = recording.speakers.reject(&:temporary?).map(&:name) %>
+                <% if names.any? %>
+                  <span class="mt-0.5 block text-xs text-ink-3"><%= names.to_sentence %></span>
+                <% end %>
+              </td>
+              <td class="min-w-44">
+                <div class="flex items-center gap-2.5">
+                  <div class="h-1.5 w-24 overflow-hidden rounded-full bg-rule" aria-hidden="true">
+                    <div class="h-full rounded-full <%= row.done? ? "bg-moss" : "bg-gorse" %>" style="width: <%= row.percent %>%"></div>
+                  </div>
+                  <span class="text-xs whitespace-nowrap tabular-nums"><%= row.checked %> of <%= row.lines %></span>
+                </div>
+              </td>
+              <td class="text-right font-medium tabular-nums <%= row.unchecked.positive? ? "text-ink" : "text-ink-3" %>"><%= row.unchecked %></td>
+              <td class="text-right tabular-nums">
+                <% if row.unnamed.positive? %>
+                  <span class="rounded-full bg-gorse-soft px-2 py-0.5 text-xs font-medium text-[#7a5a10]"><%= row.unnamed %></span>
+                <% else %>
+                  <span class="text-ink-3">0</span>
+                <% end %>
+              </td>
+              <td class="text-xs whitespace-nowrap">
+                <% if row.run %>
+                  <%= link_to transcription_run_path(row.run), class: "underline" do %>
+                    <%= row.run.abandoned? ? "Lost" : row.run.status.humanize %> · <%= time_ago_in_words(row.run.created_at) %> ago
+                  <% end %>
+                <% else %>
+                  <span class="text-ink-3">None</span>
+                <% end %>
+              </td>
+              <td class="whitespace-nowrap text-right">
+                <% if @check_mode && row.unchecked.positive? %>
+                  <%= link_to "Check", voice_recording_check_path(recording), class: admin_button_class(:primary) %>
+                <% end %>
+                <%= link_to "Listen", voice_recording_path(recording), class: admin_button_class(:secondary) %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% end %>
+
+  <% if @pagy.pages > 1 %>
+    <% page_params = {show: @filter, q: params[:q].presence} %>
+    <div class="mt-6 flex items-center justify-between border-t border-rule pt-6">
+      <p class="text-sm text-ink-2"><%= @pagy.from %>–<%= @pagy.to %> of <%= @pagy.count %> recordings</p>
+      <div class="flex gap-2">
+        <% if @pagy.previous %>
+          <%= link_to "Previous", admin_recordings_path(page: @pagy.previous, **page_params), class: admin_button_class(:secondary) %>
+        <% end %>
+        <% if @pagy.next %>
+          <%= link_to "Next", admin_recordings_path(page: @pagy.next, **page_params), class: admin_button_class(:secondary) %>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+</div>

@@ -1,97 +1,181 @@
-<div>
-  <%= admin_page_header "Inbox", subtitle: "What's waiting on a person, then every admin page." %>
-
-  <section class="mb-8" aria-labelledby="inbox-heading">
-    <h2 id="inbox-heading" class="sr-only">Waiting for you</h2>
-    <ul class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+<div data-controller="review-desk">
+  <header class="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <p class="text-sm text-ink-3"><%= l(Date.current, format: :long) %></p>
+      <h1 class="mt-1 font-display text-4xl font-normal text-moss-deep">Inbox</h1>
+    </div>
+    <nav aria-label="Waiting" class="flex flex-wrap gap-2">
       <% @inbox.items.each do |item| %>
-        <li>
-          <%= link_to item.path, class: ["block min-h-12 rounded-xl bg-white p-4 hover:border-moss", item.count.positive? ? "border-2 border-moss" : "border border-rule"], data: {testid: "inbox-item"} do %>
-            <span class="block text-sm text-ink-2"><%= item.title %></span>
-            <span class="mt-1 block font-display text-3xl leading-none <%= item.count.positive? ? "text-moss-deep" : "text-ink-3" %>"><%= number_with_delimiter(item.count) %></span>
-            <span class="mt-2 block text-xs text-ink-3"><%= item.description %></span>
-          <% end %>
-        </li>
-      <% end %>
-    </ul>
-  </section>
-
-  <% if @suggestion&.entry %>
-    <% candidate = @suggestion.candidate %>
-    <% entry = @suggestion.entry %>
-    <section class="mb-10 max-w-3xl rounded-2xl border border-rule bg-white p-6" aria-labelledby="suggestion-heading" data-testid="inbox-suggestion">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="suggestion-heading" class="text-sm text-ink-3">
-          Oldest suggestion ·
-          <%= link_to "Recording #{entry.voice_recording_id}", voice_recording_path(entry.voice_recording_id, t: entry.region_start.to_f.round(1)), class: "underline" %>
-          <% if entry.region_start %>· <%= format_duration(entry.region_start) %><% end %>
-        </h2>
-        <div class="flex items-center gap-2">
-          <% if entry.media.attached? %>
-            <button type="button" aria-label="Play this line"
-                    class="flex h-10 w-10 items-center justify-center rounded-full bg-moss text-white hover:bg-moss-deep"
-                    data-controller="audio-player" data-action="audio-player#play"
-                    data-audio-player-url-value="<%= url_for(entry.media) %>">
-              <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"></path></svg>
-            </button>
-          <% end %>
-          <% if @suggestion.context && entry.voice_recording&.media&.attached? %>
-            <button type="button" class="min-h-10 rounded-full border border-rule-strong px-3 text-xs text-ink-2 hover:border-moss"
-                    data-controller="audio-player" data-action="audio-player#play"
-                    data-audio-player-url-value="<%= url_for(entry.voice_recording.media) %>"
-                    data-audio-player-start-value="<%= @suggestion.context.first %>"
-                    data-audio-player-end-value="<%= @suggestion.context.last %>">With the lines around it</button>
-          <% end %>
-        </div>
-      </div>
-
-      <% current_html, suggested_html = word_diff(entry.word_or_phrase, candidate.word_or_phrase) %>
-      <p class="mt-4 text-xs font-semibold tracking-wider text-ink-3 uppercase">Now</p>
-      <p class="mt-1 font-display text-xl text-ink-2" lang="ga" data-testid="before"><%= current_html %></p>
-      <p class="mt-3 text-xs font-semibold tracking-wider text-ink-3 uppercase">Suggested</p>
-      <p class="mt-1 font-display text-xl text-moss-deep" lang="ga" data-testid="after"><%= suggested_html %></p>
-      <% if entry.translation.present? %>
-        <p class="mt-2 text-sm text-ink-3 italic" lang="en"><%= entry.translation %></p>
-      <% end %>
-
-      <% if entry.unconfirmed? %>
-        <div class="mt-5 flex flex-wrap items-start gap-4">
-          <%= button_to "Use suggestion", admin_assistant_suggestion_path(candidate), method: :patch,
-                params: {transcription_candidate: {status: "accepted", current_text: entry.word_or_phrase}},
-                form: {data: {turbo: false}},
-                class: "min-h-11 cursor-pointer rounded-lg bg-moss px-5 text-sm font-medium text-white hover:bg-moss-deep" %>
-          <%= form_with url: admin_assistant_suggestion_path(candidate), method: :patch, scope: :transcription_candidate, data: {turbo: false}, class: "flex min-w-64 flex-1 flex-col gap-2" do |form| %>
-            <%= form.hidden_field :status, value: "dismissed" %>
-            <%= form.label :review_note, "If you keep the current line, say why. The assistant reads this.", for: "inbox_review_note", class: "text-xs text-ink-2" %>
-            <%= form.text_area :review_note, id: "inbox_review_note", rows: 2, maxlength: EntryNote::MAX_LENGTH,
-                  class: "block w-full rounded-lg border border-rule-strong px-3 py-2 text-sm focus:border-moss focus:ring-moss" %>
-            <%= form.submit "Keep current", class: "min-h-11 cursor-pointer self-start rounded-lg border border-rule-strong bg-white px-5 text-sm hover:border-moss" %>
-          <% end %>
-        </div>
-      <% else %>
-        <p class="mt-4 text-sm text-ink-3">This line has been confirmed since: deconfirm it to use the suggestion.</p>
-      <% end %>
-      <p class="mt-4 text-sm"><%= link_to "All waiting suggestions", admin_assistant_edits_path(kind: "waiting"), class: "text-moss underline" %></p>
-    </section>
-  <% end %>
-
-  <h2 class="mb-4 font-display text-2xl text-moss-deep">Everything else</h2>
-  <% @sections.each do |section| %>
-    <section class="mb-8">
-      <h2 class="text-sm font-semibold text-ink-3 uppercase"><%= section.title %></h2>
-      <ul class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <% if section.title == "System" %>
-          <li><%= render "backup_status", status: @backup_status %></li>
+        <%= link_to item.path, title: item.description, data: {testid: "inbox-item"},
+              class: ["inline-flex min-h-10 items-center gap-2 rounded-full border px-4 text-sm", item.count.positive? ? "border-moss bg-white text-moss-deep" : "border-rule text-ink-3"] do %>
+          <%= item.title %>
+          <span class="rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums <%= item.count.positive? ? "bg-gorse text-moss-deep" : "bg-paper-2" %>"><%= item.count %></span>
         <% end %>
-        <% section.items.each do |item| %>
-          <li>
-            <%= link_to item.path, class: "block min-h-12 rounded-xl border border-rule bg-white p-4 hover:border-moss", data: {turbo: (item.turbo ? nil : false)} do %>
-              <span class="block font-medium text-ink"><%= item.title %></span>
-              <span class="mt-1 block text-sm text-ink-3"><%= item.description %></span>
+      <% end %>
+    </nav>
+  </header>
+
+  <div class="flex flex-wrap gap-6">
+    <div class="flex min-w-0 flex-[2_1_34rem] flex-col gap-6">
+      <% if @suggestion&.entry %>
+        <% candidate = @suggestion.candidate %>
+        <% entry = @suggestion.entry %>
+        <% waiting = @inbox.items.first.count %>
+        <section class="rounded-2xl border border-rule bg-white p-7" aria-labelledby="suggestion-heading" data-testid="inbox-suggestion">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="suggestion-heading" class="text-sm text-ink-3">
+              <span class="font-medium text-ink-2">Assistant suggestion</span> · <%= waiting %> waiting ·
+              <%= link_to (entry.voice_recording&.title.presence || "Recording #{entry.voice_recording_id}"), voice_recording_path(entry.voice_recording_id, t: entry.region_start.to_f.round(1)), class: "underline", lang: "ga" %>
+              <% if entry.region_start %>· <%= format_duration(entry.region_start) %><% end %>
+            </h2>
+            <% if entry.unconfirmed? %>
+              <span class="rounded-full bg-gorse-soft px-2.5 py-1 text-xs text-[#7a5a10]">Line not yet checked</span>
+            <% else %>
+              <span class="rounded-full bg-moss-soft px-2.5 py-1 text-xs text-moss">Checked since</span>
             <% end %>
-          </li>
-        <% end %>
-      </ul>
-    </section>
-  <% end %>
+          </div>
+
+          <div class="mt-5 flex items-center gap-3">
+            <% if entry.media.attached? %>
+              <button type="button" aria-label="Play this line (Space)" data-review-desk-target="play"
+                      class="flex h-13 w-13 shrink-0 items-center justify-center rounded-full bg-moss text-white hover:bg-moss-deep"
+                      data-controller="audio-player" data-action="audio-player#play"
+                      data-audio-player-url-value="<%= url_for(entry.media) %>">
+                <svg class="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"></path></svg>
+              </button>
+            <% end %>
+            <% if @suggestion.context && entry.voice_recording&.media&.attached? %>
+              <button type="button" class="min-h-11 rounded-full border border-rule-strong px-4 text-sm text-ink-2 hover:border-moss"
+                      data-controller="audio-player" data-action="audio-player#play"
+                      data-audio-player-url-value="<%= url_for(entry.voice_recording.media) %>"
+                      data-audio-player-start-value="<%= @suggestion.context.first %>"
+                      data-audio-player-end-value="<%= @suggestion.context.last %>">With the lines around it</button>
+            <% end %>
+          </div>
+
+          <% current_html, suggested_html = word_diff(entry.word_or_phrase, candidate.word_or_phrase) %>
+          <p class="mt-6 text-xs font-semibold tracking-wider text-ink-3 uppercase">Now</p>
+          <p class="mt-1 font-display text-2xl leading-snug text-ink-2" lang="ga" data-testid="before"><%= current_html %></p>
+          <p class="mt-4 text-xs font-semibold tracking-wider text-ink-3 uppercase">Suggested</p>
+          <p class="mt-1 font-display text-[28px] leading-snug text-moss-deep" lang="ga" data-testid="after"><%= suggested_html %></p>
+          <% if entry.translation.present? %>
+            <p class="mt-2 text-[15px] text-ink-3 italic" lang="en"><%= entry.translation %></p>
+          <% end %>
+
+          <% if entry.unconfirmed? %>
+          <div class="mt-7 flex flex-wrap items-start gap-4">
+            <%= button_to admin_assistant_suggestion_path(candidate), method: :patch,
+                  params: {transcription_candidate: {status: "accepted", current_text: entry.word_or_phrase}},
+                  form: {data: {turbo: false}},
+                  data: {review_desk_target: "use"},
+                  class: "min-h-12 cursor-pointer rounded-xl bg-moss px-6 text-[15px] font-medium text-white hover:bg-moss-deep" do %>
+              Use suggestion <kbd class="ml-1.5 rounded border border-white/30 px-1.5 text-xs font-normal">Enter</kbd>
+            <% end %>
+            <%= form_with url: admin_assistant_suggestion_path(candidate), method: :patch, scope: :transcription_candidate, data: {turbo: false}, class: "flex min-w-64 flex-1 flex-col gap-2" do |form| %>
+              <%= form.hidden_field :status, value: "dismissed" %>
+              <%= form.label :review_note, for: "inbox_review_note", class: "text-xs text-ink-2" do %>
+                If you keep the current line, say why. The assistant reads this. <kbd class="ml-1 rounded border border-rule-strong px-1.5 text-[11px]">K</kbd>
+              <% end %>
+              <%= form.text_area :review_note, id: "inbox_review_note", rows: 2, maxlength: EntryNote::MAX_LENGTH,
+                    data: {review_desk_target: "reason"},
+                    class: "block w-full rounded-lg border border-rule-strong px-3 py-2 text-sm focus:border-moss focus:ring-moss" %>
+              <div class="flex items-center gap-4">
+                <%= form.submit "Keep current", class: "min-h-11 cursor-pointer rounded-lg border border-rule-strong bg-white px-5 text-sm hover:border-moss" %>
+                <%= link_to "Skip", admin_root_path(after: candidate.id), data: {review_desk_target: "skip"}, class: "text-sm text-ink-2 underline" %>
+              </div>
+            <% end %>
+          </div>
+          <% else %>
+            <p class="mt-6 text-sm text-ink-2">A native speaker has checked this line since the suggestion was made: deconfirm it on the recording to use the suggestion.
+              <%= link_to "Skip", admin_root_path(after: candidate.id), data: {review_desk_target: "skip"}, class: "ml-2 text-moss underline" %></p>
+          <% end %>
+          <p class="mt-5 hidden text-xs text-ink-3 md:block">Space plays the line · Enter uses the suggestion · K to say why you'd keep it · S skips</p>
+        </section>
+      <% elsif @runs.any? %>
+        <section class="rounded-2xl border border-rule bg-white p-7" aria-labelledby="runs-heading" data-testid="inbox-runs">
+          <h2 id="runs-heading" class="font-display text-2xl text-moss-deep">Re-transcriptions ready for review</h2>
+          <p class="mt-1 text-sm text-ink-3">ABAIR heard some lines differently. Nothing changes until you choose.</p>
+          <ul class="mt-4 divide-y divide-rule">
+            <% @runs.each do |run| %>
+              <li class="flex items-center justify-between gap-4 py-3">
+                <span class="font-display text-lg text-moss-deep" lang="ga"><%= run.voice_recording.title %></span>
+                <%= link_to "Review", transcription_run_path(run), class: admin_button_class(:primary) %>
+              </li>
+            <% end %>
+          </ul>
+        </section>
+      <% else %>
+        <section class="rounded-2xl border border-rule bg-white p-7 text-center" data-testid="inbox-empty">
+          <p class="font-display text-2xl text-moss-deep">Nothing waiting on you.</p>
+          <p class="mt-2 text-sm text-ink-3"><%= number_with_delimiter(@overall.unchecked) %> lines across the corpus still to check.</p>
+          <% first = @to_check.first %>
+          <% if first && @check_mode %>
+            <%= link_to "Check #{first.title.presence || "the next recording"}", voice_recording_check_path(first), class: "mt-5 #{admin_button_class(:primary)}" %>
+          <% end %>
+        </section>
+      <% end %>
+
+      <% if @suggestion&.entry && @runs.any? %>
+        <section class="rounded-2xl border border-rule bg-white p-5" aria-labelledby="runs-heading">
+          <h2 id="runs-heading" class="text-xs font-semibold tracking-widest text-ink-3 uppercase">Re-transcriptions ready</h2>
+          <ul class="mt-2 divide-y divide-rule">
+            <% @runs.each do |run| %>
+              <li class="flex items-center justify-between gap-4 py-2.5">
+                <span class="text-sm text-ink" lang="ga"><%= run.voice_recording.title %></span>
+                <%= link_to "Review", transcription_run_path(run), class: "text-sm text-moss underline" %>
+              </li>
+            <% end %>
+          </ul>
+        </section>
+      <% end %>
+
+      <% if @signups.any? %>
+        <section class="rounded-2xl border border-rule bg-white p-5" aria-labelledby="signups-heading" data-testid="inbox-signups">
+          <h2 id="signups-heading" class="text-xs font-semibold tracking-widest text-ink-3 uppercase">Sign-ups to let in</h2>
+          <ul class="mt-2 divide-y divide-rule">
+            <% @signups.each do |user| %>
+              <li class="flex flex-wrap items-center gap-3 py-2.5">
+                <span class="min-w-0 flex-1">
+                  <%= link_to user.name.presence || user.email, admin_user_path(user), class: "text-sm font-medium text-ink hover:underline" %>
+                  <span class="block text-xs text-ink-3"><%= user.email %> · <%= time_ago_in_words(user.created_at) %> ago</span>
+                </span>
+                <%= button_to "Approve", approve_admin_user_path(user), class: admin_button_class(:primary) %>
+                <%= button_to "Reject", reject_admin_user_path(user), form: {data: {turbo_confirm: "Reject and delete #{user.name.presence || user.email}?"}}, class: admin_button_class(:secondary) %>
+              </li>
+            <% end %>
+          </ul>
+        </section>
+      <% end %>
+    </div>
+
+    <aside class="flex min-w-0 flex-[1_1_18rem] flex-col gap-6">
+      <section class="rounded-2xl border border-rule bg-white p-5" aria-labelledby="checking-heading" data-testid="inbox-checking">
+        <h2 id="checking-heading" class="text-xs font-semibold tracking-widest text-ink-3 uppercase">Where the checking is</h2>
+        <p class="mt-2 font-display text-xl text-moss-deep"><%= @overall.percent %>% of lines checked</p>
+        <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-rule" aria-hidden="true"><div class="h-full rounded-full bg-moss" style="width: <%= @overall.percent %>%"></div></div>
+        <p class="mt-1.5 text-xs text-ink-3"><%= number_with_delimiter(@overall.checked) %> of <%= number_with_delimiter(@overall.lines) %></p>
+        <ul class="mt-4 space-y-3">
+          <% @to_check.each do |recording| %>
+            <% row = @progress.for(recording) %>
+            <li>
+              <%= link_to (@check_mode ? voice_recording_check_path(recording) : voice_recording_path(recording)), class: "block hover:text-moss" do %>
+                <span class="block truncate text-sm text-ink" lang="ga"><%= recording.title.presence || "Recording #{recording.id}" %></span>
+                <span class="mt-1 flex items-center gap-2">
+                  <span class="h-1 flex-1 overflow-hidden rounded-full bg-rule"><span class="block h-full bg-gorse" style="width: <%= row.percent %>%"></span></span>
+                  <span class="text-xs text-ink-3 tabular-nums"><%= row.unchecked %> to check</span>
+                </span>
+              <% end %>
+            </li>
+          <% end %>
+        </ul>
+        <%= link_to "All recordings", admin_recordings_path, class: "mt-4 inline-block text-sm text-moss underline" %>
+      </section>
+
+      <section class="rounded-2xl border border-rule bg-white p-5" aria-labelledby="system-heading">
+        <h2 id="system-heading" class="mb-3 text-xs font-semibold tracking-widest text-ink-3 uppercase">System</h2>
+        <%= render "backup_status", status: @backup_status %>
+        <p class="mt-3 text-sm"><%= link_to "Jobs", "/jobs", data: {turbo: false}, class: "text-moss underline" %> · <%= link_to "Feature flags", "/flipper", data: {turbo: false}, class: "text-moss underline" %></p>
+      </section>
+    </aside>
+  </div>
 </div>
