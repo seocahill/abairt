@@ -7,6 +7,7 @@ module Admin
       ApplicationController.any_instance.stubs(:admin_user?).returns(true)
       ApplicationController.any_instance.stubs(:ensure_admin).returns(true)
       DictionaryEntry.delete_all
+      VoiceRecording.update_all(dictionary_entries_count: 0)
       @recording = voice_recordings(:one)
       2.times do
         DictionaryEntry.create!(voice_recording: @recording, speaker: users(:speaker), owner: users(:one),

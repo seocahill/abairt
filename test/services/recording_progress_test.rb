@@ -3,6 +3,7 @@ require "test_helper"
 class RecordingProgressTest < ActiveSupport::TestCase
   setup do
     DictionaryEntry.delete_all
+    VoiceRecording.update_all(dictionary_entries_count: 0)
     @busy = voice_recordings(:one)
     @done = voice_recordings(:two)
     line(@busy, users(:speaker))
