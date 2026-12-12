@@ -44,11 +44,11 @@ class RedesignTest < ActionDispatch::IntegrationTest
     assert_no_match(/Mayo Irish course|word ?lists?|Anki|spaced repetition/i, response.body)
   end
 
-  test "home: the new navigation names the three ways in, and a way back" do
+  test "home: the new navigation names the ways in, and a way back" do
     get home_path
 
     assert_select "nav[aria-label=Main]" do
-      %w[Listen Words Speakers].each { |label| assert_select "a", text: label }
+      %w[Listen Words Speakers Translators].each { |label| assert_select "a", text: label }
       assert_select "a", text: "Map", count: 0
       assert_select "form[action=?] button", classic_look_path, text: "Old Abairt"
     end
@@ -74,6 +74,18 @@ class RedesignTest < ActionDispatch::IntegrationTest
     get home_path
 
     assert_select "form[action=?]", classic_look_path, false
+  end
+
+  test "home: thanks the translators, most lines first" do
+    @lines.first(2).each { |line| line.update!(translator: users(:one)) }
+    @lines.last.update!(translator: users(:two))
+    get home_path
+
+    assert_select "[data-testid=home-translators]" do
+      assert_select "ol li", minimum: 2
+      assert_select "ol li a[href=?]", translator_leaderboard_path(users(:one)), text: /lines? translated/
+      assert_select "a[href=?]", translator_leaderboard_index_path
+    end
   end
 
   test "home: no story card when nothing can be played yet" do

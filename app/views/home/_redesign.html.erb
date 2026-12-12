@@ -116,6 +116,35 @@
       </div>
     </section>
 
+    <% if @translators.any? %>
+      <section class="mb-14 rounded-2xl bg-moss-deep p-7 text-white sm:p-9" aria-labelledby="translators-heading" data-testid="home-translators">
+        <div class="flex flex-wrap items-end justify-between gap-4">
+          <div class="max-w-xl">
+            <p class="text-xs tracking-[0.14em] text-gorse uppercase">Thank you</p>
+            <h2 id="translators-heading" class="mt-2 font-display text-[32px] leading-tight font-normal">The translators</h2>
+            <p class="mt-2 text-[15px] leading-relaxed text-moss-line">A machine drafts the English; people listen and make it right. <%= number_with_delimiter(@translated_lines) %> lines translated by hand so far, by these people and more.</p>
+          </div>
+          <%= link_to "See every translator", translator_leaderboard_index_path, class: "text-sm text-gorse underline" %>
+        </div>
+        <ol class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <% @translators.each_with_index do |translator, index| %>
+            <li>
+              <%= link_to translator_leaderboard_path(translator), class: "flex h-full items-center gap-3 rounded-xl bg-moss p-3.5 hover:bg-moss-mid lg:flex-col lg:items-start" do %>
+                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold tabular-nums <%= index.zero? ? "bg-gorse text-moss-deep" : "bg-moss-mid text-white" %>"><%= index + 1 %></span>
+                <span class="min-w-0">
+                  <span class="block font-display text-lg leading-snug"><%= translator.name %></span>
+                  <span class="block text-xs text-sage"><%= number_with_delimiter(translator.translation_count) %> <%= "line".pluralize(translator.translation_count) %> translated</span>
+                </span>
+              <% end %>
+            </li>
+          <% end %>
+        </ol>
+        <p class="mt-6 text-sm text-moss-line">
+          Have good Irish? <%= link_to (current_user ? "Pick a recording and translate a line" : "Sign up and add your name here"), (current_user ? voice_recordings_path : new_registration_path), class: "text-white underline" %>.
+        </p>
+      </section>
+    <% end %>
+
     <section class="grid gap-4 pb-16 md:grid-cols-3">
       <%= link_to (current_user ? voice_recordings_path : new_registration_path), class: "rounded-2xl bg-moss p-6 text-white hover:bg-moss-deep" do %>
         <span class="block text-xs tracking-widest text-gorse uppercase">Native or fluent speaker?</span>
