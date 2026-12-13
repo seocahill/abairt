@@ -1,10 +1,10 @@
 <%# A recording in the 2026 redesign (flag redesign): read along by default,
     Focus for one big line at a time (rd-mode controller + redesign.css.erb).
     The player, the lines and everything that edits them are the same partials
-    and controllers as before; only the page around them is new. Audio docks
-    in a bar at the bottom; a video sits at the top of the transcript instead,
-    where there is room for the picture. %>
-<% video = @recording.media.attached? && @recording.media.video? %>
+    and controllers as before; only the page around them is new. The player
+    docks in a bar at the bottom so its controls stay in reach while the lines
+    scroll; a video docks with it (redesign.css.erb), so the picture stays in
+    view too. %>
 <% importing = @recording.import_status&.in?(%w[pending processing]) %>
 <% progress = checked_lines(@recording) %>
 <% speakers = @recording.speakers.reject(&:temporary?) %>
@@ -41,10 +41,6 @@
                   class="min-h-10 rounded-full px-4 text-[13px] font-medium text-ink-2 aria-pressed:bg-gorse aria-pressed:text-moss-deep">Focus</button>
         </div>
       </div>
-
-      <% if video %>
-        <div class="rd-player mt-6 overflow-hidden rounded-2xl bg-moss-deep"><%= render "waveform" %></div>
-      <% end %>
 
       <div class="rd-hide-in-focus mt-6 space-y-3">
         <% if can_check %>
@@ -157,11 +153,9 @@
     </aside>
   </div>
 
-  <% unless video %>
-    <div class="rd-player sticky bottom-0 z-30 bg-moss-deep shadow-[0_-8px_24px_rgba(20,39,31,0.18)]">
-      <div class="mx-auto max-w-6xl px-0 sm:px-4 lg:px-8">
-        <%= render "waveform" %>
-      </div>
+  <div class="rd-player sticky bottom-0 z-30 bg-moss-deep shadow-[0_-8px_24px_rgba(20,39,31,0.18)]">
+    <div class="mx-auto max-w-6xl px-0 sm:px-4 lg:px-8">
+      <%= render "waveform" %>
     </div>
-  <% end %>
+  </div>
 </div>

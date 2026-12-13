@@ -206,6 +206,48 @@ body.rd {
   color: #fff;
 }
 
+/* A video docks with the player, so the picture and the controls both stay
+   on screen while the lines scroll: above the waveform on a phone, kept to
+   under a third of the screen, and beside it on anything wider. */
+.rd .rd-player .waveform-video {
+  background: #000;
+}
+
+.rd .rd-player .waveform-video video {
+  display: block;
+  width: 100%;
+  max-height: 30vh;
+  object-fit: contain;
+}
+
+@media (min-width: 768px) {
+  .rd .rd-player [data-controller~="waveform"]:has(> .waveform-video) {
+    display: grid;
+    grid-template-columns: clamp(240px, 26vw, 360px) minmax(0, 1fr);
+    align-items: center;
+    padding-block: 12px;
+  }
+
+  .rd .rd-player .waveform-video {
+    grid-row: span 2;
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .rd .rd-player .waveform-video video {
+    max-height: 40vh;
+  }
+}
+
+/* On a phone the bar keeps to what a listener needs: the waveform and the
+   controls, without the time ruler or the zoom slider. */
+@media (max-width: 639px) {
+  .rd .rd-player [data-waveform-target="timelineContainer"],
+  .rd .rd-player div:has(> [data-waveform-target="zoom"]) {
+    display: none;
+  }
+}
+
 /* The shortcuts pop-up opens downwards in the old layout; docked at the
    bottom it has to open upwards and stay readable. */
 .rd .rd-player [data-waveform-target="shortcuts"] {

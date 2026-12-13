@@ -123,6 +123,16 @@ class RedesignTest < ActionDispatch::IntegrationTest
     assert_select ".rd-player [data-controller~=waveform]"
   end
 
+  test "recording: a video docks with the player, so the picture and controls stay in view" do
+    @recording.media.attach(io: StringIO.new("not really a video"), filename: "clip.mp4", content_type: "video/mp4")
+
+    get voice_recording_path(@recording)
+
+    assert_select ".rd-player", 1
+    assert_select ".rd-player.sticky .waveform-video video"
+    assert_select ".rd-player.sticky [data-waveform-target=playButton]"
+  end
+
   test "recording: Help check only with check mode on" do
     sign_in_stub(users(:admin))
     get voice_recording_path(@recording)
