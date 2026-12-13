@@ -205,6 +205,7 @@ Rails.application.routes.draw do
   get "service-worker" => "rails/pwa#service_worker", as: :pwa_service_worker, defaults: {format: :js}
 
   get 'home', to: 'home#index'
+  resource :about, only: :show, controller: "about"
 
   # API Documentation
   get 'api/docs', to: 'api_docs#show', as: :api_docs
