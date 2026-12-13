@@ -22,7 +22,7 @@
 
   <!-- Video Display (if video) -->
   <% if @recording&.media&.video? %>
-    <div class="w-full bg-gray-900">
+    <div class="waveform-video w-full bg-gray-900">
       <% if @captions %>
         <%# Irish and English captions from the stored lines (f260). The Captions select below picks one
             (Gaeilge unless the listener chose otherwise); no `default`, so only the shown track is fetched. %>
