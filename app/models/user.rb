@@ -88,6 +88,16 @@ class User < ApplicationRecord
   validates :name, presence: true
   validates :role, exclusion: {in: %w[teacher api_user admin]}, if: -> { role_changed? && Current.user&.admin? == false }
 
+  # People who have translated lines, most first, each with translation_count:
+  # the translators leaderboard and the home page's thanks.
+  #   User.ranked_translators.first.translation_count # => 412
+  scope :ranked_translators, -> {
+    joins("JOIN dictionary_entries ON dictionary_entries.translator_id = users.id")
+      .where.not(role: [:temporary, :ai])
+      .group("users.id")
+      .select("users.*, COUNT(dictionary_entries.id) AS translation_count")
+      .order("translation_count DESC")
+  }
   scope :active, -> { where.not(role: :temporary) }
   # Only answering once we hold the chat to send to — otherwise the queue would
   # pick them and have nowhere to put the question. The chat id arrives when
