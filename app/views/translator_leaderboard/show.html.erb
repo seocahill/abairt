@@ -1,3 +1,6 @@
+<% if redesign? %>
+<%= render "translator_leaderboard/redesign/show" %>
+<% else %>
 <div class="min-h-screen bg-gray-50">
   <!-- Header -->
   <div class="bg-white border-b">
@@ -88,3 +91,4 @@
     <% end %>
   </div>
 </div>
+<% end %>

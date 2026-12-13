@@ -12,7 +12,7 @@ class ApplicationController < ActionController::Base
 
   PAGE_SIZE = 15
 
-  helper_method :current_user, :admin_user?, :admin_page?, :search_to_moment?, :a11y_basics?, :line_editing?, :accessible_player?
+  helper_method :current_user, :admin_user?, :admin_page?, :search_to_moment?, :a11y_basics?, :line_editing?, :accessible_player?, :redesign?, :redesign_available?
   before_action :set_paper_trail_whodunnit
   after_action :verify_authorized, except: [:index, :show], unless: :rails_engine_controller?
 
@@ -88,6 +88,20 @@ class ApplicationController < ActionController::Base
   def accessible_player?
     return @accessible_player if defined?(@accessible_player)
     @accessible_player = Flipper.enabled?(:f260_accessible_player, current_user)
+  end
+
+  # The 2026 redesign (flag redesign, on by default): the new look for every
+  # listener and contributor page, unless this browser chose Old Abairt
+  # (ClassicLooksController). Admin pages have the new look for every admin
+  # without a flag.
+  def redesign?
+    return @redesign if defined?(@redesign)
+    @redesign = redesign_available? && cookies[ClassicLooksController::COOKIE].blank?
+  end
+
+  # Whether there is a new look to switch to: false when the flag is off.
+  def redesign_available?
+    Flipper.enabled?(:redesign, current_user)
   end
 
   private

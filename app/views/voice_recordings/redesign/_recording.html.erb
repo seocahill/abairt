@@ -1,0 +1,60 @@
+<%# One recording in the Listen list (flag redesign): play it in place
+    (card-player, as before), or open it to read along. %>
+<%
+  pct = recording.percentage_transcribed
+  predicted = recording.analysis_speakers
+  speaker_names = if predicted.present?
+    names = predicted.map { |s| s["name"].presence }.compact
+    names.presence || predicted.map { |s| [s["gender"]&.capitalize, s["dialect_region"]&.humanize].compact.join(", ") }
+  else
+    recording.speakers.reject(&:temporary?).map(&:name)
+  end
+  dialects = recording.speakers.map(&:dialect).uniq.compact.reject(&:blank?)
+  duration = recording.dictionary_entries.maximum(:region_end)
+%>
+<article class="flex gap-4 rounded-2xl border border-rule bg-white p-4 hover:border-moss sm:p-5"
+         data-controller="card-player" data-card-player-url-value="<%= recording.media.url %>">
+  <button type="button" data-action="click->card-player#toggle" data-card-player-target="button" aria-label="Play <%= recording.title %>"
+          class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-moss text-white hover:bg-moss-deep">
+    <svg data-card-player-target="playIcon" class="ml-0.5 h-4 w-4" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"></path></svg>
+    <svg data-card-player-target="pauseIcon" class="hidden h-4 w-4" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><rect x="6" y="5" width="4" height="14"></rect><rect x="14" y="5" width="4" height="14"></rect></svg>
+  </button>
+
+  <div class="min-w-0 flex-1">
+    <%= content_tag :h2, class: "font-display text-xl leading-snug font-normal text-moss-deep" do %>
+      <%= link_to recording.title, voice_recording_path(recording), class: "hover:underline", lang: lang_code(:ga, recording.title), data: {turbo_frame: "_top"} %>
+    <% end %>
+    <p class="mt-1 text-[13px] text-ink-3">
+      <%= safe_join([speaker_names.join(", ").presence, dialects.map { |d| dialect_name(d) }.join(", ").presence].compact, " · ") %>
+    </p>
+
+    <div class="mt-3 flex items-center gap-3">
+      <div class="h-1 flex-1 overflow-hidden rounded-full bg-rule">
+        <div class="h-1 w-0 rounded-full bg-gorse transition-all" data-card-player-target="progress"></div>
+      </div>
+      <span class="text-xs text-ink-3 tabular-nums" data-card-player-target="time"><%= duration.present? ? format_duration(duration) : "--:--" %></span>
+    </div>
+
+    <% if (lines = @line_matches&.dig(recording.id)).present? %>
+      <ul class="mt-3 space-y-1.5">
+        <% lines.each do |line| %>
+          <li>
+            <%= link_to voice_recording_path(recording, t: line.region_start.to_f), class: "flex gap-2 rounded-lg bg-moss-soft px-3 py-1.5 text-sm hover:bg-moss-line", data: {turbo_frame: "_top"} do %>
+              <span class="shrink-0 text-xs text-ink-3 tabular-nums"><%= format_duration(line.region_start) %></span>
+              <span class="font-display text-moss-deep" lang="ga"><%= line.word_or_phrase %></span>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+
+    <div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs">
+      <span class="<%= pct >= 90 ? "text-moss" : "text-ink-3" %>"><%= pct %>% checked</span>
+      <% recording.tag_list.first(3).each do |tag_name| %>
+        <%= link_to tag_name, voice_recordings_path(view: @view_mode, tag: tag_name), class: "rounded-full bg-paper-2 px-2 py-0.5 text-ink-2 hover:bg-rule", data: {turbo_frame: "recordings"} %>
+      <% end %>
+      <% if recording.tag_list.size > 3 %><span class="text-ink-3">+<%= recording.tag_list.size - 3 %></span><% end %>
+      <%= link_to "Read along", voice_recording_path(recording), class: "ml-auto text-sm font-medium text-moss underline", data: {turbo_frame: "_top"} %>
+    </div>
+  </div>
+</article>

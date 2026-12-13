@@ -4,14 +4,14 @@
 # the page header, the filter tabs and the buttons. The table style is the
 # .admin-table utility in app/assets/tailwind/application.css.
 module AdminPageHelper
-  FILTER_CLASS = "inline-flex items-center min-h-9 px-3 rounded-sm text-sm"
-  FILTER_CURRENT_CLASS = "bg-blue-600 text-white"
-  FILTER_OTHER_CLASS = "bg-gray-200 text-gray-700 hover:bg-gray-300"
+  FILTER_CLASS = "inline-flex items-center min-h-9 px-3 rounded-full text-sm"
+  FILTER_CURRENT_CLASS = "bg-moss text-white"
+  FILTER_OTHER_CLASS = "bg-paper-2 text-ink-2 hover:bg-rule"
 
-  BUTTON_CLASS = "inline-flex items-center justify-center min-h-9 px-4 rounded-sm text-sm font-medium whitespace-nowrap"
+  BUTTON_CLASS = "inline-flex items-center justify-center min-h-9 px-4 rounded-lg text-sm font-medium whitespace-nowrap"
   BUTTON_COLORS = {
-    primary: "bg-blue-600 text-white hover:bg-blue-700",
-    secondary: "bg-gray-200 text-gray-700 hover:bg-gray-300",
+    primary: "bg-moss text-white hover:bg-moss-deep",
+    secondary: "bg-paper-2 text-ink-2 hover:bg-rule",
     positive: "bg-green-600 text-white hover:bg-green-700",
     danger: "bg-red-600 text-white hover:bg-red-700"
   }.freeze
@@ -24,7 +24,7 @@ module AdminPageHelper
     render "admin/page_header", title:, subtitle:, back:, actions: (capture(&actions) if actions)
   end
 
-  # One filter or view tab; the current one is filled in blue.
+  # One filter or view tab; the current one is filled in moss green.
   def admin_filter_link(label, path, current:)
     link_to label, path,
       class: [FILTER_CLASS, current ? FILTER_CURRENT_CLASS : FILTER_OTHER_CLASS],

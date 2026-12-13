@@ -1,0 +1,48 @@
+<%# Your own API token, on your profile (admins and API users). Shared by
+    both looks of the profile. %>
+<section class="mt-6 overflow-hidden rounded-2xl border border-rule bg-white" aria-labelledby="api-heading">
+  <div class="flex flex-wrap items-center justify-between gap-3 border-b border-rule p-6">
+    <div>
+      <h2 id="api-heading" class="font-display text-2xl text-moss-deep">API access</h2>
+      <p class="mt-1 text-sm text-ink-3">Your token for reading and writing the corpus from code.</p>
+    </div>
+    <%= link_to "API documentation", api_docs_path, class: "text-sm font-medium text-moss underline" %>
+  </div>
+
+  <div class="p-6">
+    <% if user.api_token.present? %>
+      <p class="mb-2 text-sm font-medium text-ink-2">Your API token</p>
+      <div class="flex items-center gap-2">
+        <code class="flex-1 overflow-x-auto rounded-lg border border-rule bg-paper px-4 py-3 font-mono text-sm select-all"><%= user.api_token %></code>
+        <button type="button" onclick="navigator.clipboard.writeText('<%= user.api_token %>')" class="min-h-11 rounded-lg bg-paper-2 px-3 text-sm text-ink-2 hover:bg-rule" title="Copy to clipboard" aria-label="Copy token">
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/></svg>
+        </button>
+      </div>
+      <p class="mt-2 text-xs text-ink-3">Keep this token secure. Do not share it publicly.</p>
+
+      <div class="my-5 rounded-xl bg-paper-2 p-4">
+        <p class="mb-2 text-sm font-medium text-ink-2">Usage example</p>
+        <code class="block overflow-x-auto rounded-lg bg-moss-deep px-4 py-3 font-mono text-xs text-moss-line">
+          curl -H "Authorization: Bearer <%= user.api_token %>" \<br>
+          &nbsp;&nbsp;<%= request.protocol %><%= request.host_with_port %>/api/transcriptions
+        </code>
+      </div>
+
+      <div class="flex gap-2">
+        <%= button_to "Regenerate token", regenerate_api_token_user_path(user), method: :post,
+              class: "min-h-10 rounded-lg bg-moss px-4 text-sm text-white hover:bg-moss-deep",
+              data: {confirm: "This will invalidate your current token. Continue?"} %>
+        <%= button_to "Revoke token", revoke_api_token_user_path(user), method: :delete,
+              class: "min-h-10 rounded-lg border border-red-700 px-4 text-sm text-red-700 hover:bg-red-50",
+              data: {confirm: "This will remove your API access. Continue?"} %>
+      </div>
+    <% else %>
+      <div class="py-4 text-center">
+        <p class="font-medium text-ink">No API token</p>
+        <p class="mt-1 text-sm text-ink-3">Generate a token to use the API from code.</p>
+        <%= button_to "Generate API token", generate_api_token_user_path(user), method: :post,
+              class: "mt-4 min-h-10 rounded-lg bg-moss px-4 text-sm text-white hover:bg-moss-deep" %>
+      </div>
+    <% end %>
+  </div>
+</section>

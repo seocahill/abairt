@@ -1,4 +1,7 @@
 <% content_for(:page_title, "Translators") %>
+<% if redesign? %>
+<%= render "translator_leaderboard/redesign/index" %>
+<% else %>
 <!-- Main Container -->
 <div class="min-h-screen bg-gray-50">
   <!-- Header -->
@@ -48,3 +51,4 @@
     </div>
   </div>
 </div>
+<% end %>

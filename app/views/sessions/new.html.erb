@@ -1,4 +1,7 @@
 <% content_for(:page_title, "Sign in") %>
+<% if redesign? %>
+<%= render "sessions/redesign/new" %>
+<% else %>
 <div class="flex flex-col items-center justify-center min-h-screen py-12 px-4 sm:px-6 lg:px-8">
   <div class="max-w-md w-full space-y-8">
     <%= image_tag "person-speaking.webp", alt: "hero image", width: 960, height: 692 %>
@@ -85,3 +88,4 @@
     </div>
   </div>
 </div>
+<% end %>

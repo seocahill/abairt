@@ -1,0 +1,41 @@
+<%# Sign in (flag redesign): password first, then an emailed link, then a
+    pasted token, as before. %>
+<%= render layout: "shared/redesign/auth_card", locals: {title: "Sign in"} do %>
+  <% if params[:error] == "invalid_token" %>
+    <p class="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">Invalid or expired login link. Please request a new one.</p>
+  <% end %>
+  <%# Password first: it is the only route that works when you are standing
+      outside with one hand free and no way to go fetch an email. %>
+  <%= form_tag(login_path, method: :post, class: "space-y-3") do %>
+    <div>
+      <label for="password-email" class="mb-1.5 block text-sm font-medium text-ink-2">Email address</label>
+      <input id="password-email" name="email" type="email" autocomplete="email" required class="block min-h-12 w-full rounded-lg border border-rule-strong bg-white px-3.5 text-base text-ink placeholder:text-ink-3 focus:border-moss focus:ring-moss">
+    </div>
+    <div>
+      <label for="password" class="mb-1.5 block text-sm font-medium text-ink-2">Password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required class="block min-h-12 w-full rounded-lg border border-rule-strong bg-white px-3.5 text-base text-ink placeholder:text-ink-3 focus:border-moss focus:ring-moss">
+    </div>
+    <button type="submit" class="flex min-h-12 w-full cursor-pointer items-center justify-center rounded-lg bg-moss px-4 text-[15px] font-medium text-white hover:bg-moss-deep">Sign in</button>
+  <% end %>
+
+  <div class="my-6 flex items-center gap-3 text-xs text-ink-3"><span class="h-px flex-1 bg-rule"></span>or<span class="h-px flex-1 bg-rule"></span></div>
+
+  <%= form_tag(login_requests_path, class: "space-y-3") do %>
+    <div>
+      <label for="email-address" class="mb-1.5 block text-sm font-medium text-ink-2">Email me a sign-in link</label>
+      <input id="email-address" name="email" type="email" autocomplete="email" required placeholder="Email address" class="block min-h-12 w-full rounded-lg border border-rule-strong bg-white px-3.5 text-base text-ink placeholder:text-ink-3 focus:border-moss focus:ring-moss">
+    </div>
+    <button type="submit" class="flex min-h-12 w-full cursor-pointer items-center justify-center rounded-lg border border-rule-strong bg-white px-4 text-[15px] text-ink hover:border-moss">Get Login link</button>
+  <% end %>
+
+  <details class="mt-6">
+    <summary class="cursor-pointer text-sm text-moss underline">Have a login token?</summary>
+    <%= form_tag(login_path, method: :post, class: "mt-3 space-y-3") do %>
+      <label for="token" class="sr-only">Login token</label>
+      <input id="token" name="token" type="text" required placeholder="Paste your login token" class="block min-h-12 w-full rounded-lg border border-rule-strong bg-white px-3.5 text-base text-ink placeholder:text-ink-3 focus:border-moss focus:ring-moss">
+      <button type="submit" class="flex min-h-12 w-full cursor-pointer items-center justify-center rounded-lg border border-rule-strong bg-white px-4 text-[15px] text-ink hover:border-moss">Sign in with token</button>
+    <% end %>
+  </details>
+
+  <p class="mt-6 text-center text-sm text-ink-2">New here? <%= link_to "Sign up", new_registration_path, class: "text-moss underline" %></p>
+<% end %>

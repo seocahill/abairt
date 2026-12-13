@@ -1,0 +1,104 @@
+<%# The site navigation in the 2026 redesign (flag redesign): three ways in,
+    named for what a listener wants to do (Listen opens on the map), and a
+    way back to Old Abairt. The phone menu is always the
+    accessible one (f258's behaviour), so it needs no flag of its own. %>
+<% link = "px-1 py-2 text-[15px] text-ink hover:text-moss" %>
+<% current = "px-1 py-2 text-[15px] text-moss font-semibold" %>
+<nav class="site-chrome border-b border-rule bg-paper" data-controller="drawer" aria-label="Main">
+  <div class="mx-auto flex max-w-6xl items-center gap-8 px-4 py-3 sm:px-6 lg:px-10">
+    <%= link_to "Abairt", home_path, class: "font-display text-[28px] font-medium leading-none text-moss" %>
+
+    <div class="hidden flex-1 items-center gap-6 md:flex">
+      <%= link_to "Listen", voice_recordings_path, class: (controller_name == "voice_recordings" ? current : link) %>
+      <%= link_to "Words", dictionary_entries_path, class: (controller_name == "dictionary_entries" ? current : link) %>
+      <%= link_to "Speakers", users_path, class: (controller_name == "users" ? current : link) %>
+      <%= link_to "Translators", translator_leaderboard_index_path, class: (controller_name == "translator_leaderboard" ? current : link) %>
+    </div>
+
+    <div class="hidden items-center gap-4 text-sm md:flex">
+      <%= button_to "Old Abairt", classic_look_path, title: "Go back to the look from before the redesign",
+            class: "cursor-pointer text-ink-3 underline decoration-rule-strong hover:text-moss" %>
+      <% if admin_user? %>
+        <%= link_to "Admin", admin_root_path, class: ["rounded-full px-3 py-1.5", admin_page? ? "bg-moss text-white" : "text-ink-2 hover:bg-paper-2"], aria: {current: (admin_page? ? "true" : nil)} %>
+      <% end %>
+      <% if current_user.nil? %>
+        <%= link_to "Sign up", new_registration_path, class: "text-ink-2 hover:text-moss" %>
+        <%= link_to "Log in", login_path, class: "rounded-full border border-moss px-4 py-1.5 font-medium text-moss hover:bg-moss hover:text-white" %>
+      <% else %>
+        <%= link_to current_user.name, current_user, class: "text-ink-2 hover:text-moss" %>
+        <%= button_to "Log out", logout_path, method: :delete, class: "rounded-full px-3 py-1.5 text-ink-2 hover:bg-paper-2" %>
+      <% end %>
+    </div>
+
+    <button type="button" data-action="click->drawer#toggle" data-drawer-target="button"
+            aria-label="Menu" aria-expanded="false" aria-controls="site-menu"
+            class="ml-auto inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-ink hover:bg-paper-2 md:hidden">
+      <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"></path>
+      </svg>
+    </button>
+  </div>
+
+  <div data-drawer-target="drawer" id="site-menu" role="dialog" aria-modal="true" aria-label="Menu" inert
+       class="fixed top-0 right-0 z-60 flex h-dvh w-full max-w-sm translate-x-full flex-col overflow-y-auto bg-moss-deep px-6 pt-5 pb-8 font-ui text-white shadow-2xl motion-safe:transition-transform">
+    <div class="flex items-center justify-between">
+      <%= link_to "Abairt", home_path, class: "font-display text-[28px] leading-none text-white" %>
+      <button type="button" data-action="click->drawer#close" data-drawer-target="closeButton"
+              class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-sage hover:bg-moss hover:text-white">
+        <svg class="h-6 w-6" stroke="currentColor" fill="none" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+        </svg>
+        <span class="sr-only">Close menu</span>
+      </button>
+    </div>
+
+    <% sections = [
+      ["Listen", voice_recordings_path, "voice_recordings", "Stories and talk, line by line"],
+      ["Words", dictionary_entries_path, "dictionary_entries", "Search any word or phrase"],
+      ["Speakers", users_path, "users", "The voices in the collection"],
+      ["Translators", translator_leaderboard_index_path, "translator_leaderboard", "Who put the lines into English"]
+    ] %>
+    <ul class="mt-8 space-y-1">
+      <% sections.each do |label, path, controller, hint| %>
+        <% here = controller_name == controller %>
+        <li>
+          <%= link_to path, aria: {current: (here ? "page" : nil)}, class: ["flex items-center gap-3 rounded-xl px-3 py-3", here ? "bg-moss" : "hover:bg-moss"] do %>
+            <span class="h-2 w-2 shrink-0 rounded-full <%= here ? "bg-gorse" : "bg-transparent" %>" aria-hidden="true"></span>
+            <span class="min-w-0">
+              <span class="block font-display text-[26px] leading-tight text-white"><%= label %></span>
+              <span class="block text-[13px] text-sage"><%= hint %></span>
+            </span>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+
+    <div class="mt-8 border-t border-moss-mid pt-6">
+      <% if current_user.present? %>
+        <%= link_to current_user, class: "flex min-h-12 items-center gap-3 rounded-xl px-3 hover:bg-moss" do %>
+          <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-moss-mid font-display text-lg" aria-hidden="true"><%= current_user.name.to_s.first %></span>
+          <span class="text-base"><%= current_user.name %></span>
+        <% end %>
+        <% if admin_user? %>
+          <details class="mt-1" data-admin-menu>
+            <summary class="flex min-h-12 cursor-pointer list-none items-center justify-between rounded-xl px-3 text-base hover:bg-moss">
+              Admin <span class="text-sm text-sage" aria-hidden="true">▾</span>
+            </summary>
+            <div class="mt-1 pl-3"><%= render "admin_links" %></div>
+          </details>
+        <% end %>
+        <%= button_to "Log out", logout_path, method: :delete, class: "mt-1 flex min-h-12 w-full cursor-pointer items-center rounded-xl px-3 text-left text-base text-moss-line hover:bg-moss hover:text-white" %>
+      <% else %>
+        <div class="grid grid-cols-2 gap-3">
+          <%= link_to "Log in", login_path, class: "flex min-h-12 items-center justify-center rounded-xl bg-gorse font-medium text-moss-deep hover:bg-[#f3cc5c]" %>
+          <%= link_to "Sign up", new_registration_path, class: "flex min-h-12 items-center justify-center rounded-xl border border-[#4c6157] text-white hover:bg-moss" %>
+        </div>
+      <% end %>
+    </div>
+
+    <div class="mt-auto pt-8">
+      <%= button_to "Old Abairt", classic_look_path, title: "Go back to the look from before the redesign",
+            class: "cursor-pointer px-3 text-sm text-sage underline hover:text-white" %>
+    </div>
+  </div>
+</nav>

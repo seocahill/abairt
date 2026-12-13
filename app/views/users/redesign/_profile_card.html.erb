@@ -1,0 +1,70 @@
+<%# The top of a profile in the 2026 redesign (flag redesign): who they are,
+    where they're from and how they speak, each editable in place by whoever
+    may edit them. Also what an inline edit re-renders (users#update with
+    partial=profile). Keeps the ids the profile's tests and editors rely on. %>
+<% editable = policy(user).update? %>
+<% translations = user.translated_entries.count %>
+<section id="<%= dom_id(user) %>" class="rounded-2xl border border-rule bg-white p-6 sm:p-8" data-controller="map" data-map-user-id-value="<%= user.id %>">
+  <div class="flex flex-wrap items-start gap-5">
+    <span class="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-moss-soft font-display text-3xl text-moss" aria-hidden="true"><%= user.name.to_s.first %></span>
+    <div class="min-w-0 flex-1">
+      <%= render "users/inline_edit", model: user, method: :name, current_user: current_user do %>
+        <h1 class="font-display text-4xl font-normal text-moss-deep" id="profile_name"><%= user.name %></h1>
+      <% end %>
+      <p class="mt-1 text-sm text-ink-3">
+        <%= safe_join([user.role.humanize, (dialect_name(user.dialect) if user.dialect.present?), user.address.presence].compact, " · ") %>
+      </p>
+      <% if user.about.present? || editable %>
+        <div class="mt-3 max-w-2xl text-[15px] leading-relaxed text-ink-2">
+          <%= render "users/inline_edit", model: user, method: :about, current_user: current_user do %>
+            <p><%= user.about.presence || "Add a few words about #{user.name.to_s.split.first}" %></p>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+
+  <% if (user.carries_speaker_data? && editable) || current_user == user || translations.positive? %>
+    <dl class="mt-6 grid gap-5 border-t border-rule pt-5 sm:grid-cols-2 lg:grid-cols-3">
+      <% if user.carries_speaker_data? && editable %>
+        <div id="speaker_details" class="contents">
+          <div>
+            <dt><h3 class="text-xs font-semibold tracking-wider text-ink-3 uppercase">Voice</h3></dt>
+            <dd class="mt-1 text-ink"><%= render "users/inline_edit", model: user, method: :voice, current_user: current_user do %><span><%= user.voice&.humanize || "Not specified" %></span><% end %></dd>
+          </div>
+          <div>
+            <dt><h3 class="text-xs font-semibold tracking-wider text-ink-3 uppercase">Dialect</h3></dt>
+            <dd class="mt-1 text-ink"><%= render "users/inline_edit", model: user, method: :dialect, current_user: current_user do %><span><%= user.dialect.present? ? dialect_name(user.dialect) : "Not specified" %></span><% end %></dd>
+          </div>
+          <div>
+            <dt><h3 class="text-xs font-semibold tracking-wider text-ink-3 uppercase">Location</h3></dt>
+            <dd class="mt-1 flex items-center gap-2 text-ink">
+              <%= render "users/inline_edit", model: user, method: :address, current_user: current_user do %><span><%= user.address || "Not specified" %></span><% end %>
+              <button type="button" data-action="click->map#openModal" aria-label="Pick on the map" class="flex h-9 w-9 items-center justify-center rounded-full text-moss hover:bg-moss-soft">
+                <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd" /></svg>
+              </button>
+            </dd>
+          </div>
+        </div>
+      <% end %>
+      <% if current_user == user %>
+        <div>
+          <dt><h3 class="text-xs font-semibold tracking-wider text-ink-3 uppercase">Email</h3></dt>
+          <dd class="mt-1 text-ink"><%= render "users/inline_edit", model: user, method: :email, current_user: current_user do %><span><%= user.email %></span><% end %></dd>
+        </div>
+        <div id="password_setting">
+          <dt><h3 class="text-xs font-semibold tracking-wider text-ink-3 uppercase">Password</h3></dt>
+          <dd class="mt-1"><%= link_to (user.password_digest? ? "Change password" : "Set a password"), edit_password_path, class: "text-sm font-medium text-moss underline" %></dd>
+        </div>
+      <% end %>
+      <% if translations.positive? %>
+        <div id="translations_link">
+          <dt><h3 class="text-xs font-semibold tracking-wider text-ink-3 uppercase">Translations</h3></dt>
+          <dd class="mt-1"><%= link_to pluralize(translations, "translation"), translator_leaderboard_path(user), class: "text-sm font-medium text-moss underline" %></dd>
+        </div>
+      <% end %>
+    </dl>
+  <% end %>
+
+  <%= render "users/location_picker", user: user if user.carries_speaker_data? && editable %>
+</section>

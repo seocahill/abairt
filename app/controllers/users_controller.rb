@@ -59,6 +59,7 @@ class UsersController < ApplicationController
     @new_speaker = User.new
     @template_name = "profile"
     @pagy_users, @pending_users = pagy(User.student.where.not(confirmed: true), limit: 5)
+    load_recordings if redesign?
 
     respond_to do |format|
       format.html
@@ -159,6 +160,13 @@ class UsersController < ApplicationController
   end
 
   private
+
+  # A speaker's newest recordings, for the redesigned profile (flag redesign).
+  def load_recordings
+    recordings = @user.spoken_voice_recordings
+    @recordings_count = recordings.count
+    @recordings = recordings.with_attached_media.includes(:speakers).reorder(created_at: :desc).limit(10).select { |recording| recording.media.attached? }
+  end
 
   def pub_list
     [

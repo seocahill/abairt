@@ -1,0 +1,25 @@
+<%# One translator's translations (flag redesign), newest first. %>
+<div class="mx-auto max-w-4xl px-4 py-8 font-ui sm:px-6">
+  <%= link_to "← Translators", translator_leaderboard_index_path, class: "text-sm text-moss underline" %>
+  <div class="mt-3 flex flex-wrap items-baseline justify-between gap-3">
+    <h1 class="font-display text-4xl font-normal text-moss-deep"><%= @translator.name %></h1>
+    <%= link_to "Profile", user_path(@translator), class: "text-sm text-moss underline" %>
+  </div>
+  <p class="mt-1 text-sm text-ink-3"><%= number_with_delimiter(@pagy.count) %> <%= "translation".pluralize(@pagy.count) %>, newest first</p>
+
+  <div id="entries-container" class="mt-6 divide-y divide-rule rounded-2xl border border-rule bg-white">
+    <% @entries.each do |entry| %>
+      <%= render "dictionary_entries/redesign/entry", entry: entry, current_user: current_user %>
+    <% end %>
+  </div>
+
+  <% if @pagy.pages > 1 %>
+    <div class="mt-5 flex items-center justify-between">
+      <p class="text-sm text-ink-3"><%= @pagy.from %>–<%= @pagy.to %> of <%= number_with_delimiter(@pagy.count) %></p>
+      <div class="flex gap-2">
+        <% if @pagy.previous %><%= link_to "Previous", translator_leaderboard_path(@translator, page: @pagy.previous), class: "inline-flex min-h-10 items-center rounded-full border border-rule-strong bg-white px-4 text-sm hover:border-moss" %><% end %>
+        <% if @pagy.next %><%= link_to "Next", translator_leaderboard_path(@translator, page: @pagy.next), class: "inline-flex min-h-10 items-center rounded-full border border-rule-strong bg-white px-4 text-sm hover:border-moss" %><% end %>
+      </div>
+    </div>
+  <% end %>
+</div>

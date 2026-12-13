@@ -1,0 +1,20 @@
+<%# Pick where a speaker is from on a map (the map controller saves it into
+    the hidden lat_lang field). Shared by both looks of the profile. %>
+<div id="mapModal" class="fixed inset-0 hidden h-full w-full overflow-y-auto bg-moss-deep/60" style="z-index: 999;" data-map-target="modal">
+  <div class="relative top-20 mx-auto w-11/12 rounded-2xl bg-white p-5 shadow-lg md:w-3/4">
+    <div class="flex items-center justify-between">
+      <h2 class="font-display text-2xl text-moss-deep">Where is <%= user.name.to_s.split.first %> from?</h2>
+      <button type="button" class="flex h-11 w-11 items-center justify-center rounded-full text-ink-3 hover:bg-paper-2" data-action="click->map#closeModal" aria-label="Close map">
+        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+      </button>
+    </div>
+    <div id="map" class="mt-4 h-[600px] md:min-h-[50%] lg:min-h-[75%]" data-map-target="modalContainer"></div>
+    <div class="mt-4 flex justify-end">
+      <button type="button" class="min-h-11 rounded-lg bg-moss px-5 text-white hover:bg-moss-deep" data-action="click->map#saveLocation">Save location</button>
+    </div>
+  </div>
+</div>
+
+<%= form_with model: user do |form| %>
+  <%= form.hidden_field :lat_lang, id: "user-lat-lang", value: user.lat_lang %>
+<% end %>

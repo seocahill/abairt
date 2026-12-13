@@ -1,0 +1,17 @@
+<%# Choose a new password from a reset link (flag redesign). %>
+<%= render layout: "shared/redesign/auth_card", locals: {title: "Reset Password"} do %>
+  <%= form_for @user, url: password_update_path(@user.password_reset_token), html: {class: "space-y-4"} do |f| %>
+    <% if @user.errors.any? %>
+      <div class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800" role="alert"><%= @user.errors.full_messages.to_sentence %></div>
+    <% end %>
+    <div>
+      <%= f.label :password, class: "mb-1.5 block text-sm font-medium text-ink-2" %>
+      <%= f.password_field :password, autocomplete: "new-password", class: "block min-h-12 w-full rounded-lg border border-rule-strong bg-white px-3.5 text-base text-ink placeholder:text-ink-3 focus:border-moss focus:ring-moss" %>
+    </div>
+    <div>
+      <%= f.label :password_confirmation, class: "mb-1.5 block text-sm font-medium text-ink-2" %>
+      <%= f.password_field :password_confirmation, autocomplete: "new-password", class: "block min-h-12 w-full rounded-lg border border-rule-strong bg-white px-3.5 text-base text-ink placeholder:text-ink-3 focus:border-moss focus:ring-moss" %>
+    </div>
+    <button type="submit" class="flex min-h-12 w-full cursor-pointer items-center justify-center rounded-lg bg-moss px-4 text-[15px] font-medium text-white hover:bg-moss-deep">Reset Password</button>
+  <% end %>
+<% end %>

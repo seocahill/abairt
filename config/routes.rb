@@ -127,6 +127,7 @@ Rails.application.routes.draw do
   namespace :admin do
     root to: "dashboards#show"
 
+    resources :recordings, only: [:index]
     resources :training_progress, only: [:index]
     resources :assistant_edits, only: [:index]
     resources :assistant_suggestions, only: [:update]
@@ -222,6 +223,9 @@ Rails.application.routes.draw do
   # Speech service status lives on ABAIR's own status page.
   direct(:abair_status) { "https://status.abair.ie/status/main" }
   get "status", to: redirect("https://status.abair.ie/status/main")
+
+  # Old Abairt: switch this browser back to the look from before the redesign.
+  resource :classic_look, only: %i[create destroy]
 
   root to: 'application#root_redirect'
 end

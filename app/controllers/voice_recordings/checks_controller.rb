@@ -19,6 +19,7 @@ module VoiceRecordings
       @following = @queue.following(@entry)
       @preceding = @queue.preceding(@entry)
       @context = @queue.context(@entry) if @voice_recording.media.attached?
+      @nearby = @queue.nearby(@entry) if redesign?
     end
 
     def update
