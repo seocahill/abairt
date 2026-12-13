@@ -110,7 +110,8 @@
           <p class="mt-2 text-sm text-ink-3"><%= number_with_delimiter(@overall.unchecked) %> lines across the corpus still to check.</p>
           <% first = @to_check.first %>
           <% if first && @check_mode %>
-            <%= link_to "Check #{first.title.presence || "the next recording"}", voice_recording_check_path(first), class: "mt-5 #{admin_button_class(:primary)}" %>
+            <p class="mt-5 text-sm text-ink-2">Next up: <span class="font-display text-base text-moss-deep" lang="ga"><%= first.title.presence || "Recording #{first.id}" %></span></p>
+            <%= link_to "Check it", voice_recording_check_path(first), class: "mt-3 #{admin_button_class(:primary)}" %>
           <% end %>
         </section>
       <% end %>

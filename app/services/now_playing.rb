@@ -2,8 +2,9 @@
 
 # A recording and one of its lines for the home page's "now playing" card
 # (flag redesign): a different story on each visit, opened at that line.
-# Prefers a line a native speaker has checked, so the first Irish a newcomer
-# reads is right.
+# Prefers a recording with a named speaker, so the card doesn't introduce a
+# voice as SPEAKER_00_22, and a line a native speaker has checked, so the
+# first Irish a newcomer reads is right.
 #
 #   NowPlaying.pick              # => #<data NowPlaying::Pick recording=…, line=…>
 #   NowPlaying.pick&.seconds     # => 30.4
@@ -13,12 +14,14 @@ class NowPlaying
   end
 
   def self.pick(recordings = VoiceRecording.listenable)
-    recording = recordings.reorder(Arel.sql("RANDOM()")).first
+    recording = random(recordings.spoken_by(User.where.not(role: :temporary))) || random(recordings)
     return unless recording
 
     line = line_for(recording)
     Pick.new(recording:, line:) if line
   end
+
+  def self.random(recordings) = recordings.reorder(Arel.sql("RANDOM()")).first
 
   def self.line_for(recording)
     lines = recording.dictionary_entries

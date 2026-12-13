@@ -6,7 +6,7 @@
     <div id="map" class="h-screen w-full"></div>
   </div>
 
-  <div class="flex h-screen min-w-0 flex-1 flex-col">
+  <div class="flex min-w-0 flex-1 flex-col md:h-screen">
     <div class="border-b border-rule bg-paper px-4 pt-6 pb-4 sm:px-8">
       <h1 class="font-display text-4xl font-normal text-moss-deep">Speakers</h1>
       <p class="mt-1 text-sm text-ink-3">The people whose voices are in the collection<%= ", from #{dialect_name(params[:dialect])}" if params[:dialect].present? %></p>
@@ -27,7 +27,7 @@
       </nav>
     </div>
 
-    <div class="flex-1 overflow-y-auto bg-paper px-4 py-5 sm:px-8" data-controller="infinite-scroll">
+    <div class="flex-1 bg-paper px-4 py-5 sm:px-8 md:overflow-y-auto" data-controller="infinite-scroll">
       <%= turbo_frame_tag "users" do %>
         <div id="users-container" class="grid gap-3" data-infinite-scroll-target="container">
           <%= render @users %>
