@@ -106,6 +106,33 @@ class RedesignTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "about: what Abairt is, the two videos, the dialects and the questions" do
+    get about_path
+
+    assert_response :success
+    assert_select "h1", text: /An chéad chainteoir eile/
+    assert_select "video source[src*=?]", "Monolingual Irish Speaker.mp4"
+    assert_select "video source[src*=?]", "darren-reagan-bofield.mp4"
+    assert_select "#mayo-heading", text: "The Irish of Mayo"
+    assert_select "#faq + div details summary", text: /Is Abairt free\?/
+    assert_select "details", 6
+  end
+
+  test "about: in the nav and the footer" do
+    get home_path
+
+    assert_select "nav a[href=?]", about_path, text: "About"
+    assert_select "footer a[href=?]", about_path
+  end
+
+  test "about: the old look keeps it all on the home page" do
+    Flipper.disable(:redesign)
+
+    get about_path
+
+    assert_redirected_to home_path(anchor: "faq")
+  end
+
   test "recording: read along, with a Focus switch and the lines" do
     get voice_recording_path(@recording)
 

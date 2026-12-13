@@ -1,0 +1,10 @@
+<%# One question on the about page, opened and closed by the browser itself. %>
+<details class="group">
+  <summary class="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-4 text-left text-[17px] font-medium text-ink hover:text-moss [&::-webkit-details-marker]:hidden">
+    <%= question %>
+    <svg class="h-5 w-5 shrink-0 text-ink-3 transition-transform group-open:rotate-180" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"></path></svg>
+  </summary>
+  <div class="space-y-3 pb-5 text-[15px] leading-relaxed text-ink-2">
+    <%= yield %>
+  </div>
+</details>

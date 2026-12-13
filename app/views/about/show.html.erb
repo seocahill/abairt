@@ -1,0 +1,179 @@
+<%# About Abairt (flag redesign): what it is and why, the two videos from the
+    original home page, the Irish of Mayo, where the recordings come from,
+    who it's made with, and the questions people ask. %>
+<% content_for(:page_title, "About") %>
+<% districts = [
+  ["Tuaisceart Mhaigh Eo", "Erris and the north-west of the county. Still a Gaeltacht."],
+  ["Acaill", "Achill and the coast around it. Still a Gaeltacht. Like Erris, it shares a good deal of vocabulary and pronunciation with Ulster Irish."],
+  ["Lár Chonnachta", "South Mayo, including Tourmakeady, with most of Roscommon and north and east Galway. Tourmakeady is still a Gaeltacht."],
+  ["Connachta ó Thuaidh", "North-east Mayo, Sligo and the north of Roscommon and Leitrim. Irish has died out here as a community language, but recordings of its last speakers survive."]
+] %>
+<% steps = [
+  ["Collect", "Native speakers and community members upload recordings, and a nightly import brings in Irish-language media, mostly from #{link_to "Turas Siar", "https://turassiar.ie/", class: "text-moss underline"}."],
+  ["Process", "Each recording is split by speaker, transcribed with #{link_to "ABAIR", "https://abair.ie", class: "text-moss underline"}'s speech recognition and given a draft English translation."],
+  ["Check", "Native speakers correct the transcripts and translations, and add speakers and places. Only checked lines are marked confirmed."]
+] %>
+<% reading = [
+  ["The Irish of Erris, Co. Mayo", "Mhac an Fhailigh", "https://shop.dias.ie/product/the-irish-of-erris-co-mayo-a-phonemic-study/"],
+  ["The Irish of Achill, Co. Mayo", "Stockman", "https://mayo.spydus.ie/cgi-bin/spydus.exe/FULL/WPAC/BIBENQ/189601828/4773480,2"],
+  ["Seoda Mhuigheo Thuaidh", "Cosgrove, Kileen", "https://www.mayobooks.ie/Cosgrove-Seoda-Mhuigheo-Thuaidh"],
+  ["Learning Irish", "Ó Siadhail", "https://mayo.spydus.ie/cgi-bin/spydus.exe/FULL/WPAC/BIBENQ/189600456/992090,1"]
+] %>
+<% listening = [
+  ["Turas Siar archive", "https://archive-cartlann.turassiar.ie/p/press/search?source=nav"],
+  ["Irish Language County Mayo", "https://www.irishlanguageincountymayo.com/conversations"],
+  ["Bailiúchán Béaloidis Áran", "https://bba.duchas.ie/ga"],
+  ["Radio na Gaeltachta", "https://rnag.ie"],
+  ["The Abairt vlog", "https://www.youtube.com/channel/UCtvIonFuDW5PeM2x_tzzM7A"]
+] %>
+<% tools = [
+  ["focloir.ie, the new English–Irish dictionary", "https://www.focloir.ie/ga/"],
+  ["teanglann.ie, the older dictionaries", "https://www.teanglann.ie/ga/"],
+  ["ABAIR service status", abair_status_url],
+  ["The open API", api_docs_path],
+  ["The code, on GitHub", "https://github.com/seocahill/abairt"]
+] %>
+<div class="font-ui text-ink" data-testid="about">
+  <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-10">
+
+    <section class="grid items-center gap-10 py-12 lg:grid-cols-[1fr_1.1fr] lg:gap-14 lg:py-16">
+      <div>
+        <p class="mb-4 text-[13px] tracking-[0.12em] text-ink-3 uppercase">About Abairt</p>
+        <h1 class="font-display text-5xl leading-[1.04] font-normal tracking-tight text-moss-deep lg:text-6xl">An chéad chainteoir eile.</h1>
+        <p class="mt-3 text-lg text-ink-3 italic">"The next speaker."</p>
+        <p class="mt-6 max-w-xl text-lg leading-relaxed text-ink-2">Abairt is a growing collection of recordings of native speakers from Mayo, transcribed and translated line by line, so you can listen, read along, and search for any word or phrase.</p>
+        <p class="mt-4 max-w-xl text-lg leading-relaxed text-ink-2">The goal is to increase the number of adult speakers in the community: to give anyone learning Mayo Irish the voices to learn it from.</p>
+      </div>
+      <figure class="m-0">
+        <video class="aspect-[960/692] w-full rounded-2xl bg-moss-deep" width="960" height="692" controls preload="none"
+               poster="<%= image_path("person-speaking.webp") %>" aria-label="A monolingual Irish speaker">
+          <source src="https://assets.abairt.com/Monolingual Irish Speaker.mp4" type="video/mp4">
+        </video>
+        <figcaption class="mt-3 text-sm text-ink-3">A monolingual Irish speaker.</figcaption>
+      </figure>
+    </section>
+
+    <section class="grid gap-4 border-y border-rule py-8 sm:grid-cols-2 lg:grid-cols-4" aria-label="The collection so far">
+      <% [[:recordings, "recordings", "Interviews, stories and songs, transcribed line by line."],
+          [:speakers, "native speakers", "From across the Mayo dialects."],
+          [:phrases, "words and phrases", "Every line, searchable in Irish and English."],
+          [:with_audio, "with their own audio", "Words and phrases you can hear as well as read."]].each do |key, label, blurb| %>
+        <div>
+          <p class="font-display text-4xl text-moss-deep tabular-nums"><%= number_with_delimiter(@stats[key]) %></p>
+          <p class="mt-1 text-[15px] font-medium text-ink"><%= label %></p>
+          <p class="mt-1 text-sm leading-relaxed text-ink-3"><%= blurb %></p>
+        </div>
+      <% end %>
+    </section>
+
+    <section class="grid gap-10 py-14 lg:grid-cols-[1fr_1.2fr] lg:gap-14" aria-labelledby="mayo-heading">
+      <div>
+        <h2 id="mayo-heading" class="font-display text-[34px] leading-tight font-normal text-moss-deep">The Irish of Mayo</h2>
+        <p class="mt-4 text-[17px] leading-relaxed text-ink-2">Most courses and dictionaries follow Connemara Irish or the standard. The speakers here come from Erris, Achill, Tourmakeady and east Mayo, and from the neighbouring districts where Irish was once spoken.</p>
+        <p class="mt-4 text-[17px] leading-relaxed text-ink-2">Irish is still a community language in three Mayo Gaeltacht areas: Erris, Achill and Tourmakeady. In the 2022 census about 10,500 people lived in the Mayo Gaeltacht, 5,956 of them said they could speak Irish, and 555 spoke it every day outside school (<a class="text-moss underline" href="https://www.cso.ie/en/csolatestnews/pressreleases/2023pressreleases/pressstatementcensus2022resultsprofile8-theirishlanguageandeducationmayo">CSO</a>).</p>
+        <p class="mt-4 text-[17px] leading-relaxed text-ink-2">A century ago far more of the county spoke it. <a class="text-moss underline" href="/1926">Find your own parish on the 1926 Gaeltacht map</a> to see how it was classed then.</p>
+      </div>
+      <div>
+        <h3 class="text-xs font-semibold tracking-widest text-ink-3 uppercase">How the dialects divide</h3>
+        <ul class="mt-4 grid gap-3 sm:grid-cols-2">
+          <% districts.each do |name, blurb| %>
+            <li class="rounded-2xl border border-rule bg-white p-5">
+              <p class="font-display text-xl text-moss-deep" lang="ga"><%= name %></p>
+              <p class="mt-1.5 text-sm leading-relaxed text-ink-2"><%= blurb %></p>
+            </li>
+          <% end %>
+        </ul>
+        <p class="mt-4 text-sm text-ink-3">The divisions follow Tomás Ó Máille's account of Connacht Irish as it stood in 1927. <%= link_to "Listen by dialect", voice_recordings_path, class: "text-moss underline" %>.</p>
+      </div>
+    </section>
+
+    <section class="-mx-4 bg-paper-2 px-4 py-14 sm:-mx-6 sm:px-6 lg:-mx-10 lg:rounded-3xl lg:px-10" aria-labelledby="sources-heading">
+      <h2 id="sources-heading" class="font-display text-[34px] leading-tight font-normal text-moss-deep">Where the recordings come from</h2>
+      <p class="mt-3 max-w-2xl text-[17px] leading-relaxed text-ink-2">Community contributions and automated processing, checked by native speakers.</p>
+      <ol class="mt-8 grid gap-4 md:grid-cols-3">
+        <% steps.each_with_index do |(title, text), index| %>
+          <li class="rounded-2xl bg-white p-6">
+            <span class="flex h-9 w-9 items-center justify-center rounded-full bg-moss-soft text-sm font-semibold text-moss" aria-hidden="true"><%= index + 1 %></span>
+            <h3 class="mt-4 font-display text-2xl text-moss-deep"><%= title %></h3>
+            <p class="mt-2 text-[15px] leading-relaxed text-ink-2"><%= sanitize text, tags: %w[a], attributes: %w[href class] %></p>
+          </li>
+        <% end %>
+      </ol>
+      <p class="mt-6 text-[15px] text-ink-2">
+        A native or fluent speaker? <%= link_to (current_user ? "Pick a recording and check a line" : "Sign up to help check recordings"), (current_user ? voice_recordings_path : new_registration_path), class: "text-moss underline" %>.
+      </p>
+    </section>
+
+    <section class="grid items-center gap-10 py-14 lg:grid-cols-[1.1fr_1fr] lg:gap-14" aria-labelledby="who-heading">
+      <figure class="m-0">
+        <video class="aspect-video w-full rounded-2xl bg-moss-deep" controls preload="none"
+               poster="https://assets.abairt.com/darren.png" aria-label="Darren Ó Riagáin, a non-native speaker, speaking Irish">
+          <source src="https://assets.abairt.com/darren-reagan-bofield.mp4" type="video/mp4">
+        </video>
+        <figcaption class="mt-3 text-sm text-ink-3">Darren Ó Riagáin, a non-native speaker, speaking Irish.</figcaption>
+      </figure>
+      <div>
+        <h2 id="who-heading" class="font-display text-[34px] leading-tight font-normal text-moss-deep">Who makes it</h2>
+        <p class="mt-4 text-[17px] leading-relaxed text-ink-2">Abairt is made by Seosamh Ó Cathail and Darren Ó Riagáin, with the native speakers who check its lines and <%= link_to "the translators", translator_leaderboard_index_path, class: "text-moss underline" %> who put them into English.</p>
+        <p class="mt-4 text-[17px] leading-relaxed text-ink-2">Speech recognition is by <a href="https://abair.ie" class="text-moss underline">ABAIR</a>, and much of the material comes from these partners:</p>
+        <ul class="mt-6 flex flex-wrap items-center gap-x-10 gap-y-6">
+          <li><a href="https://turassiar.ie/"><%= image_tag "turassiar.webp", alt: "Turas Siar", width: 420, height: 72, class: "h-8 w-auto opacity-80 grayscale hover:opacity-100 hover:grayscale-0" %></a></li>
+          <li><a href="http://focailfholaithe.fng.ie/counties/maigh-eo"><%= image_tag "fng.webp", alt: "Focail Fholaithe, Foras na Gaeilge", width: 383, height: 72, class: "h-8 w-auto opacity-80 grayscale hover:opacity-100 hover:grayscale-0" %></a></li>
+          <li><a href="https://www.gaeilgeiorrais.ie/"><%= image_tag "gi.webp", alt: "Gaeilge Iorrais", width: 308, height: 72, class: "h-8 w-auto opacity-80 grayscale hover:opacity-100 hover:grayscale-0" %></a></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="border-t border-rule py-14" aria-labelledby="faq">
+      <h2 id="faq" class="font-display text-[34px] leading-tight font-normal text-moss-deep">Frequently asked questions</h2>
+      <div class="mt-6 max-w-3xl divide-y divide-rule border-y border-rule">
+        <%= render "about/question", question: "Is Abairt free?" do %>
+          <p>Yes. The aim is a high-quality collection of native Irish speech that anyone can use, and we don't want money to stand in the way.</p>
+          <p>Abairt is not run for commercial gain and has no analytics or tracking. If you sign up, your email is used for login and notifications, nothing else.</p>
+          <p>We make no claim on the material. It is shared freely, and the copyright and licensing belong to the owners of the original recordings.</p>
+          <p>You are welcome to <a href="https://github.com/seocahill/abairt" class="text-moss underline">fork the code</a> and build a community of your own.</p>
+        <% end %>
+        <%= render "about/question", question: "Do I need to sign up?" do %>
+          <p>No. Everything you can listen to, read and search is open. Sign up if you want to help check and improve recordings.</p>
+        <% end %>
+        <%= render "about/question", question: "How do I get the most from the recordings?" do %>
+          <ul class="list-disc space-y-2 pl-5">
+            <li><strong class="font-medium text-ink">Start with the map</strong> to hear speakers from different areas and notice how the Irish changes.</li>
+            <li><strong class="font-medium text-ink">Search</strong> for a word or phrase in Irish or English to hear it in context.</li>
+            <li><strong class="font-medium text-ink">Slow it down and loop it</strong> until you can copy the sounds and the rhythm.</li>
+            <li><strong class="font-medium text-ink">Read along</strong> with the transcript, the English beneath the Irish, to follow the meaning.</li>
+          </ul>
+        <% end %>
+        <%= render "about/question", question: "Is the transcription always right?" do %>
+          <p>Not always. Transcripts and translations start as machine drafts and are corrected by native speakers; lines marked as confirmed have been checked.</p>
+          <p>The speech services come from <a class="text-moss underline" href="https://abair.ie">ABAIR</a> and are not always available. <%= link_to "Check their status", abair_status_url, target: "_blank", rel: "noopener", class: "text-moss underline" %> if something isn't working.</p>
+        <% end %>
+        <%= render "about/question", question: "Can I listen on my phone?" do %>
+          <p>Yes, in the browser, or with the <a href="https://github.com/seocahill/abairt/releases/latest/download/abairt-listen.apk" class="text-moss underline">Android app</a>: a radio of random recordings with the transcript a tap away and the line being spoken on the lock screen. Sign in with your Abairt account by email link, no password. For automatic updates, add <code>github.com/seocahill/abairt</code> to <a href="https://obtainium.imranr.dev/" class="text-moss underline">Obtainium</a>.</p>
+        <% end %>
+        <%= render "about/question", question: "Found a problem?" do %>
+          <p>Please <a href="https://github.com/seocahill/abairt/issues" class="text-moss underline">report it on GitHub</a>. Abairt runs on modest infrastructure, so it may occasionally be slow or briefly down.</p>
+        <% end %>
+      </div>
+    </section>
+
+    <section class="grid gap-8 border-t border-rule py-14 md:grid-cols-3" aria-label="Further reading and listening">
+      <% [["Reading", reading.map { |title, author, url| [title, url, author] }],
+          ["Listening", listening],
+          ["Tools", tools]].each do |heading, links| %>
+        <div>
+          <h2 class="text-xs font-semibold tracking-widest text-ink-3 uppercase"><%= heading %></h2>
+          <ul class="mt-4 space-y-3">
+            <% links.each do |title, url, note| %>
+              <li class="text-[15px] leading-snug">
+                <%= link_to title, url, class: "text-moss underline" %><% if note %><span class="text-ink-3">, <%= note %></span><% end %>
+              </li>
+            <% end %>
+          </ul>
+        </div>
+      <% end %>
+    </section>
+  </div>
+</div>
+
+<%= render "shared/redesign/footer" %>

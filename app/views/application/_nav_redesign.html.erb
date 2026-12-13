@@ -13,6 +13,7 @@
       <%= link_to "Words", dictionary_entries_path, class: (controller_name == "dictionary_entries" ? current : link) %>
       <%= link_to "Speakers", users_path, class: (controller_name == "users" ? current : link) %>
       <%= link_to "Translators", translator_leaderboard_index_path, class: (controller_name == "translator_leaderboard" ? current : link) %>
+      <%= link_to "About", about_path, class: (controller_name == "about" ? current : link) %>
     </div>
 
     <div class="hidden items-center gap-4 text-sm md:flex">
@@ -56,7 +57,8 @@
       ["Listen", voice_recordings_path, "voice_recordings", "Stories and talk, line by line"],
       ["Words", dictionary_entries_path, "dictionary_entries", "Search any word or phrase"],
       ["Speakers", users_path, "users", "The voices in the collection"],
-      ["Translators", translator_leaderboard_index_path, "translator_leaderboard", "Who put the lines into English"]
+      ["Translators", translator_leaderboard_index_path, "translator_leaderboard", "Who put the lines into English"],
+      ["About", about_path, "about", "What Abairt is, and who makes it"]
     ] %>
     <ul class="mt-8 space-y-1">
       <% sections.each do |label, path, controller, hint| %>
