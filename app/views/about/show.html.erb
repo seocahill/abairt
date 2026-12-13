@@ -115,13 +115,26 @@
       <div>
         <h2 id="who-heading" class="font-display text-[34px] leading-tight font-normal text-moss-deep">Who makes it</h2>
         <p class="mt-4 text-[17px] leading-relaxed text-ink-2">Abairt is made by Seosamh Ó Cathail and Darren Ó Riagáin, with the native speakers who check its lines and <%= link_to "the translators", translator_leaderboard_index_path, class: "text-moss underline" %> who put them into English.</p>
-        <p class="mt-4 text-[17px] leading-relaxed text-ink-2">Speech recognition is by <a href="https://abair.ie" class="text-moss underline">ABAIR</a>, and much of the material comes from these partners:</p>
-        <ul class="mt-6 flex flex-wrap items-center gap-x-10 gap-y-6">
-          <li><a href="https://turassiar.ie/"><%= image_tag "turassiar.webp", alt: "Turas Siar", width: 420, height: 72, class: "h-8 w-auto opacity-80 grayscale hover:opacity-100 hover:grayscale-0" %></a></li>
-          <li><a href="http://focailfholaithe.fng.ie/counties/maigh-eo"><%= image_tag "fng.webp", alt: "Focail Fholaithe, Foras na Gaeilge", width: 383, height: 72, class: "h-8 w-auto opacity-80 grayscale hover:opacity-100 hover:grayscale-0" %></a></li>
-          <li><a href="https://www.gaeilgeiorrais.ie/"><%= image_tag "gi.webp", alt: "Gaeilge Iorrais", width: 308, height: 72, class: "h-8 w-auto opacity-80 grayscale hover:opacity-100 hover:grayscale-0" %></a></li>
-        </ul>
+        <p class="mt-4 text-[17px] leading-relaxed text-ink-2">Speech recognition is by <a href="https://abair.ie" class="text-moss underline">ABAIR</a>, and much of the material comes from these partners.</p>
       </div>
+      <ul class="grid gap-4 sm:grid-cols-3 lg:col-span-2">
+        <% [["Turas Siar", "https://turassiar.ie/", "turassiar.ie", "turassiar.webp"],
+            ["Gaeilge Iorrais", "https://www.gaeilgeiorrais.ie/", "gaeilgeiorrais.ie", "gi.webp"],
+            ["Irish Language County Mayo", "https://www.irishlanguageincountymayo.com/", "irishlanguageincountymayo.com", nil]].each do |name, url, domain, logo| %>
+          <li>
+            <%= link_to url, class: "flex h-full flex-col justify-between gap-4 rounded-2xl border border-rule bg-white p-6 hover:border-moss" do %>
+              <span class="flex min-h-14 items-center">
+                <% if logo %>
+                  <%= image_tag logo, alt: name, class: "max-h-12 w-auto max-w-full" %>
+                <% else %>
+                  <span class="font-display text-2xl leading-tight text-moss-deep"><%= name %></span>
+                <% end %>
+              </span>
+              <span class="text-sm break-words text-moss underline"><%= domain %></span>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
     </section>
 
     <section class="border-t border-rule py-14" aria-labelledby="faq">
