@@ -5,6 +5,7 @@
 # before suggesting more.
 class ListRejectedSuggestionsTool < ApplicationTool
   tool_name "list_rejected_suggestions"
+  title "List rejected suggestions"
   description <<~DESC
     List your Irish corrections (from save_transcription, outcome "suggested") that a person reviewed and rejected, keeping the current line. Newest first.
 
@@ -21,6 +22,7 @@ class ListRejectedSuggestionsTool < ApplicationTool
     },
     required: []
   )
+  annotations(**READS)
 
   def self.call(server_context:, voice_recording_id: nil, since: nil, with_reason: false, limit: 50)
     from = since.presence && parse_time(since)

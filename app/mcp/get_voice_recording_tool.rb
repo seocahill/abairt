@@ -5,6 +5,7 @@
 # translating or correcting any one of those entries.
 class GetVoiceRecordingTool < ApplicationTool
   tool_name "get_voice_recording"
+  title "Get a recording"
   description "Fetch a voice recording by id with its segments, dialect region, speakers and the " \
               "dictionary entries drawn from it. `recording.transcription` (Irish) and " \
               "`recording.transcription_en` (English) are the full transcripts supplied with the " \
@@ -13,6 +14,7 @@ class GetVoiceRecordingTool < ApplicationTool
     properties: {id: {type: "integer", description: "The voice recording id"}},
     required: ["id"]
   )
+  annotations(**READS)
 
   def self.call(id:, server_context:)
     guard do

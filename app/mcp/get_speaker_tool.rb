@@ -4,6 +4,7 @@
 # translation in the same speaker's other phrasings and dialect.
 class GetSpeakerTool < ApplicationTool
   tool_name "get_speaker"
+  title "Get a speaker"
   description "Fetch a user by id with their dialect/role and a sample of their most recent " \
               "spoken entries."
   input_schema(
@@ -13,6 +14,7 @@ class GetSpeakerTool < ApplicationTool
     },
     required: ["id"]
   )
+  annotations(**READS)
 
   def self.call(id:, server_context:, entries_limit: 20)
     guard do

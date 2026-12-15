@@ -13,6 +13,13 @@ class ApplicationTool < MCP::Tool
   # Explicit registry, ordered as declared. Populated by `inherited` when each tool file loads.
   REGISTRY = []
 
+  # Tool annotations (MCP spec, "Tool annotations"): hints that tell a client which tools only
+  # read, so it can skip confirming them. They are advisory; Pundit stays the real gate. Writes
+  # are not destructive because every edit is versioned and reversible. Every tool works on
+  # abairt's own corpus (a closed world) unless it says otherwise.
+  READS = {read_only_hint: true, destructive_hint: false, idempotent_hint: true, open_world_hint: false}.freeze
+  WRITES = {read_only_hint: false, destructive_hint: false, open_world_hint: false}.freeze
+
   class << self
     def inherited(subclass)
       super
@@ -34,6 +41,11 @@ class ApplicationTool < MCP::Tool
 
     def host(server_context)
       server_context[:host]
+    end
+
+    # Runs a write as the admin, marked as made through the assistant (see AssistantAttribution).
+    def as_assistant(user, via: AssistantAttribution::VIA_TOOL, &)
+      AssistantAttribution.as(user, via:, &)
     end
 
     # Pundit authorization for write tools. Raises Pundit::NotAuthorizedError on failure, which

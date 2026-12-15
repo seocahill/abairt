@@ -80,7 +80,29 @@ class McpOauthDiscoveryTest < ActionDispatch::IntegrationTest
     assert_equal "invalid_redirect_uri", JSON.parse(response.body)["error"]
   end
 
+  test "the 11th registration from one IP within an hour is turned away with a 429" do
+    # The test cache is a null store, so count the calls the way Rails.cache would, per IP.
+    Oauth::RegistrationsController.cache_store.stubs(:increment)
+      .with { |key, *| key == "rate-limit:oauth/registrations:127.0.0.1" }.returns(*1..11)
+
+    assert_difference -> { Doorkeeper::Application.count }, 10 do
+      10.times { |n| register("Client #{n}") && assert_response(:created) }
+    end
+
+    assert_no_difference -> { Doorkeeper::Application.count } do
+      register("Client 11")
+    end
+    assert_response :too_many_requests
+    assert_equal({"error" => "too_many_requests"}, JSON.parse(response.body))
+  end
+
   private
+
+  def register(name)
+    post "/oauth/register",
+      params: {client_name: name, redirect_uris: ["https://claude.ai/api/mcp/auth_callback"], token_endpoint_auth_method: "none"}.to_json,
+      headers: {"Content-Type" => "application/json"}
+  end
 
   def base_url
     "http://www.example.com"

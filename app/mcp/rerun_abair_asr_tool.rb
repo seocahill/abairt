@@ -5,6 +5,7 @@
 # changes. Abairt cuts the clip and calls abair.ie with its own key. See Asr::ClipRecognition.
 class RerunAbairAsrTool < ApplicationTool
   tool_name "rerun_abair_asr"
+  title "Re-run abair.ie on a clip"
   description "Run abair.ie's current speech recogniser over a short clip of a recording (up to " \
               "#{Asr::ClipRecognition::MAX_SECONDS} seconds) and return the raw Irish it hears. " \
               "Read-only: nothing is saved and no entry changes. The recogniser returns no word " \
@@ -18,6 +19,8 @@ class RerunAbairAsrTool < ApplicationTool
     },
     required: ["recording_id", "start_seconds", "end_seconds"]
   )
+  # Changes nothing here, but calls abair.ie, outside abairt.
+  annotations(**READS, open_world_hint: true)
 
   def self.call(recording_id:, start_seconds:, end_seconds:, server_context:)
     guard do

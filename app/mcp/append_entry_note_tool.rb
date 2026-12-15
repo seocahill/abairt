@@ -5,6 +5,7 @@
 # entries too. Each note is its own row with who added it and when.
 class AppendEntryNoteTool < ApplicationTool
   tool_name "append_entry_note"
+  title "Add a note to an entry"
   description "Add a note to a dictionary entry. Earlier notes are kept, and the transcription, " \
               "English and confirmation status are not changed, so it works on confirmed entries. " \
               "Each note records who added it and when."
@@ -15,6 +16,7 @@ class AppendEntryNoteTool < ApplicationTool
     },
     required: ["id", "note"]
   )
+  annotations(**WRITES, idempotent_hint: false)
 
   def self.call(id:, note:, server_context:)
     guard do

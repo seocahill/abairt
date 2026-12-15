@@ -5,6 +5,7 @@
 # versioned by PaperTrail.
 class SetEntryAccuracyTool < ApplicationTool
   tool_name "set_entry_accuracy"
+  title "Confirm or deconfirm an entry"
   description "Confirm or deconfirm a dictionary entry. Use 'confirmed' to mark it as trusted, " \
               "'unconfirmed' to unlock it for further editing. Changes are versioned."
   input_schema(
@@ -14,14 +15,16 @@ class SetEntryAccuracyTool < ApplicationTool
     },
     required: ["id", "status"]
   )
+  annotations(**WRITES, idempotent_hint: true)
 
   def self.call(id:, status:, server_context:)
     guard do
       entry = DictionaryEntry.find(id)
       action = (status == "confirmed") ? :confirm? : :deconfirm?
-      authorize!(current_user(server_context), entry, action)
+      user = current_user(server_context)
+      authorize!(user, entry, action)
 
-      entry.update!(accuracy_status: status)
+      as_assistant(user) { entry.update!(accuracy_status: status) }
       ok(Mcp::EntryDetailSerializer.new(entry, params: {host: host(server_context)}).serializable_hash)
     end
   end

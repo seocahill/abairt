@@ -54,6 +54,19 @@ class DictionaryEntriesControllerTest < ActionDispatch::IntegrationTest
     assert_no_match(/by the assistant/, response.body)
   end
 
+  test "history names the admin, not system, for a translation saved through the assistant" do
+    SaveTranslationTool.call(id: @dictionary_entry.id, translation: "Saved by the assistant", server_context: {user: users(:admin), host: "example.com"})
+
+    ApplicationController.any_instance.stubs(:admin_user?).returns(true)
+    get dictionary_entry_url(@dictionary_entry)
+    assert_select "tbody tr td", "#{users(:admin).name} (by the assistant)"
+    assert_select "tbody tr td", text: "system", count: 0
+
+    ApplicationController.any_instance.stubs(:admin_user?).returns(false)
+    get dictionary_entry_url(@dictionary_entry)
+    assert_select "tbody tr td", users(:admin).name
+  end
+
   test "history lists only edits, numbered from 0, even with a creation version" do
     entry = DictionaryEntry.create!(word_or_phrase: "orig", user_id: users(:one).id)
     entry.update!(word_or_phrase: "second")

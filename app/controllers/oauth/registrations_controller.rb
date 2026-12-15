@@ -7,6 +7,12 @@ module Oauth
   # rely on it to self-register before starting the authorization code flow. This endpoint
   # accepts the client metadata document and creates a Doorkeeper::Application from it.
   class RegistrationsController < ActionController::API
+    # Registration needs no sign-in, so this keeps anyone from creating
+    # applications without end. Backed by Rails.cache, like the other
+    # unauthenticated endpoints.
+    rate_limit to: 10, within: 1.hour, by: -> { request.remote_ip },
+      with: -> { render json: {error: "too_many_requests"}, status: :too_many_requests }
+
     # POST /oauth/register
     def create
       redirect_uris = Array(registration_params[:redirect_uris]).map(&:to_s).compact_blank

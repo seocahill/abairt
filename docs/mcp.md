@@ -7,7 +7,8 @@ translation history, and saving translations, tags and confirmations back. Acces
 authorised with OAuth 2 provided by [Doorkeeper](https://github.com/doorkeeper-gem/doorkeeper)
 and is **restricted to admin users** — the assistant sees and edits the entire corpus, so the
 admin check is the read boundary; per-record writes are additionally governed by Pundit
-policies and every edit is versioned (PaperTrail) and reversible.
+policies and every edit is versioned (PaperTrail) and reversible, except tag changes, which
+PaperTrail doesn't track on entries (see "Who made a change" below).
 
 ## Endpoints
 
@@ -16,7 +17,7 @@ policies and every edit is versioned (PaperTrail) and reversible.
 | MCP Streamable HTTP transport | `POST/GET/DELETE /mcp` |
 | Protected Resource Metadata (RFC 9728) | `GET /.well-known/oauth-protected-resource` |
 | Authorization Server Metadata (RFC 8414) | `GET /.well-known/oauth-authorization-server` |
-| Dynamic Client Registration (RFC 7591) | `POST /oauth/register` |
+| Dynamic Client Registration (RFC 7591), 10 per IP per hour, then `429` | `POST /oauth/register` |
 | Authorization / token (Doorkeeper) | `GET /oauth/authorize`, `POST /oauth/token` |
 
 ## Authorization flow
@@ -41,26 +42,61 @@ policies the rest of the app uses. Each subclasses `ApplicationTool` (which reso
 admin, authorizes writes and serialises responses via the `Mcp::*` Alba serializers) and
 registers itself, so `McpController` exposes the full set automatically.
 
-**Read / research**
+Every tool has a short `title` and [tool annotations](https://modelcontextprotocol.io/specification/2025-06-18/server/tools#tool-annotations),
+so a client can tell the ones that only read from the ones that write. Read tools are marked
+`readOnlyHint: true`. Writes are marked `destructiveHint: false`, because every edit is
+versioned and reversible, and `idempotentHint` as below. Only `rerun_abair_asr` is
+`openWorldHint: true`, since it calls abair.ie; every other tool works on abairt's own corpus.
+The hints are advisory: the admin check and Pundit are the real gate.
 
-- `search_dictionary_entries` – full-text search over the whole corpus, with filters (dialect,
-  speaker, tag, accuracy status, has-audio).
-- `get_dictionary_entry` – a single entry in full detail: translation, dialect, speaker, tags,
-  audio, source recording and edit history.
-- `list_recent_transcriptions` – most recently updated entries, filterable.
-- `context_search` – hybrid keyword + vector similarity search from an English description.
-- `get_voice_recording` / `list_voice_recordings` – recordings with segments, dialect region,
-  speakers and their entries.
-- `get_speaker` / `list_speakers` – user/dialect context and a person's recent entries.
-- `list_tags` – the tag vocabulary with usage counts.
+Every tool needs an admin token (see above). The Pundit column is the extra check a write
+makes on the record it changes.
 
-**Write (Pundit-gated, versioned)**
+| Tool | Reads or writes | What it does | Pundit |
+| --- | --- | --- | --- |
+| `search_dictionary_entries` | read | Full-text search over the whole corpus, with filters (dialect, speaker, tag, accuracy status, has audio). | none |
+| `get_dictionary_entry` | read | One entry in full: translation, dialect, speaker, tags, audio, source recording, notes and edit history. | none |
+| `list_recent_transcriptions` | read | The most recently updated entries, filterable. | none |
+| `context_search` | read | Hybrid keyword and vector similarity search from an English description. | none |
+| `get_voice_recording` | read | A recording with its segments, dialect region, speakers and their entries. | none |
+| `list_voice_recordings` | read | Recordings, newest first, filtered by title or description. | none |
+| `get_speaker` | read | A user's dialect and role, and their recent entries. | none |
+| `list_speakers` | read | Users with their dialect and role, filterable. | none |
+| `list_tags` | read | The tag vocabulary with usage counts. | none |
+| `list_locations` | read | Places speakers and recordings come from, with recording counts. | none |
+| `get_location` | read | A place with its parent, the places within it and its recordings. | none |
+| `list_rejected_suggestions` | read | Corrections of the Irish a person rejected, and why, so they aren't suggested again. | none |
+| `rerun_abair_asr` | read (calls abair.ie) | Runs abair.ie's current recogniser over a short clip and returns what it hears. Saves nothing. | none |
+| `save_translation` | write, idempotent | Sets or replaces a translation (supplied or model-generated). Confirmed entries are locked; deconfirm first. | `DictionaryEntryPolicy#update?` |
+| `set_entry_accuracy` | write, idempotent | Confirms or deconfirms an entry. | `DictionaryEntryPolicy#confirm?` / `#deconfirm?` |
+| `tag_entry` | write, idempotent | Adds and removes tags. | `DictionaryEntryPolicy#update?` |
+| `create_dictionary_entry` | write | Creates a new unconfirmed entry. | `DictionaryEntryPolicy#create?` |
+| `save_transcription` | write, idempotent | Corrects an entry's Irish: saved on untouched machine ASR, otherwise put up for review. | `DictionaryEntryPolicy#update?` (applied), `TranscriptionRunPolicy#update?` (suggested) |
+| `append_entry_note` | write | Adds a note to an entry, keeping earlier ones. | `DictionaryEntryPolicy#add_note?` |
+| `create_location` | write | Adds a place. | `LocationPolicy#create?` |
+| `update_location` | write, idempotent | Corrects a place; only the fields given change. | `LocationPolicy#update?` |
 
-- `save_translation` – set/replace a translation (supplied or model-generated). Confirmed
-  entries are locked; deconfirm first.
-- `create_dictionary_entry` – create a new draft entry.
-- `set_entry_accuracy` – confirm / deconfirm an entry.
-- `tag_entry` – add/remove tags.
+`test/mcp/registry_test.rb` keeps this table and the code in step: it fails when a tool has no
+title or annotations, has no row here, or a row names a tool that doesn't exist.
+
+### Who made a change
+
+Every edit made through the MCP is recorded in the PaperTrail history against the admin who
+connected the assistant (`whodunnit`), with `via` saying it came through the assistant:
+
+- `via: "mcp"`: a change to an entry's Irish (`save_transcription`). Changes to places are
+  marked `"mcp"` too, as they have been since the location tools shipped.
+- `via: "mcp_tool"`: every other write to an entry (translations, confirmations, new entries).
+- `via: "mcp_suggestion"`: an assistant suggestion a person used on the review page.
+
+The admin **Assistant edits** page lists the changes to entries' Irish: the ones the assistant
+applied (`"mcp"`) and its suggestions a person used (`"mcp_suggestion"`). Translations,
+confirmations and places don't appear there.
+
+An entry's version history shows the admin's name, and admins also see "(by the assistant)".
+Notes added with `append_entry_note` are their own rows and record their author and `via`
+there. Tags aren't among the fields PaperTrail tracks on entries, so a tag change through
+`tag_entry` records no version (as for tag changes made in the app).
 
 ## Connecting from Claude web
 

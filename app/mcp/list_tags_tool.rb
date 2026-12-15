@@ -4,6 +4,7 @@
 # within or apply.
 class ListTagsTool < ApplicationTool
   tool_name "list_tags"
+  title "List tags"
   description "List tags used across the corpus with their usage counts, most used first."
   input_schema(
     properties: {
@@ -12,6 +13,7 @@ class ListTagsTool < ApplicationTool
     },
     required: []
   )
+  annotations(**READS)
 
   def self.call(server_context:, query: nil, limit: 50)
     guard do
