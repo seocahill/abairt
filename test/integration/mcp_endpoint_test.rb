@@ -91,7 +91,7 @@ class McpEndpointTest < ActionDispatch::IntegrationTest
     assert_response :success
 
     version = entry.versions.last
-    assert_equal [@admin.id.to_s, ApplicationTool::VIA_TOOL], [version.whodunnit, version.via]
+    assert_equal [@admin.id.to_s, AssistantAttribution::VIA_TOOL], [version.whodunnit, version.via]
   end
 
   test "get_dictionary_entry exposes the entry audio blob url" do

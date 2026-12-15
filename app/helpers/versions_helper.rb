@@ -3,7 +3,7 @@
 module VersionsHelper
   VIA_LABELS = {
     Transcription::CorrectAsr::VIA => "by the assistant",
-    ApplicationTool::VIA_TOOL => "by the assistant",
+    AssistantAttribution::VIA_TOOL => "by the assistant",
     Transcription::SuggestCorrection::VIA_ACCEPTED => "assistant's suggestion"
   }.freeze
 

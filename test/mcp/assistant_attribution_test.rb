@@ -66,13 +66,12 @@ class AssistantAttributionTest < ActiveSupport::TestCase
     end
   end
 
-  test "a failed write leaves no attribution behind for the next call or edit" do
-    confirmed = dictionary_entries(:two)
-
-    assert_no_difference -> { confirmed.versions.count } do
-      assert SaveTranslationTool.call(id: confirmed.id, translation: "Locked", server_context: @context).error?
+  test "a write that fails inside the attribution leaves nothing behind for the next call or edit" do
+    # The uniqueness check fails in save!, inside AssistantAttribution.as.
+    assert_no_difference -> { PaperTrail::Version.count } do
+      response = CreateDictionaryEntryTool.call(word_or_phrase: @entry.word_or_phrase, server_context: @context)
+      assert_match "Validation failed", response.content.first[:text]
     end
-    assert_equal "How did you get on", confirmed.reload.translation
     assert_nil PaperTrail.request.whodunnit
     assert_nil PaperTrail.request.controller_info
 
@@ -98,6 +97,6 @@ class AssistantAttributionTest < ActiveSupport::TestCase
   private
 
   def assert_attributed(version)
-    assert_equal [@admin.id.to_s, ApplicationTool::VIA_TOOL], [version.whodunnit, version.via]
+    assert_equal [@admin.id.to_s, AssistantAttribution::VIA_TOOL], [version.whodunnit, version.via]
   end
 end

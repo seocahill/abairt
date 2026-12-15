@@ -7,7 +7,8 @@ translation history, and saving translations, tags and confirmations back. Acces
 authorised with OAuth 2 provided by [Doorkeeper](https://github.com/doorkeeper-gem/doorkeeper)
 and is **restricted to admin users** — the assistant sees and edits the entire corpus, so the
 admin check is the read boundary; per-record writes are additionally governed by Pundit
-policies and every edit is versioned (PaperTrail) and reversible.
+policies and every edit is versioned (PaperTrail) and reversible, except tag changes, which
+PaperTrail doesn't track on entries (see "Who made a change" below).
 
 ## Endpoints
 
@@ -83,10 +84,14 @@ title or annotations, has no row here, or a row names a tool that doesn't exist.
 Every edit made through the MCP is recorded in the PaperTrail history against the admin who
 connected the assistant (`whodunnit`), with `via` saying it came through the assistant:
 
-- `via: "mcp"`: a change to an entry's Irish (`save_transcription`), and changes to places.
-  These are the rows the admin **Assistant edits** page lists.
-- `via: "mcp_tool"`: every other write (translations, confirmations, new entries).
+- `via: "mcp"`: a change to an entry's Irish (`save_transcription`). Changes to places are
+  marked `"mcp"` too, as they have been since the location tools shipped.
+- `via: "mcp_tool"`: every other write to an entry (translations, confirmations, new entries).
 - `via: "mcp_suggestion"`: an assistant suggestion a person used on the review page.
+
+The admin **Assistant edits** page lists the changes to entries' Irish: the ones the assistant
+applied (`"mcp"`) and its suggestions a person used (`"mcp_suggestion"`). Translations,
+confirmations and places don't appear there.
 
 An entry's version history shows the admin's name, and admins also see "(by the assistant)".
 Notes added with `append_entry_note` are their own rows and record their author and `via`

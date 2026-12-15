@@ -68,7 +68,7 @@ module Transcription
     def apply
       Pundit.authorize(@user, entry, :update?)
       @previous_text = entry.word_or_phrase
-      ApplicationTool.as_assistant(@user, via: VIA) do
+      AssistantAttribution.as(@user, via: VIA) do
         entry.update!(word_or_phrase: @replacement)
       end
       @version = entry.versions.reorder(:id).last
