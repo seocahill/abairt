@@ -3,6 +3,7 @@
 # Browse recordings, newest first, optionally filtered by title/description text.
 class ListVoiceRecordingsTool < ApplicationTool
   tool_name "list_voice_recordings"
+  title "List recordings"
   description "List voice recordings in the corpus, newest first. Optionally filter by a text " \
               "query matched against title and description."
   input_schema(
@@ -12,6 +13,7 @@ class ListVoiceRecordingsTool < ApplicationTool
     },
     required: []
   )
+  annotations(**READS)
 
   def self.call(server_context:, query: nil, limit: 20)
     guard do

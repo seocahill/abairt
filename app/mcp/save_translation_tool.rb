@@ -7,6 +7,7 @@
 # Confirmed entries are locked by the model (cannot_edit_when_confirmed); deconfirm first.
 class SaveTranslationTool < ApplicationTool
   tool_name "save_translation"
+  title "Save a translation"
   description "Set or replace the English translation of an entry. Provide `translation`, or set " \
               "`generate: true` to produce one with the translation model. Confirmed entries are " \
               "locked - deconfirm them first. Changes are versioned and reversible."
@@ -18,18 +19,20 @@ class SaveTranslationTool < ApplicationTool
     },
     required: ["id"]
   )
+  annotations(**WRITES, idempotent_hint: true)
 
   def self.call(id:, server_context:, translation: nil, generate: false)
     guard do
       entry = DictionaryEntry.find(id)
-      authorize!(current_user(server_context), entry, :update?)
+      user = current_user(server_context)
+      authorize!(user, entry, :update?)
 
       text = translation.presence
       text ||= TranslationService.new(entry).translate if generate
 
       return error("Provide a `translation` or set `generate: true`.") if text.blank?
 
-      entry.update!(translation: text, translator: current_user(server_context))
+      as_assistant(user) { entry.update!(translation: text, translator: user) }
       ok(Mcp::EntryDetailSerializer.new(entry, params: {host: host(server_context)}).serializable_hash)
     end
   end

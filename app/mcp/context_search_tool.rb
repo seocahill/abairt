@@ -5,6 +5,7 @@
 # what something means but not the exact Irish wording.
 class ContextSearchTool < ApplicationTool
   tool_name "context_search"
+  title "Search by meaning"
   description "Find dictionary entries related to an English description of a situation or " \
               "meaning, using hybrid keyword + vector similarity search over the corpus."
   input_schema(
@@ -14,6 +15,7 @@ class ContextSearchTool < ApplicationTool
     },
     required: ["description"]
   )
+  annotations(**READS)
 
   def self.call(description:, server_context:, limit: 20)
     guard do

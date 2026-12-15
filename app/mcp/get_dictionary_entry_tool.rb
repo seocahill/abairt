@@ -4,12 +4,14 @@
 # came from, and its translation/accuracy history.
 class GetDictionaryEntryTool < ApplicationTool
   tool_name "get_dictionary_entry"
+  title "Get a dictionary entry"
   description "Fetch a single abairt dictionary entry by id in full detail: translation, dialect, " \
               "speaker, tags, notes, audio, the source recording and its edit history."
   input_schema(
     properties: {id: {type: "integer", description: "The dictionary entry id"}},
     required: ["id"]
   )
+  annotations(**READS)
 
   def self.call(id:, server_context:)
     guard do

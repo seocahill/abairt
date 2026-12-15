@@ -68,7 +68,7 @@ module Transcription
     def apply
       Pundit.authorize(@user, entry, :update?)
       @previous_text = entry.word_or_phrase
-      PaperTrail.request(whodunnit: @user.id.to_s, controller_info: {via: VIA}) do
+      ApplicationTool.as_assistant(@user, via: VIA) do
         entry.update!(word_or_phrase: @replacement)
       end
       @version = entry.versions.reorder(:id).last

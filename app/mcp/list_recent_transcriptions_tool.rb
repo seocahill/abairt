@@ -4,6 +4,7 @@
 # latest drafts awaiting translation or confirmation.
 class ListRecentTranscriptionsTool < ApplicationTool
   tool_name "list_recent_transcriptions"
+  title "List recent transcriptions"
   description "List the most recently updated entries from the abairt corpus, newest first. " \
               "Optionally filter by accuracy status or dialect."
   input_schema(
@@ -14,6 +15,7 @@ class ListRecentTranscriptionsTool < ApplicationTool
     },
     required: []
   )
+  annotations(**READS)
 
   def self.call(server_context:, accuracy_status: nil, dialect: nil, limit: 20)
     guard do

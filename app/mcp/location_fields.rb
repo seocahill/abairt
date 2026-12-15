@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-# What the location write tools accept, and how their changes are recorded, so
-# create_location and update_location can't drift apart.
+# What the location write tools accept, so create_location and update_location
+# can't drift apart.
 module LocationFields
   PROPERTIES = {
     name: {type: "string", description: "The place's English (or usual) name"},
@@ -13,15 +13,13 @@ module LocationFields
     parent_id: {type: ["integer", "null"], description: "The id of the place this one is within"}
   }.freeze
 
+  # Changes to places are recorded against the admin and marked "mcp", as they
+  # have been since the location tools shipped.
+  VIA = Transcription::CorrectAsr::VIA
+
   module_function
 
   def permit(attrs)
     attrs.transform_keys(&:to_sym).slice(*PROPERTIES.keys)
-  end
-
-  # Recorded against the admin, marked as made through the assistant, like its
-  # edits to entries.
-  def versioned_by(user, &)
-    PaperTrail.request(whodunnit: user.id.to_s, controller_info: {via: Transcription::CorrectAsr::VIA}, &)
   end
 end
