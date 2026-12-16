@@ -7,6 +7,7 @@
 #
 #   LineContext.new([recording.id]).around(entry)            # => [12.4, 31.0]
 #   LineContext.new([recording.id]).around(entry, lines: 1)  # => [15.0, 24.2]
+#   LineContext.new([recording.id]).neighbour_ids(entry)     # => [101, 102, 104, 105]
 class LineContext
   def initialize(recording_ids)
     @lines = DictionaryEntry.where(voice_recording_id: recording_ids)
@@ -19,11 +20,28 @@ class LineContext
   def around(entry, lines: 2)
     return if entry.region_start.nil? || entry.region_end.nil?
 
-    timeline = @lines.fetch(entry.voice_recording_id, [])
-    at = timeline.index { |_, id, _, _| id == entry.id }
+    timeline, at = locate(entry)
     return [entry.region_start.to_f, entry.region_end.to_f] unless at
 
     span = timeline[[at - lines, 0].max..at + lines]
     [span.map { |_, _, start, _| start }.min.to_f, span.map(&:last).max.to_f]
+  end
+
+  # Ids of the timed lines either side of the entry in its recording, in time
+  # order, without the entry itself. Fewer at the ends; never wraps around.
+  # Empty for a line with no times.
+  def neighbour_ids(entry, lines: 3)
+    timeline, at = locate(entry)
+    return [] unless at
+
+    timeline[[at - lines, 0].max..at + lines].map(&:second) - [entry.id]
+  end
+
+  private
+
+  # The entry's recording timeline and the entry's place in it (nil when untimed).
+  def locate(entry)
+    timeline = @lines.fetch(entry.voice_recording_id, [])
+    [timeline, timeline.index { |_, id, _, _| id == entry.id }]
   end
 end
