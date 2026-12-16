@@ -5,7 +5,8 @@ class ListVoiceRecordingsTool < ApplicationTool
   tool_name "list_voice_recordings"
   title "List recordings"
   description "List voice recordings in the corpus, newest first. Optionally filter by a text " \
-              "query matched against title and description."
+              "query matched against title and description. Each carries counts of its segments " \
+              "and checked entries, not the lines: get_voice_recording pages through those."
   input_schema(
     properties: {
       query: {type: "string", description: "Optional text to match against title/description"},
@@ -28,7 +29,9 @@ class ListVoiceRecordingsTool < ApplicationTool
         records = records.where("title LIKE ? OR description LIKE ?", like, like)
       end
 
-      recordings = Mcp::VoiceRecordingSerializer.new(records, params: {host: host(server_context)}).serializable_hash
+      records = records.to_a
+      params = {host: host(server_context), checked_counts: Mcp::VoiceRecordingSerializer.checked_counts(records)}
+      recordings = Mcp::VoiceRecordingSerializer.new(records, params: params).serializable_hash
       ok(count: recordings.size, recordings: recordings)
     end
   end
