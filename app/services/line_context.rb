@@ -20,8 +20,7 @@ class LineContext
   def around(entry, lines: 2)
     return if entry.region_start.nil? || entry.region_end.nil?
 
-    timeline = @lines.fetch(entry.voice_recording_id, [])
-    at = timeline.index { |_, id, _, _| id == entry.id }
+    timeline, at = locate(entry)
     return [entry.region_start.to_f, entry.region_end.to_f] unless at
 
     span = timeline[[at - lines, 0].max..at + lines]
@@ -32,10 +31,17 @@ class LineContext
   # order, without the entry itself. Fewer at the ends; never wraps around.
   # Empty for a line with no times.
   def neighbour_ids(entry, lines: 3)
-    timeline = @lines.fetch(entry.voice_recording_id, [])
-    at = timeline.index { |_, id, _, _| id == entry.id }
+    timeline, at = locate(entry)
     return [] unless at
 
     timeline[[at - lines, 0].max..at + lines].map(&:second) - [entry.id]
+  end
+
+  private
+
+  # The entry's recording timeline and the entry's place in it (nil when untimed).
+  def locate(entry)
+    timeline = @lines.fetch(entry.voice_recording_id, [])
+    [timeline, timeline.index { |_, id, _, _| id == entry.id }]
   end
 end

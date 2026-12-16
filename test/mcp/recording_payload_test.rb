@@ -66,6 +66,23 @@ class RecordingPayloadTest < ActiveSupport::TestCase
     assert_nil last[:next_offset]
   end
 
+  test "get_voice_recording loads a page's speakers and tags without a query per entry" do
+    @lines.first(20).each { |line| line.update!(tag_list: ["sample"]) }
+
+    small = count_queries(/FROM "(tags|taggings|users)"/) { call(GetVoiceRecordingTool, id: @recording.id, limit: 10) }
+    large = count_queries(/FROM "(tags|taggings|users)"/) { call(GetVoiceRecordingTool, id: @recording.id, limit: 300) }
+
+    assert_equal small, large
+    assert_equal ["sample"], call(GetVoiceRecordingTool, id: @recording.id, limit: 1)[:entries].first[:tags]
+  end
+
+  test "entries with no start time come last in get_voice_recording" do
+    @lines[0].update_columns(region_start: nil, region_end: nil)
+
+    last = call(GetVoiceRecordingTool, id: @recording.id, offset: 200)[:entries]
+    assert_equal @lines[0].id, last.last[:id]
+  end
+
   test "get_voice_recording clamps the limit and treats a negative offset as 0" do
     result = call(GetVoiceRecordingTool, id: @recording.id, offset: -5, limit: 1_000)
 

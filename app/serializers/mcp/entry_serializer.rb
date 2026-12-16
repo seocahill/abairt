@@ -20,8 +20,9 @@ class Mcp::EntrySerializer
     entry.speaker&.dialect
   end
 
+  # The tags association, not tag_list: tag_list ignores a preload and queries twice per entry.
   attribute :tags do |entry|
-    entry.tag_list
+    entry.tags.map(&:name)
   end
 
   attribute :translator do |entry|
