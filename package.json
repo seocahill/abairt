@@ -2,7 +2,7 @@
   "dependencies": {
     "@rails/actiontext": "^8.1.401",
     "csso-cli": "^4.0.2",
-    "trix": "^2.1.19",
+    "trix": "^2.1.21",
     "wavesurfer": "^1.3.4"
   }
 }

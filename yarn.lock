@@ -182,10 +182,10 @@ to-regex-range@^5.0.1:
   dependencies:
     is-number "^7.0.0"
 
-trix@^2.1.19:
-  version "2.1.19"
-  resolved "https://registry.npmjs.org/trix/-/trix-2.1.19.tgz"
-  integrity sha512-E7RA3EOeUiUwNJlrF5onIOkqCA06xUU6GmHOVxXyMnGMValrDK3Ce7uaMVgiVUOvVt4mzUERAHAzD10mxoLpOg==
+trix@^2.1.21:
+  version "2.1.21"
+  resolved "https://registry.yarnpkg.com/trix/-/trix-2.1.21.tgz#d74db336700d9d4d03ebf01f882f1ce8503b0952"
+  integrity sha512-o6HlcQh1xZJ/LRg5+afPvNbIleWhLA50XB+VpnD9IaBLHLABeA4880IUezxe4YZF47Vw52eWDS/fLP0MAMZ1ZA==
   dependencies:
     dompurify "^3.2.5"
 
