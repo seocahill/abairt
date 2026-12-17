@@ -50,6 +50,10 @@ module Api
     private
 
     # The document promises at most 100 a page; one request can't take the corpus.
-    def per_page = params.fetch(:per_page, DEFAULT_PER_PAGE).to_i.clamp(1, MAX_PER_PAGE)
+    # Blank, zero or nonsense gets the default.
+    def per_page
+      asked = params[:per_page].to_i
+      asked.positive? ? asked.clamp(1, MAX_PER_PAGE) : DEFAULT_PER_PAGE
+    end
   end
 end

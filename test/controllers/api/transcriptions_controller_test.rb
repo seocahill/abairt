@@ -119,6 +119,13 @@ module Api
       assert_equal 100, json.dig("pagination", "per_page")
     end
 
+    test "a blank or nonsensical per_page gets the default" do
+      ["", "abc", "0", "-5"].each do |asked|
+        get api_transcriptions_path, params: {per_page: asked}, headers: auth
+        assert_equal 50, response.parsed_body.dig("pagination", "per_page"), "per_page=#{asked.inspect}"
+      end
+    end
+
     test "credits Abairt on the list and on a single transcription" do
       get api_transcriptions_path, headers: auth
       assert_equal Api::BaseController::ATTRIBUTION.stringify_keys, response.parsed_body["attribution"]
@@ -149,6 +156,14 @@ module Api
       assert_equal "http://www.example.com/dictionary_entries/#{@confirmed_entry.id}", web_url
       get web_url
       assert_response :success
+    end
+
+    test "links a line from a recording without a start time to its own page" do
+      @confirmed_entry.update_columns(voice_recording_id: voice_recordings(:one).id, region_start: nil)
+
+      get api_transcription_path(@confirmed_entry), headers: auth
+
+      assert_equal "http://www.example.com/dictionary_entries/#{@confirmed_entry.id}", response.parsed_body["web_url"]
     end
 
     test "leaves out a placeholder speaker" do

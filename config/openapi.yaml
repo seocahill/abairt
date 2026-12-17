@@ -703,15 +703,12 @@ components:
           example: https://github.com/seocahill/abairt/blob/master/DATA_AND_API_TERMS.md
   responses:
     Unauthorized:
-      description: Authentication required
+      description: Missing or unknown API token (a plain-text body, not JSON)
       content:
-        application/json:
+        text/plain:
           schema:
-            type: object
-            properties:
-              error:
-                type: string
-            additionalProperties: false
+            type: string
+            example: 'HTTP Token: Access denied.'
     NotFound:
       description: Resource not found
       content:
@@ -723,12 +720,5 @@ components:
                 type: string
             additionalProperties: false
     RateLimitExceeded:
-      description: Rate limit exceeded (100 requests per hour)
-      content:
-        application/json:
-          schema:
-            type: object
-            properties:
-              error:
-                type: string
-            additionalProperties: false
+      description: Rate limit exceeded; each endpoint has its own hourly limit. Wait
+        and try again.

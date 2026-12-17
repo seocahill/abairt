@@ -18,8 +18,17 @@ module ApiContract
   def self.public_api?(path) = path.start_with?("/api/") && !path.match?(UNDOCUMENTED)
 
   # Coverage only means something once every API test has run, so running a
-  # single test file on its own doesn't fail for want of the others.
-  def self.whole_api_tested? = Dir[TESTS].all? { |file| $LOADED_FEATURES.include?(file) }
+  # single file, a line, or only the tests matching a name doesn't fail for
+  # want of the others.
+  def self.ran(test) = ran_tests << [test.class.name, test.name]
+
+  def self.ran_tests = @ran_tests ||= Set.new
+
+  def self.whole_api_tested?
+    api_tests = Minitest::Runnable.runnables.select { |runnable| runnable.name.to_s.start_with?("Api::") }
+    Dir[TESTS].all? { |file| $LOADED_FEATURES.include?(file) } &&
+      ran_tests.size == api_tests.sum { |runnable| runnable.runnable_methods.size }
+  end
 
   def self.check_coverage!
     return unless whole_api_tested?
@@ -44,4 +53,5 @@ OpenapiFirst::Test.setup do |test|
   test.ignore_response_error { |_response, request| !ApiContract.public_api?(request.path) }
 end
 
+ActionDispatch::IntegrationTest.setup { ApiContract.ran(self) if self.class.name.start_with?("Api::") }
 Minitest.after_run { ApiContract.check_coverage! }
