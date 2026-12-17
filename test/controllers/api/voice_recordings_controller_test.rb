@@ -41,6 +41,23 @@ module Api
       assert_equal users(:one).name, json["lines"].first.dig("speaker", "name")
     end
 
+    test "links the recording's page and credits Abairt" do
+      line("a line", 1.0)
+
+      get api_voice_recordings_path, headers: auth
+      json = response.parsed_body
+      assert_equal "http://www.example.com/voice_recordings/#{@recording.id}", json["recordings"].sole["web_url"]
+      assert_equal Api::BaseController::ATTRIBUTION.stringify_keys, json["attribution"]
+
+      get api_voice_recording_path(@recording), headers: auth
+      json = response.parsed_body
+      assert_equal "http://www.example.com/voice_recordings/#{@recording.id}", json["web_url"]
+      assert_equal Api::BaseController::ATTRIBUTION.stringify_keys, json["attribution"]
+
+      get json["web_url"]
+      assert_response :success
+    end
+
     test "leaves out placeholder speakers" do
       line("who said this", 1.0, speaker: users(:temporary))
 

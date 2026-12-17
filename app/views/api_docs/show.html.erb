@@ -141,6 +141,7 @@
       "region_end": 1.2,
       "updated_at": "2024-01-15T10:30:00Z",
       "audio_url": "https://...",
+      "web_url": "https://abairt.com/voice_recordings/10?t=0.5",
       "speaker": {
         "id": 42,
         "name": "Seán Ó Maoilchiaráin",
@@ -157,6 +158,11 @@
     "page": 1,
     "per_page": 10,
     "total": 5432
+  },
+  "attribution": {
+    "text": "Recordings and transcripts from Abairt (abairt.com)",
+    "url": "https://abairt.com",
+    "terms_url": "https://github.com/seocahill/abairt/blob/master/DATA_AND_API_TERMS.md"
   }
 }</pre>
             </div>
@@ -196,6 +202,23 @@
   -H "Authorization: Bearer YOUR_API_TOKEN" \
   -H "Accept: application/json"</pre>
             </div>
+          </div>
+        </div>
+
+        <!-- Crediting Abairt -->
+        <div class="bg-white rounded-lg shadow-sm" id="crediting-abairt">
+          <div class="px-6 py-4 border-b border-gray-200">
+            <h2 class="text-xl font-semibold text-gray-900">Crediting Abairt</h2>
+          </div>
+          <div class="p-6 space-y-3 text-sm text-gray-600">
+            <p>
+              The <%= link_to "terms", "https://github.com/seocahill/abairt/blob/master/DATA_AND_API_TERMS.md", class: "text-blue-600 hover:underline", target: "_blank", rel: "noopener" %> (section 5) say:
+              &ldquo;Where you show Abairt recordings or transcripts, say they come from Abairt and link to abairt.com.&rdquo;
+            </p>
+            <p>
+              Every successful response carries an <code>attribution</code> object with the text, link and terms to show.
+              Every transcription and recording has a <code>web_url</code>: its page on abairt.com. For a transcription from a recording it opens the recording at the moment the words are said; otherwise it is the transcription's own page.
+            </p>
           </div>
         </div>
 
@@ -262,9 +285,31 @@
                     <tr><td class="px-3 py-2"><code>region_start</code></td><td class="px-3 py-2 text-gray-500">float</td><td class="px-3 py-2 text-gray-600">Audio start time in seconds</td></tr>
                     <tr><td class="px-3 py-2"><code>region_end</code></td><td class="px-3 py-2 text-gray-500">float</td><td class="px-3 py-2 text-gray-600">Audio end time in seconds</td></tr>
                     <tr><td class="px-3 py-2"><code>updated_at</code></td><td class="px-3 py-2 text-gray-500">datetime</td><td class="px-3 py-2 text-gray-600">Last update timestamp (ISO 8601)</td></tr>
-                    <tr><td class="px-3 py-2"><code>audio_url</code></td><td class="px-3 py-2 text-gray-500">string</td><td class="px-3 py-2 text-gray-600">URL to the audio snippet</td></tr>
-                    <tr><td class="px-3 py-2"><code>speaker</code></td><td class="px-3 py-2 text-gray-500">object</td><td class="px-3 py-2 text-gray-600">Speaker information</td></tr>
-                    <tr><td class="px-3 py-2"><code>voice_recording</code></td><td class="px-3 py-2 text-gray-500">object</td><td class="px-3 py-2 text-gray-600">Source recording information</td></tr>
+                    <tr><td class="px-3 py-2"><code>audio_url</code></td><td class="px-3 py-2 text-gray-500">string</td><td class="px-3 py-2 text-gray-600">URL to the audio snippet (empty when there is none)</td></tr>
+                    <tr><td class="px-3 py-2"><code>web_url</code></td><td class="px-3 py-2 text-gray-500">string</td><td class="px-3 py-2 text-gray-600">Its page on abairt.com, at the moment it is said in its recording</td></tr>
+                    <tr><td class="px-3 py-2"><code>speaker</code></td><td class="px-3 py-2 text-gray-500">object</td><td class="px-3 py-2 text-gray-600">Speaker information (null when not known)</td></tr>
+                    <tr><td class="px-3 py-2"><code>voice_recording</code></td><td class="px-3 py-2 text-gray-500">object</td><td class="px-3 py-2 text-gray-600">Source recording information (null when there is none)</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Attribution -->
+            <div>
+              <h3 class="font-medium text-gray-800 mb-2">Attribution</h3>
+              <div class="overflow-x-auto">
+                <table class="min-w-full text-sm">
+                  <thead>
+                    <tr class="bg-gray-50">
+                      <th class="px-3 py-2 text-left font-medium text-gray-500">Field</th>
+                      <th class="px-3 py-2 text-left font-medium text-gray-500">Type</th>
+                      <th class="px-3 py-2 text-left font-medium text-gray-500">Description</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-gray-100">
+                    <tr><td class="px-3 py-2"><code>text</code></td><td class="px-3 py-2 text-gray-500">string</td><td class="px-3 py-2 text-gray-600">The credit line to show</td></tr>
+                    <tr><td class="px-3 py-2"><code>url</code></td><td class="px-3 py-2 text-gray-500">string</td><td class="px-3 py-2 text-gray-600">Where the credit links to (abairt.com)</td></tr>
+                    <tr><td class="px-3 py-2"><code>terms_url</code></td><td class="px-3 py-2 text-gray-500">string</td><td class="px-3 py-2 text-gray-600">The data and API terms</td></tr>
                   </tbody>
                 </table>
               </div>

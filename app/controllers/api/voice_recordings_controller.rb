@@ -22,7 +22,7 @@ module Api
       recordings = recordings.where.not(id: Array(params[:exclude_ids]).map(&:to_i)) if params[:exclude_ids].present?
       recordings = shuffle? ? recordings.reorder(Arel.sql("RANDOM()")) : recordings.reorder(id: :desc)
 
-      render json: {recordings: Api::RecordingSummarySerializer.new(recordings.limit(limit)).serializable_hash}
+      render_with_attribution({recordings: Api::RecordingSummarySerializer.new(recordings.limit(limit), params: link_params).serializable_hash})
     end
 
     # GET /api/voice_recordings/:id
@@ -34,7 +34,7 @@ module Api
       return render(json: {error: "Not found"}, status: :not_found) unless recording.listening_audio
 
       lines = recording.transcript_lines(include_unchecked: flag(:unchecked))
-      render json: Api::RecordingTranscriptSerializer.new(recording, params: {lines: lines}).serializable_hash
+      render_with_attribution(Api::RecordingTranscriptSerializer.new(recording, params: {lines:, **link_params}).serializable_hash)
     rescue ActiveRecord::RecordNotFound
       render json: {error: "Not found"}, status: :not_found
     end

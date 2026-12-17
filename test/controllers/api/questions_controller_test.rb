@@ -37,10 +37,11 @@ module Api
       assert_equal [question.id, "waiting"], json.values_at("id", "status")
       assert_match %r{/rails/active_storage/blobs/}, json["audio_url"]
       assert_nil json["answer_audio_url"]
+      assert_equal Api::BaseController::ATTRIBUTION.stringify_keys, json["attribution"]
     end
 
     test "takes only audio" do
-      post api_questions_path, params: {asker_label: "x"}, headers: auth
+      post api_questions_path, params: {asker_label: "x"}, headers: auth.merge("Content-Type" => "multipart/form-data")
       assert_response :unprocessable_entity
 
       post api_questions_path, params: {audio: recording(content_type: "text/plain")}, headers: auth

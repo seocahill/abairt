@@ -19,6 +19,14 @@ module Api
       assert_match %r{https?://[^"]+/app_login/}, email.body.to_s
     end
 
+    test "takes the address as JSON, as the Android app sends it" do
+      assert_emails 1 do
+        post api_login_requests_path, params: {email: users(:john).email}, as: :json
+      end
+
+      assert_response :accepted
+    end
+
     test "ignores case and spaces in the address" do
       assert_emails 1 do
         post api_login_requests_path, params: {email: "  #{users(:john).email.upcase} "}

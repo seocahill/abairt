@@ -9,9 +9,10 @@ openapi: 3.0.0
 info:
   title: Abairt Transcription API
   version: 1.0.0
-  description: 'API for accessing confirmed transcription data from Abairt. Free and
-    non-commercial use only: charging for access, or reselling or proxying the API,
-    is not allowed. See https://github.com/seocahill/abairt/blob/master/DATA_AND_API_TERMS.md'
+  description: |-
+    API for accessing confirmed transcription data from Abairt. Free and non-commercial use only: charging for access, or reselling or proxying the API, is not allowed. See https://github.com/seocahill/abairt/blob/master/DATA_AND_API_TERMS.md
+
+    Crediting Abairt: the terms (section 5) say "Where you show Abairt recordings or transcripts, say they come from Abairt and link to abairt.com." Every successful response carries an `attribution` object with the text, link and terms to show, and every transcription and recording has a `web_url`: its page on abairt.com.
   termsOfService: https://github.com/seocahill/abairt/blob/master/DATA_AND_API_TERMS.md
 security:
 - bearerAuth: []
@@ -33,12 +34,13 @@ paths:
           default: 1
       - name: per_page
         in: query
-        description: Items per page
+        description: Items per page, 1 to 100 (more than 100 returns 100)
         required: false
         schema:
           type: integer
           default: 50
           maximum: 100
+          minimum: 1
       - name: updated_since
         in: query
         description: Filter transcriptions updated after this timestamp (ISO 8601)
@@ -79,6 +81,13 @@ paths:
                       "$ref": "#/components/schemas/Transcription"
                   pagination:
                     "$ref": "#/components/schemas/Pagination"
+                  attribution:
+                    "$ref": "#/components/schemas/Attribution"
+                additionalProperties: false
+                required:
+                - entries
+                - pagination
+                - attribution
         '401':
           "$ref": "#/components/responses/Unauthorized"
         '429':
@@ -130,6 +139,14 @@ paths:
                       count:
                         type: integer
                         description: Number of entries returned
+                    additionalProperties: false
+                  attribution:
+                    "$ref": "#/components/schemas/Attribution"
+                additionalProperties: false
+                required:
+                - entries
+                - meta
+                - attribution
         '401':
           "$ref": "#/components/responses/Unauthorized"
         '422':
@@ -141,6 +158,7 @@ paths:
                 properties:
                   error:
                     type: string
+                additionalProperties: false
         '429':
           "$ref": "#/components/responses/RateLimitExceeded"
   "/api/transcriptions/{id}":
@@ -159,7 +177,7 @@ paths:
           type: integer
       responses:
         '200':
-          description: Successful response
+          description: Successful response, with attribution
           content:
             application/json:
               schema:
@@ -215,6 +233,12 @@ paths:
                     type: array
                     items:
                       "$ref": "#/components/schemas/RecordingSummary"
+                  attribution:
+                    "$ref": "#/components/schemas/Attribution"
+                additionalProperties: false
+                required:
+                - recordings
+                - attribution
         '401':
           "$ref": "#/components/responses/Unauthorized"
         '429':
@@ -279,6 +303,15 @@ paths:
                 email:
                   type: string
                   format: email
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+              - email
+              properties:
+                email:
+                  type: string
+                  format: email
       responses:
         '202':
           description: Accepted
@@ -304,6 +337,14 @@ paths:
               properties:
                 token:
                   type: string
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+              - token
+              properties:
+                token:
+                  type: string
       responses:
         '200':
           description: Signed in
@@ -317,6 +358,12 @@ paths:
                   name:
                     type: string
                     nullable: true
+                  attribution:
+                    "$ref": "#/components/schemas/Attribution"
+                additionalProperties: false
+                required:
+                - api_token
+                - attribution
         '401':
           description: The link has expired, was already used, or is not valid
         '429':
@@ -417,6 +464,11 @@ components:
           type: string
           format: uri
           description: The recording's audio (the extracted track for a video)
+        web_url:
+          type: string
+          format: uri
+          description: The recording's page on abairt.com
+          example: https://abairt.com/voice_recordings/82
         lines:
           type: array
           description: Confirmed lines of the transcript, in the order they are heard
@@ -444,6 +496,14 @@ components:
                 description: End time in seconds
               speaker:
                 "$ref": "#/components/schemas/Speaker"
+            additionalProperties: false
+        attribution:
+          "$ref": "#/components/schemas/Attribution"
+      additionalProperties: false
+      required:
+      - id
+      - web_url
+      - attribution
     RecordingSummary:
       type: object
       properties:
@@ -463,6 +523,15 @@ components:
         audio_url:
           type: string
           format: uri
+        web_url:
+          type: string
+          format: uri
+          description: The recording's page on abairt.com
+          example: https://abairt.com/voice_recordings/82
+      additionalProperties: false
+      required:
+      - id
+      - web_url
     Question:
       type: object
       properties:
@@ -500,6 +569,13 @@ components:
           format: uri
           nullable: true
           description: The speaker's spoken answer (Ogg Opus), once answered
+        attribution:
+          "$ref": "#/components/schemas/Attribution"
+      additionalProperties: false
+      required:
+      - id
+      - status
+      - attribution
     Transcription:
       type: object
       properties:
@@ -513,29 +589,47 @@ components:
           type: string
           description: English translation
         region_id:
-          type: integer
-          description: Region ID within the voice recording
+          type: string
+          description: ID of the region (the stretch of the recording) within the
+            voice recording (null when the transcription has no recording)
+          nullable: true
         region_start:
           type: number
           format: float
-          description: Start time in seconds
+          description: Start time in seconds (null when the transcription has no recording)
+          nullable: true
         region_end:
           type: number
           format: float
-          description: End time in seconds
+          description: End time in seconds (null when the transcription has no recording)
+          nullable: true
         updated_at:
           type: string
           format: date-time
           description: Last update timestamp
         audio_url:
+          description: URL to the audio snippet for this transcription, or an empty
+            string when it has none (has_audio=true leaves those out)
+          anyOf:
+          - type: string
+            format: uri
+          - type: string
+            enum:
+            - ''
+        web_url:
           type: string
           format: uri
-          description: URL to the audio snippet for this transcription (always present
-            for entries returned by the API)
+          description: 'Its page on abairt.com: the recording, opening at the moment
+            it''s said (?t= seconds), or the transcription''s own page when it has
+            no recording'
+          example: https://abairt.com/voice_recordings/82?t=1259.95
         speaker:
           "$ref": "#/components/schemas/Speaker"
         voice_recording:
           "$ref": "#/components/schemas/VoiceRecording"
+        attribution:
+          "$ref": "#/components/schemas/Attribution"
+          description: On a single-item response only, not on items in a list
       required:
       - id
       - word_or_phrase
@@ -545,8 +639,10 @@ components:
       - region_end
       - updated_at
       - audio_url
+      - web_url
       - speaker
       - voice_recording
+      additionalProperties: false
     Speaker:
       type: object
       properties:
@@ -556,6 +652,10 @@ components:
           type: string
         dialect:
           type: string
+      nullable: true
+      additionalProperties: false
+      description: Who is speaking; null when that isn't known, or is a placeholder
+        from automatic speaker separation
     VoiceRecording:
       type: object
       properties:
@@ -566,6 +666,10 @@ components:
         external_id:
           type: string
           description: Fotheidil video ID
+          nullable: true
+      nullable: true
+      additionalProperties: false
+      description: The recording it comes from; null when it has none
     Pagination:
       type: object
       properties:
@@ -575,6 +679,28 @@ components:
           type: integer
         total:
           type: integer
+      additionalProperties: false
+    Attribution:
+      type: object
+      additionalProperties: false
+      description: What to show beside Abairt recordings and transcripts (section
+        5 of the terms)
+      required:
+      - text
+      - url
+      - terms_url
+      properties:
+        text:
+          type: string
+          example: Recordings and transcripts from Abairt (abairt.com)
+        url:
+          type: string
+          format: uri
+          example: https://abairt.com
+        terms_url:
+          type: string
+          format: uri
+          example: https://github.com/seocahill/abairt/blob/master/DATA_AND_API_TERMS.md
   responses:
     Unauthorized:
       description: Authentication required
@@ -585,6 +711,7 @@ components:
             properties:
               error:
                 type: string
+            additionalProperties: false
     NotFound:
       description: Resource not found
       content:
@@ -594,6 +721,7 @@ components:
             properties:
               error:
                 type: string
+            additionalProperties: false
     RateLimitExceeded:
       description: Rate limit exceeded (100 requests per hour)
       content:
@@ -603,3 +731,4 @@ components:
             properties:
               error:
                 type: string
+            additionalProperties: false
