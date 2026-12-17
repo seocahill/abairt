@@ -1,0 +1,86 @@
+{
+  "paths": {
+    "/api/transcriptions": [
+      "get"
+    ],
+    "/api/island_context": [
+      "post"
+    ],
+    "/api/transcriptions/{id}": [
+      "get"
+    ],
+    "/api/voice_recordings": [
+      "get"
+    ],
+    "/api/voice_recordings/{id}": [
+      "get"
+    ],
+    "/api/login_requests": [
+      "post"
+    ],
+    "/api/sessions": [
+      "post"
+    ],
+    "/api/questions": [
+      "post"
+    ],
+    "/api/questions/{id}": [
+      "get"
+    ]
+  },
+  "schemas": {
+    "RecordingTranscript": [
+      "id",
+      "title",
+      "duration_seconds",
+      "dialect_region",
+      "audio_url",
+      "lines"
+    ],
+    "RecordingSummary": [
+      "id",
+      "title",
+      "duration_seconds",
+      "dialect_region",
+      "lines_count",
+      "audio_url"
+    ],
+    "Question": [
+      "id",
+      "status",
+      "asker_label",
+      "created_at",
+      "sent_at",
+      "answered_at",
+      "audio_url",
+      "answer_audio_url"
+    ],
+    "Transcription": [
+      "id",
+      "word_or_phrase",
+      "translation",
+      "region_id",
+      "region_start",
+      "region_end",
+      "updated_at",
+      "audio_url",
+      "speaker",
+      "voice_recording"
+    ],
+    "Speaker": [
+      "id",
+      "name",
+      "dialect"
+    ],
+    "VoiceRecording": [
+      "id",
+      "title",
+      "external_id"
+    ],
+    "Pagination": [
+      "page",
+      "per_page",
+      "total"
+    ]
+  }
+}
