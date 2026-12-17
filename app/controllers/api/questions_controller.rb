@@ -27,7 +27,7 @@ module Api
       question.audio.attach(params[:audio])
       if question.save
         SendQuestion.new(question).call
-        render json: serialize(question), status: :created
+        render_with_attribution(serialize(question), status: :created)
       else
         render json: {errors: question.errors.full_messages}, status: :unprocessable_content
       end
@@ -35,7 +35,7 @@ module Api
 
     # GET /api/questions/:id
     def show
-      render json: serialize(current_api_user.questions.find(params[:id]))
+      render_with_attribution(serialize(current_api_user.questions.find(params[:id])))
     rescue ActiveRecord::RecordNotFound
       render json: {error: "Not found"}, status: :not_found
     end

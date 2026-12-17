@@ -17,21 +17,10 @@ module Api
 
       entries = IslandContextService.new(description, limit: params[:limit]).call
 
-      render json: {
-        entries: serialize_entries(entries),
+      render_with_attribution({
+        entries: Api::TranscriptionSerializer.new(entries, params: link_params).serializable_hash,
         meta: { count: entries.size }
-      }
-    end
-
-    private
-
-    def serialize_entries(entries)
-      entries.map do |entry|
-        Api::TranscriptionSerializer.new(
-          entry,
-          params: { url_helper: method(:url_for), host: request.host_with_port }
-        ).serializable_hash
-      end
+      })
     end
   end
 end

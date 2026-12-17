@@ -69,6 +69,7 @@ gem "flipper-ui", "~> 1.5"
 group :test do
   gem 'mocha'
   gem 'rails-controller-testing'
+  gem 'openapi_first', '~> 4.6'
 end
 
 # Development and test gems
