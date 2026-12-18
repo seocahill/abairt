@@ -16,7 +16,7 @@ module Api
       user.regenerate_login_token # the link cannot be used again
       user.regenerate_api_token if user.api_token.blank?
 
-      render json: {api_token: user.api_token, name: user.name}
+      render_with_attribution({api_token: user.api_token, name: user.name})
     end
   end
 end

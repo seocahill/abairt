@@ -4,6 +4,7 @@
 # assistant can find prior translations, related phrasings and a speaker's other entries.
 class SearchDictionaryEntriesTool < ApplicationTool
   tool_name "search_dictionary_entries"
+  title "Search dictionary entries"
   description "Search the abairt Irish-language corpus (confirmed and unconfirmed) for entries " \
               "matching a query in Irish or English. Optionally filter by dialect, speaker, tag, " \
               "accuracy status or whether audio is attached."
@@ -19,6 +20,7 @@ class SearchDictionaryEntriesTool < ApplicationTool
     },
     required: ["query"]
   )
+  annotations(**READS)
 
   def self.call(query:, server_context:, dialect: nil, speaker_id: nil, tag: nil,
     accuracy_status: nil, has_audio: nil, limit: 20)

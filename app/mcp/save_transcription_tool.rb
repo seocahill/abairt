@@ -12,6 +12,7 @@ class SaveTranscriptionTool < ApplicationTool
                    "a person to use or dismiss; if used, the English translation may need review."
 
   tool_name "save_transcription"
+  title "Correct an entry's Irish"
   description <<~DESC
     Correct the Irish (word_or_phrase) of a dictionary entry from a recording. Always make your correction: it is never lost, and it is kept in one of two ways.
 
@@ -32,6 +33,7 @@ class SaveTranscriptionTool < ApplicationTool
     },
     required: ["id", "expected_text", "word_or_phrase"]
   )
+  annotations(**WRITES, idempotent_hint: true)
 
   def self.call(id:, expected_text:, word_or_phrase:, server_context:)
     guard do

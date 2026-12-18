@@ -1,0 +1,57 @@
+<%# One word or phrase on Words (flag redesign): hear it, read it, see who
+    said it and where. Editing in place, playback and text-to-speech work as
+    before. %>
+<div id="dictionary_entry_<%= entry.id %>" class="flex gap-4 px-4 py-4 sm:px-5">
+  <div class="shrink-0 pt-1">
+    <% if entry.media.attached? %>
+      <button type="button" aria-label="Play" class="flex h-11 w-11 items-center justify-center rounded-full bg-moss text-white hover:bg-moss-deep"
+              data-controller="audio-player" data-action="audio-player#play"
+              data-audio-player-url-value="<%= url_for(entry.media) %>"
+              data-audio-player-transcription-value="<%= entry.word_or_phrase %>"
+              data-audio-player-translation-value="<%= entry.translation %>">
+        <svg class="ml-0.5 h-4 w-4" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"></path></svg>
+      </button>
+    <% elsif current_user %>
+      <button type="button" aria-label="Play with text-to-speech" title="Generate speech using TTS"
+              class="flex h-11 w-11 items-center justify-center rounded-full border border-dashed border-rule-strong text-ink-3 hover:border-moss hover:text-moss"
+              data-controller="entry" data-action="entry#synth" data-audio-text="<%= entry.word_or_phrase %>" data-entry-id="<%= entry.id %>">
+        <svg class="ml-0.5 h-4 w-4" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"></path></svg>
+      </button>
+    <% else %>
+      <span class="flex h-11 w-11 items-center justify-center rounded-full border border-rule text-rule-strong" title="No recording of this one yet">
+        <svg class="ml-0.5 h-4 w-4" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"></path></svg>
+      </span>
+    <% end %>
+  </div>
+
+  <div class="min-w-0 flex-1">
+    <%= render "dictionary_entries/inline_edit", model: entry, method: :word_or_phrase, current_user: current_user do %>
+      <p <%= lang_attribute(:ga, entry.word_or_phrase) %> class="font-display text-[21px] leading-snug text-moss-deep"><%= entry.word_or_phrase.presence || "Add word or phrase" %></p>
+    <% end %>
+    <%= render "dictionary_entries/inline_edit", model: entry, method: :translation, current_user: current_user do %>
+      <p <%= lang_attribute(:en, entry.translation) %> class="mt-0.5 text-[15px] text-ink-2"><%= entry.translation.presence || "Add translation" %></p>
+    <% end %>
+
+    <% meta = [] %>
+    <% if entry.speaker && !entry.speaker.temporary? %>
+      <% meta << link_to(entry.speaker.name, user_path(entry.speaker), class: "text-ink-2 underline decoration-rule-strong hover:text-moss", data: {turbo_frame: "_top"}) %>
+    <% end %>
+    <% if entry.voice_recording %>
+      <% where = safe_join([tag.span(entry.voice_recording.title.to_s.truncate(48), lang: "ga"), (" at #{format_duration(entry.region_start)}" if entry.region_start)].compact) %>
+      <% meta << link_to(where, (search_to_moment? && entry.region_start ? voice_recording_path(entry.voice_recording, t: entry.region_start.to_f) : voice_recording_path(entry.voice_recording)),
+            class: "underline decoration-rule-strong hover:text-moss", data: {turbo_frame: "_top"}) %>
+    <% end %>
+    <% meta << tag.span("checked", class: "text-moss") if entry.confirmed? %>
+    <% meta << link_to("Versions", dictionary_entry_path(entry), class: "hover:text-moss", data: {turbo_frame: "_top"}) %>
+    <p class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-ink-3"><%= safe_join(meta, tag.span("·", aria: {hidden: true})) %></p>
+
+    <% if entry.tags.any? %>
+      <div class="mt-2 flex flex-wrap gap-1">
+        <% entry.tags.each do |tag| %>
+          <%= link_to tag.name, dictionary_entries_path(tag: tag.name, search: params[:search], media: params[:media]),
+                class: "inline-flex min-h-6 items-center rounded-full bg-paper-2 px-2 text-xs text-ink-2 hover:bg-rule" %>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+</div>

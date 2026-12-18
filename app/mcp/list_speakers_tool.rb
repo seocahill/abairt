@@ -4,6 +4,7 @@
 # who produced an entry and how their dialect shapes it.
 class ListSpeakersTool < ApplicationTool
   tool_name "list_speakers"
+  title "List speakers"
   description "List users in the corpus with their dialect and role. Optionally filter by dialect, " \
               "role or a name search."
   input_schema(
@@ -15,6 +16,7 @@ class ListSpeakersTool < ApplicationTool
     },
     required: []
   )
+  annotations(**READS)
 
   def self.call(server_context:, query: nil, dialect: nil, role: nil, limit: 30)
     guard do

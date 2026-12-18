@@ -1,0 +1,13 @@
+<%# The footer of the redesign's home and about pages (flag redesign). %>
+<% content_for :footer do %>
+  <footer class="border-t border-rule bg-paper-2">
+    <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-6 px-4 py-7 text-sm text-ink-2 sm:px-6 lg:px-10">
+      <span>Speech recognition by <a href="https://abair.ie" class="underline">ABAIR</a> · with <a href="https://turassiar.ie/" class="underline">Turas Siar</a>, <a href="http://focailfholaithe.fng.ie/counties/maigh-eo" class="underline">Focail Fholaithe</a> and <a href="https://www.gaeilgeiorrais.ie/" class="underline">Gaeilge Iorrais</a></span>
+      <span class="flex gap-5">
+        <%= link_to "About", about_path, class: "underline" %>
+        <a href="https://github.com/seocahill/abairt/blob/master/docs/privacy.md" class="underline">Privacy</a>
+        <a href="https://github.com/seocahill/abairt" class="underline">GitHub</a>
+      </span>
+    </div>
+  </footer>
+<% end %>

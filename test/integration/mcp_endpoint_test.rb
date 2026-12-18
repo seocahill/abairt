@@ -57,6 +57,43 @@ class McpEndpointTest < ActionDispatch::IntegrationTest
     end
   end
 
+  READ_ONLY_TOOLS = %w[search_dictionary_entries get_dictionary_entry list_recent_transcriptions context_search
+    get_voice_recording list_voice_recordings get_speaker list_speakers list_tags list_locations get_location
+    list_rejected_suggestions].freeze
+  IDEMPOTENT_WRITES = %w[save_translation set_entry_accuracy tag_entry update_location save_transcription].freeze
+  OTHER_WRITES = %w[create_dictionary_entry create_location append_entry_note].freeze
+
+  test "tools/list gives every tool a title and annotations saying whether it only reads" do
+    post "/mcp", params: rpc("tools/list"), headers: json_headers("Bearer #{@token.token}")
+    assert_response :success
+
+    tools = mcp_result(response).fetch("tools").index_by { |tool| tool["name"] }
+    assert_equal (READ_ONLY_TOOLS + ["rerun_abair_asr"] + IDEMPOTENT_WRITES + OTHER_WRITES).sort, tools.keys.sort
+    assert tools.values.all? { |tool| tool["title"].present? }, "every tool has a title"
+
+    read = {"readOnlyHint" => true, "destructiveHint" => false, "idempotentHint" => true, "openWorldHint" => false}
+    READ_ONLY_TOOLS.each { |name| assert_equal read, tools.fetch(name)["annotations"], name }
+    assert_equal read.merge("openWorldHint" => true), tools.fetch("rerun_abair_asr")["annotations"]
+
+    write = {"readOnlyHint" => false, "destructiveHint" => false, "openWorldHint" => false}
+    IDEMPOTENT_WRITES.each { |name| assert_equal write.merge("idempotentHint" => true), tools.fetch(name)["annotations"], name }
+    OTHER_WRITES.each { |name| assert_equal write.merge("idempotentHint" => false), tools.fetch(name)["annotations"], name }
+
+    assert_equal "Save a translation", tools.fetch("save_translation")["title"]
+  end
+
+  test "a translation saved over /mcp is recorded against the admin, through the assistant" do
+    entry = dictionary_entries(:one)
+
+    post "/mcp",
+      params: rpc("tools/call", name: "save_translation", arguments: {id: entry.id, translation: "Over the wire"}),
+      headers: json_headers("Bearer #{@token.token}")
+    assert_response :success
+
+    version = entry.versions.last
+    assert_equal [@admin.id.to_s, AssistantAttribution::VIA_TOOL], [version.whodunnit, version.via]
+  end
+
   test "get_dictionary_entry exposes the entry audio blob url" do
     entry = dictionary_entries(:one)
     entry.media.attach(io: StringIO.new("audio"), filename: "entry.mp3", content_type: "audio/mpeg")

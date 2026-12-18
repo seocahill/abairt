@@ -4,6 +4,7 @@
 # fix, or checking a place doesn't exist before creating it.
 class ListLocationsTool < ApplicationTool
   tool_name "list_locations"
+  title "List locations"
   description "List locations (places speakers and recordings come from), by dialect region then " \
               "name, with how many recordings each is linked to. Filter by a name or Irish name " \
               "substring, dialect region or location type."
@@ -16,6 +17,7 @@ class ListLocationsTool < ApplicationTool
     },
     required: []
   )
+  annotations(**READS)
 
   def self.call(server_context:, query: nil, dialect_region: nil, location_type: nil, limit: 50)
     guard do

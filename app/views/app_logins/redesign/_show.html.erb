@@ -1,0 +1,5 @@
+<%# The landing page for an app sign-in link opened in a browser (flag redesign). %>
+<%= render layout: "shared/redesign/auth_card", locals: {title: "Sign in to the Abairt app"} do %>
+  <p class="text-[15px] leading-relaxed text-ink-2">Open this link on the Android phone where you asked for it, with the Abairt app installed, and it signs you in.</p>
+  <p class="mt-3 text-[15px] leading-relaxed text-ink-2">The link works once, for fifteen minutes. If it has run out, ask for another in the app. <%= link_to "Get the app", root_path(anchor: "android"), class: "text-moss underline" %>.</p>
+<% end %>

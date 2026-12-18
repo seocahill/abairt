@@ -3,6 +3,7 @@ require_relative "../config/environment"
 require "rails/test_help"
 require "mocha/minitest"
 require "httparty"
+require_relative "support/api_contract"
 
 # Set default URL options for route helpers (used by url_for)
 Rails.application.routes.default_url_options = { host: 'localhost', port: 3000 }

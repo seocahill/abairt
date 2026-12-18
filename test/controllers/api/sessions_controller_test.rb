@@ -17,6 +17,15 @@ module Api
       assert_equal @user.name, body["name"]
     end
 
+    test "takes the token as JSON, as the Android app sends it, and credits Abairt" do
+      post api_sessions_path, params: {token: link_token}, as: :json
+
+      assert_response :success
+      body = response.parsed_body
+      assert_equal [@user.reload.api_token, @user.name], body.values_at("api_token", "name")
+      assert_equal "https://abairt.com", body.dig("attribution", "url")
+    end
+
     test "the API token works on the recordings API" do
       post api_sessions_path, params: {token: link_token}
       token = JSON.parse(response.body)["api_token"]

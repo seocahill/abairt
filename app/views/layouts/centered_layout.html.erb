@@ -15,11 +15,11 @@
     <%= javascript_importmap_tags %>
     <%= listening_controller_preload_tags %>
   </head>
-  <body>
+  <body<% if redesign? %> class="rd"<% end %>>
     <%= render "skip_link" if a11y_basics? %>
     <div class="mx-auto">
       <!-- Navbar -->
-      <%= render "nav" %>
+      <%= render(redesign? ? "nav_redesign" : "nav") %>
 
       <!-- Flash Messages -->
       <%= render "flash" %>

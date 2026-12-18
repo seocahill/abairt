@@ -34,4 +34,19 @@ class LineContextTest < ActiveSupport::TestCase
     @lines.first.update_columns(region_start: nil, region_end: nil)
     assert_nil LineContext.new([@recording.id]).around(@lines.first.reload)
   end
+
+  test "neighbour_ids are the lines either side, in time order, without the line itself" do
+    assert_equal [@lines[0], @lines[1], @lines[3], @lines[4]].map(&:id), @context.neighbour_ids(@lines[2], lines: 3)
+    assert_equal [@lines[1], @lines[3]].map(&:id), @context.neighbour_ids(@lines[2], lines: 1)
+  end
+
+  test "neighbour_ids stop at the ends without wrapping" do
+    assert_equal @lines[1..3].map(&:id), @context.neighbour_ids(@lines.first)
+    assert_equal @lines[1..3].map(&:id), @context.neighbour_ids(@lines.last)
+  end
+
+  test "neighbour_ids are empty for a line with no times" do
+    @lines.first.update_columns(region_start: nil, region_end: nil)
+    assert_equal [], LineContext.new([@recording.id]).neighbour_ids(@lines.first.reload)
+  end
 end

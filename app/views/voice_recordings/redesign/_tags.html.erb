@@ -1,0 +1,49 @@
+<%# Every topic the recordings are tagged with (flag redesign), as chips to
+    browse by count or name, by letter, or by searching. %>
+<% keep = {search: params[:search], order: params[:order]} %>
+<div class="mx-auto max-w-5xl px-4 py-8 font-ui sm:px-6">
+  <%= link_to "← Listen", voice_recordings_path, class: "text-sm text-moss underline" %>
+  <h1 class="mt-3 font-display text-4xl font-normal text-moss-deep">Topics</h1>
+  <p class="mt-1 text-sm text-ink-3">What the recordings are about. Pick one to hear every recording on it.</p>
+
+  <%= form_tag tags_voice_recordings_path, method: :get, role: "search", class: "mt-5 flex flex-wrap gap-2" do %>
+    <%= hidden_field_tag :letter, params[:letter] if params[:letter].present? %>
+    <label class="flex min-h-12 min-w-0 flex-[1_1_18rem] items-center gap-3 rounded-xl border-[1.5px] border-moss bg-white px-4">
+      <svg class="h-5 w-5 shrink-0 text-ink-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+      <span class="sr-only">Find a topic</span>
+      <%= search_field_tag :search, params[:search], placeholder: "Find a topic", class: "h-full min-w-0 flex-1 border-0 bg-transparent p-0 text-base focus:ring-0" %>
+    </label>
+    <%= label_tag :order, "Sort by", class: "sr-only" %>
+    <%= select_tag :order, options_for_select([["Most used", "count"], ["A to Z", "name"]], params[:order] || "count"),
+          class: "min-h-12 rounded-xl border border-rule-strong bg-white px-3 text-sm text-ink-2 focus:border-moss focus:ring-moss" %>
+    <%= submit_tag "Find", name: nil, class: "min-h-12 cursor-pointer rounded-xl bg-moss px-5 text-sm font-medium text-white hover:bg-moss-deep" %>
+  <% end %>
+
+  <nav class="mt-4 flex flex-wrap gap-1" aria-label="By first letter">
+    <% (["All"] + ("A".."Z").to_a).each do |letter| %>
+      <% current = (letter == "All" ? params[:letter].blank? : params[:letter] == letter) %>
+      <%= link_to letter, tags_voice_recordings_path(keep.merge(letter: (letter == "All" ? nil : letter))), aria: {current: (current ? "true" : nil)},
+            class: ["inline-flex min-h-9 min-w-9 items-center justify-center rounded-full px-2 text-sm", current ? "bg-moss text-white" : "text-ink-2 hover:bg-paper-2"] %>
+    <% end %>
+  </nav>
+
+  <ul class="mt-6 flex flex-wrap gap-2">
+    <% @tags.each do |tag| %>
+      <li>
+        <%= link_to voice_recordings_path(tag: tag.name), class: "inline-flex min-h-11 items-center gap-2 rounded-full border border-rule bg-white px-4 text-[15px] text-ink hover:border-moss" do %>
+          <%= tag.name %> <span class="text-sm text-ink-3 tabular-nums"><%= number_with_delimiter(tag.taggings_count) %></span>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+  <% if @tags.empty? %>
+    <p class="mt-4 text-sm text-ink-2">No topics match.</p>
+  <% end %>
+
+  <% if @pagy.next %>
+    <p class="mt-8 text-center">
+      <%= link_to "More topics", tags_voice_recordings_path(keep.merge(page: @pagy.next, letter: params[:letter])),
+            class: "inline-flex min-h-11 items-center rounded-full border border-rule-strong bg-white px-6 text-sm hover:border-moss" %>
+    </p>
+  <% end %>
+</div>

@@ -1,4 +1,7 @@
 <% content_for(:page_title, "Dictionary") %>
+<% if redesign? %>
+<%= render "dictionary_entries/redesign/index" %>
+<% else %>
 <!-- Main Container -->
 <div class="flex flex-col md:flex-row min-h-screen">
   <!-- Left Side - Tags -->
@@ -143,3 +146,4 @@
     </div>
   </div>
 </div>
+<% end %>

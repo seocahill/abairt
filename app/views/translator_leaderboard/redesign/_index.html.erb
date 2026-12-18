@@ -1,0 +1,19 @@
+<%# The people who translate the lines (flag redesign), most translations first. %>
+<div class="mx-auto max-w-3xl px-4 py-8 font-ui sm:px-6">
+  <h1 class="font-display text-4xl font-normal text-moss-deep">Translators</h1>
+  <p class="mt-1 text-sm text-ink-3">The people who put the lines into English, most translations first.</p>
+  <ol class="mt-6 divide-y divide-rule rounded-2xl border border-rule bg-white">
+    <% @translators.each_with_index do |translator, index| %>
+      <li>
+        <%= link_to translator_leaderboard_path(translator), class: "flex items-center gap-4 px-5 py-4 hover:bg-paper" do %>
+          <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold tabular-nums <%= index < 3 ? "bg-gorse text-moss-deep" : "bg-paper-2 text-ink-2" %>"><%= index + 1 %></span>
+          <span class="min-w-0 flex-1 font-display text-xl text-moss-deep"><%= translator.name %></span>
+          <span class="text-right">
+            <span class="block font-display text-2xl leading-none text-moss-deep tabular-nums"><%= number_with_delimiter(translator.translation_count) %></span>
+            <span class="text-xs text-ink-3"><%= "translation".pluralize(translator.translation_count) %></span>
+          </span>
+        <% end %>
+      </li>
+    <% end %>
+  </ol>
+</div>

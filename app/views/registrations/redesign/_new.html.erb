@@ -1,0 +1,30 @@
+<%# Sign up (flag redesign): the same form, honeypots and copy as before. %>
+<%= render layout: "shared/redesign/auth_card", locals: {title: "Cláraigh / Sign up"} do %>
+  <%= form_with(model: @user, url: registrations_path, id: "claraigh", class: "space-y-4") do |form| %>
+    <% if @user.errors.any? %>
+      <div id="signup_errors" class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
+        <%= @user.errors.full_messages.to_sentence %>
+      </div>
+    <% end %>
+    <p class="hidden">
+      <label>
+        Don't fill this out if you're human: <input name="bot-field" autocomplete="off" aria-hidden="true">
+      </label>
+    </p>
+    <div style="position: absolute; left: -9999px;">
+      <label>Website (optional): <input name="website" autocomplete="off" tabindex="-1"></label>
+      <label>Phone (optional): <input name="phone" autocomplete="off" tabindex="-1"></label>
+      <label>Company (optional): <input name="company" autocomplete="off" tabindex="-1"></label>
+    </div>
+    <div>
+      <%= form.label :name, "Ainm / Name", class: "mb-1.5 block text-sm font-medium text-ink-2" %>
+      <%= form.text_field :name, required: true, autocomplete: "name", class: "block min-h-12 w-full rounded-lg border border-rule-strong bg-white px-3.5 text-base text-ink placeholder:text-ink-3 focus:border-moss focus:ring-moss" %>
+    </div>
+    <div>
+      <%= form.label :email, "Ríomhphost / Email", class: "mb-1.5 block text-sm font-medium text-ink-2" %>
+      <%= form.email_field :email, required: true, autocomplete: "email", class: "block min-h-12 w-full rounded-lg border border-rule-strong bg-white px-3.5 text-base text-ink placeholder:text-ink-3 focus:border-moss focus:ring-moss" %>
+    </div>
+    <button class="flex min-h-12 w-full cursor-pointer items-center justify-center rounded-lg bg-moss px-4 text-[15px] font-medium text-white hover:bg-moss-deep">Cláraigh / Sign up</button>
+  <% end %>
+  <p class="mt-6 text-center text-sm text-ink-2">Already have an account? <%= link_to "Sign in", login_path, class: "text-moss underline" %></p>
+<% end %>

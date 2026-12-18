@@ -4,6 +4,7 @@
 # and named speakers tied to it.
 class GetLocationTool < ApplicationTool
   tool_name "get_location"
+  title "Get a location"
   description "Fetch a location by id with its parent, the places within it, how many recordings " \
               "are linked to it and the named speakers heard in them."
   input_schema(
@@ -12,6 +13,7 @@ class GetLocationTool < ApplicationTool
     },
     required: ["id"]
   )
+  annotations(**READS)
 
   def self.call(id:, server_context:)
     guard do

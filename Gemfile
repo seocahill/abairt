@@ -6,7 +6,7 @@ git_source(:github) { |repo| "https://github.com/#{repo}.git" }
 # Essential gems
 ruby '~> 3.4'
 gem 'bcrypt', '~> 3.1.7'
-gem 'puma', '~> 8.1'
+gem 'puma', '~> 8.2'
 gem 'rails', '~> 8.1.0'
 gem 'minitest', '~> 6.1'
 gem 'redis', '~> 6.1'
@@ -73,6 +73,7 @@ group :test do
   gem 'capybara'
   gem 'cuprite', require: false
   gem 'capybara_accessibility_audit'
+  gem 'openapi_first', '~> 4.6'
 end
 
 # Development and test gems

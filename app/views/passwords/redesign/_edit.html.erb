@@ -1,0 +1,18 @@
+<%# Set or change your password (flag redesign). The copy is the owner's. %>
+<%= render layout: "shared/redesign/auth_card", locals: {title: "Socraigh focal faire", intro: "Le focal faire, is féidir leat síniú isteach ón bhfón gan dul ag lorg nasc sa ríomhphost."} do %>
+  <% if @errors.present? %>
+    <div class="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800" role="alert"><%= @errors.to_sentence %></div>
+  <% end %>
+  <%= form_with model: current_user, url: password_path, method: :patch, class: "space-y-4" do |form| %>
+    <div>
+      <%= form.label :password, "Focal faire", class: "mb-1.5 block text-sm font-medium text-ink-2" %>
+      <%= form.password_field :password, autocomplete: "new-password", required: true, class: "block min-h-12 w-full rounded-lg border border-rule-strong bg-white px-3.5 text-base text-ink placeholder:text-ink-3 focus:border-moss focus:ring-moss" %>
+      <p class="mt-1 text-xs text-ink-3">8 gcarachtar ar a laghad.</p>
+    </div>
+    <div>
+      <%= form.label :password_confirmation, "Arís", class: "mb-1.5 block text-sm font-medium text-ink-2" %>
+      <%= form.password_field :password_confirmation, autocomplete: "new-password", required: true, class: "block min-h-12 w-full rounded-lg border border-rule-strong bg-white px-3.5 text-base text-ink placeholder:text-ink-3 focus:border-moss focus:ring-moss" %>
+    </div>
+    <%= form.submit "Sábháil", class: "flex min-h-12 w-full cursor-pointer items-center justify-center rounded-lg bg-moss px-4 text-[15px] font-medium text-white hover:bg-moss-deep" %>
+  <% end %>
+<% end %>

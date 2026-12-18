@@ -4,6 +4,7 @@
 # reviewed/edited before confirmation.
 class CreateDictionaryEntryTool < ApplicationTool
   tool_name "create_dictionary_entry"
+  title "Create a dictionary entry"
   description "Create a new (unconfirmed) dictionary entry. Optionally attach it to a speaker and " \
               "a source voice recording."
   input_schema(
@@ -15,6 +16,7 @@ class CreateDictionaryEntryTool < ApplicationTool
     },
     required: ["word_or_phrase"]
   )
+  annotations(**WRITES, idempotent_hint: false)
 
   def self.call(word_or_phrase:, server_context:, translation: nil, speaker_id: nil, voice_recording_id: nil)
     guard do
@@ -27,7 +29,9 @@ class CreateDictionaryEntryTool < ApplicationTool
         owner: user,
         translator: (translation.present? ? user : nil)
       )
-      entry.save!
+      authorize!(user, entry, :create?)
+
+      as_assistant(user) { entry.save! }
       ok(Mcp::EntryDetailSerializer.new(entry, params: {host: host(server_context)}).serializable_hash)
     end
   end
