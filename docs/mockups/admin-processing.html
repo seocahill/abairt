@@ -1,0 +1,70 @@
+<!-- Mockup for the "Processing" filter on the admin Recordings page (lens 1, 2026-12-21).
+     Built from app/views/admin/recordings/index.html.erb: the same admin_page_header,
+     admin_filter_link pills, admin-table and admin_button_class(:secondary).
+     Only the new parts are shown; the other filters and columns are unchanged.
+     Admin-only, so no flag. -->
+
+<!-- Filter pills: "Processing" added after "Unnamed voices"; its count badge only when > 0 -->
+<div class="mb-4 flex flex-wrap items-center gap-2">
+  <a class="admin-filter-link">Needs checking</a>
+  <a class="admin-filter-link">Unnamed voices</a>
+  <a class="admin-filter-link" aria-current="page">Processing
+    <span class="rounded-full bg-gorse px-2 py-0.5 text-xs font-semibold tabular-nums text-moss-deep">2</span></a>
+  <a class="admin-filter-link">All</a>
+</div>
+
+<!-- abair.ie key status, shown on the Processing filter only. Cached 10 minutes.
+     Same card as the "whole corpus" section above the table. -->
+<section class="mb-6 rounded-2xl border border-rule bg-white p-5" aria-label="abair.ie" data-testid="abair-status">
+  <p class="text-sm text-ink-2">abair.ie key: <strong>developer</strong> tier · <strong>412</strong> requests left today</p>
+  <!-- When the status call fails instead: -->
+  <p class="text-sm text-ink-3">Couldn't reach abair.ie just now. <a class="underline" href="https://status.abair.ie/status/main">status.abair.ie</a></p>
+</section>
+
+<div class="admin-table-wrap">
+  <table class="admin-table">
+    <thead>
+      <tr>
+        <th>Recording</th>
+        <th>Stage</th>
+        <th>abair.ie job</th>
+        <th>Last error</th>
+        <th><span class="sr-only">Actions</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr data-testid="processing-row">
+        <td class="min-w-72"><a class="font-display text-base text-moss-deep hover:underline" lang="ga">‹title as stored›</a></td>
+        <td><span class="rounded-full bg-gorse-soft px-2 py-0.5 text-xs font-medium text-[#7a5a10]">Transcribing · 12 min</span></td>
+        <td class="tabular-nums">4471</td>
+        <td class="text-ink-3">—</td>
+        <td></td>
+      </tr>
+      <tr data-testid="processing-row">
+        <td class="min-w-72"><a class="font-display text-base text-moss-deep hover:underline" lang="ga">‹title as stored›</a></td>
+        <td><span class="rounded-full bg-[#fde8e8] px-2 py-0.5 text-xs font-medium text-[#8a1c1c]">Failed</span>
+            <span class="mt-0.5 block text-xs text-ink-3">Next automatic try in about 4 h</span></td>
+        <td class="tabular-nums">4468</td>
+        <td class="max-w-sm text-sm">Abair API 503: Service Unavailable
+            <span class="block text-xs text-ink-3">21 Dec, 09:14</span></td>
+        <td>
+          <!-- button_to admin_recording_processing_path(recording), method: :post -->
+          <button class="admin-button-secondary min-h-11">Try again now</button>
+        </td>
+      </tr>
+      <tr data-testid="processing-row">
+        <td class="min-w-72"><a class="font-display text-base text-moss-deep hover:underline" lang="ga">‹title as stored›</a></td>
+        <td><span class="rounded-full bg-gorse-soft px-2 py-0.5 text-xs font-medium text-[#7a5a10]">Making lines · 412 of 730</span></td>
+        <td class="tabular-nums">4470</td>
+        <td class="text-ink-3">—</td>
+        <td></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- Empty state, same paragraph as the other filters -->
+<p class="rounded-xl border border-rule bg-white p-6 text-sm text-ink-3">Nothing is processing, and nothing has failed.</p>
+
+<!-- Admin inbox (app/views/admin/dashboards/show.html.erb): a fourth pill, from AdminInbox,
+     "Processing problems 1", linking to /admin/recordings?show=processing. Same rounded-full pill. -->

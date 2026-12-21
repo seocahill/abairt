@@ -4,43 +4,44 @@ Maintained by the architect (see `ARCHITECT.md`). Owner edits welcome.
 
 ## Now (approved / building)
 
-- New this week (lens 8, ranked):
-  - #280 MCP edits record who made them (`whodunnit` + `via`), `create_dictionary_entry` authorised, `/oauth/register` rate-limited, tool annotations, `docs/mcp.md` complete and tested (tier 1 `auto`)
-  - #281 MCP answers without every segment: an entry ~2 KB instead of 154 KB, recording entries paged (tier 1 `auto`)
-  - #282 API checked against its OpenAPI document in CI (openapi_first), `per_page` clamped, `web_url` + attribution on every item (tier 1 `auto`)
-  - #283 private, versioned training datasets (AudioFolder layout + dataset card), admin download (tier 3, needs the owner)
+- New this week (lens 1, ranked):
+  - #293 pipeline jobs retry network failures (`retry_on`, polynomially longer, 5 attempts), URL imports stop crashing on a missing job class, abair.ie rate limits retried, failure reason kept on the recording (tier 1 `auto`)
+  - #294 deploy-safe transcription: job id saved on submission, re-enqueued 30 s checks instead of 40-minute sleeps, dead `wait_for_segments` loop removed (tier 1 `auto`)
+  - #295 admin Recordings "Processing" filter: stage, error, abair.ie quota, Try again now, inbox count (tier 1 `auto`, admin-only)
+  - #296 name the unnamed voices with a Pap Ó Murchú voiceprint (pyannoteAI identify), admin confirms each (tier 3, needs the owner)
+- Last week's #280, #281, #282 shipped (#285, #286, #290); security bumps #291 (#292)
 - #276 axe in CI (#261): built, `needs-human` because it changes `.github/workflows` (the owner merges)
-- #274 two unnamed icon controls (found by the axe check), #275 retire f258/f259/f260 once on for everyone: builder-filed, unlabelled, waiting for the owner to triage
+- #274 two unnamed icon controls, #275 retire f258/f259/f260 once on for everyone: builder-filed, unlabelled, waiting for the owner to triage
 - #121 simplify users: steps 1, 2 and 4 shipped; step 3 `blocked` on the owner's A/B answer
 - #250 restore check from the S3 copy (owner's backlog, unlabelled)
 
 ## Next (proposed, awaiting decision)
 
-Tier 3 waiting: #229, #283 (2 of a maximum of 6). `auto` unbuilt: #121 (blocked), #280, #281, #282 (4 of 6).
+Tier 3 waiting: #229, #283, #296 (3 of a maximum of 6). `auto` unbuilt: #121 (blocked), #261 (built as #276), #293, #294, #295 (5 of 6).
 
 Owner-only actions:
-1. Merge #276 (axe gate in CI) if you're happy for it to gate deploys
-2. Switch on `f258_a11y_basics`, `f259_line_editing`, `f260_accessible_player` (axe finds every public page clean with them on); then #275 retires them
-3. #229: approve, and choose A or B for speaker edits; #283: approve, ASR or Pap Ó Murchú TTS first
-4. Triage #274 (suggest `auto`: small, found by CI)
-5. Switch off Cloudflare Web Analytics on abairt.com (asked since 2026-11-23)
-6. Optional Cloudflare Cache Rule for `assets.abairt.com` (from #188)
-7. Flag rollouts: `f170_search_to_moment`, `f172_place_pages`, `f140_check_mode`, `f121_simple_signup`, `f171_mutation_search`, `f133_retranscribe`, and your own `redesign`
-8. Flag cleanup: say whether `f81_listening_controls`, `f82_moment_links`, `f125_early_play` and `f126_android_version` are on for everyone
-
-Shipped since last update:
-- #258 page basics (#267), #259 line editing (#268), #260 accessible player and video captions (#271), all dark behind their flags
-- #207 recordings filters and search in a fraction of a second (#263)
-- websocket-driver 0.9.2 (#264), Dependabot minor/patch groups (#269, #270)
-- Owner's own: `rerun_abair_asr` (#257), MCP locations (#266), admin transcription runs (#265), assistant suggestions as a tab with reject reasons (#272, #273), the redesign behind `redesign` (#277, #278) and an about page (#279)
+1. #296: approve, and pick (or let the builder offer) 30 s of Pap from #207 for the voiceprint
+2. #283: approve, ASR or Pap Ó Murchú TTS first
+3. Merge #276 (axe gate in CI) if you're happy for it to gate deploys
+4. Switch on `f258_a11y_basics`, `f259_line_editing`, `f260_accessible_player`; then #275 retires them
+5. #229: approve, and choose A or B for speaker edits
+6. Triage #274 (suggest `auto`)
+7. Reconnect Sentry for these sessions (refused three weeks running)
+8. Switch off Cloudflare Web Analytics on abairt.com (asked since 2026-11-23)
+9. Optional Cloudflare Cache Rule for `assets.abairt.com` (from #188)
+10. Flag rollouts: `f170_search_to_moment`, `f172_place_pages`, `f140_check_mode`, `f121_simple_signup`, `f171_mutation_search`, `f133_retranscribe`, and your own `redesign`
+11. Flag cleanup: say whether `f81_listening_controls`, `f82_moment_links`, `f125_early_play` and `f126_android_version` are on for everyone
 
 ## Later (ideas not yet worth a proposal)
 
 - Browser hardening (lens 6, next): CSP is fully commented out, and so are `force_ssl`/`assume_ssl` (so there is no HSTS; checked live 2026-11-30), `config.hosts` and Permissions-Policy. Start with CSP in report-only mode.
 - Speaker privacy (lens 6, needs the owner): `/users/:id` shows a speaker's "Location" (`address`) to anyone, and `/users` puts every speaker's `lat_lang` on a public map. There are no consent fields. The privacy notice (`docs/privacy.md`, 2023) says "no third-party services", but the app uses Sentry, OpenAI and Mailjet. Account deletion (`UsersController#destroy`) deletes nothing but says it did. See this week's digest question.
-- Pipeline resilience (lens 1): `ApplicationJob` has no retry policy; only 2 of 26 jobs set `retry_on` or `discard_on`. TTS, diarization, Fotheidil, geocoding and OpenAI calls have no HTTP timeouts, and `Api::TextToSpeechController` calls TTS inside the request.
+- Pipeline resilience leftovers (lens 1, after #293/#294): `Api::TextToSpeechController` calls TTS inside the request; `ProcessDiarizationSegmentJob` does snippet, translation, tagging and embedding inline (split into idempotent steps if #293's retries expose partial lines); `ProcessVoiceRecordingEntryJob` translates one line a minute as the safety net.
 - Unpinned `yt-dlp` download in the `Dockerfile` (`releases/latest`), so builds aren't reproducible and there's a supply-chain risk. Pin a version and checksum it.
-- Pipeline failure visibility: add a visible "transcription failed / retrying" state. `ServiceStatus` was retired in #218, so alerts on abair.ie outages need another source. (Lens 1.)
+- Pipeline status for uploaders (lens 1, after #295): the recording page's import badge for non-admin uploaders, if uploads open up beyond the owner.
+- Machine translation is hard-coded to `gpt-4.1` in `TranslationService` with no model recorded per line (the raw output is recoverable from PaperTrail versions). Record provider/model like `AsrHypothesis` if the owner wants MT measured. (Lens 1, ask first.)
+- Speaker reassignment (`VoiceRecordings::SpeakersController#update`) uses `update_all`, so naming a voice leaves no version. Version it, or log it, before #296 makes it common. (Lens 3.)
+- abair.ie API docs (api.abair.ie) are unreachable from these sessions; check whether v4 offers a completion webhook, which would replace #294's polling. (Lens 1.)
 - Review throughput: 0 of 8,601 segments in the 20 newest recordings are checked. A fast review queue for unchecked segments, ordered by low ASR confidence once #75 exists. (Lens 3.)
 - Public dataset release (lens 8, after #283 and consent): a speaker consent record and a public, licensed release (Hugging Face / Zenodo with a DOI) of consented speakers only. Needs the owner's consent design first.
 - Course deep links (lens 8): link a line or recording to the matching Mayo Irish course lesson. Needs the course to expose stable lesson URLs; ask the course repo first.
@@ -72,3 +73,4 @@ Shipped since last update:
 | 2026-11-30 | 6. Security, privacy and reliability | #228 websocket-driver CVE + CI gate (auto), #229 access holes (tier 3), #230 verified backups (auto), #231 Sentry sampling + health check (auto) |
 | 2026-12-07 | 7. Accessibility and design polish | #258 page basics (tier 2), #259 line editing by keyboard and phone (tier 2), #260 accessible player + video captions (tier 2), #261 axe in CI (auto) |
 | 2026-12-14 | 8. Openness and integrations | #280 MCP provenance + annotations + docs (auto), #281 MCP payloads (auto), #282 API contract + attribution (auto), #283 private training datasets (tier 3) |
+| 2026-12-21 | 1. Transcription pipeline | #293 retries + import crash + kept errors (auto), #294 deploy-safe waits (auto), #295 admin Processing filter (auto), #296 voiceprint speaker matching (tier 3) |

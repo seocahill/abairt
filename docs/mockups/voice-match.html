@@ -1,0 +1,37 @@
+<!-- Mockup for "suggest who each unnamed voice is" (lens 1, 2026-12-21, tier 3).
+     Built from app/views/voice_recordings/speakers/index.html.erb: the "Temporary Speakers"
+     card per voice, and the blue "Identified speakers" suggestion button already on that page.
+     Admin-only (VoiceRecordingPolicy#speakers?), so no flag. Only the new parts are shown. -->
+
+<!-- One card per temporary voice, as today -->
+<div class="border p-4 rounded-sm">
+  <h3 class="font-medium">SPEAKER_01_179</h3>
+  <p class="text-sm text-gray-600">142 entries</p>
+
+  <!-- existing sample player stays -->
+  <div class="my-4 p-3 bg-gray-50 rounded-sm">… sample line and &lt;audio controls&gt; …</div>
+
+  <!-- NEW: a voice match, when the identification run found one above the threshold.
+       Same look as the "Identified speakers" buttons (bg-white border-blue-200 rounded-lg). -->
+  <div class="mt-3 rounded-lg border border-blue-200 bg-blue-50 p-3" data-testid="voice-match">
+    <p class="text-sm text-blue-900">
+      Sounds like <strong>Pádraic S. Ó Murchú</strong>
+      <span class="text-xs text-gray-600">· 87% of this voice's time matched · voiceprint from recording 207</span>
+    </p>
+    <div class="mt-2 flex flex-wrap gap-2">
+      <!-- submits the existing update form (PATCH voice_recording_speaker_path) with speaker_id preset -->
+      <button class="min-h-11 rounded-lg border border-blue-200 bg-white px-3 text-sm hover:border-blue-400">Use this speaker</button>
+      <!-- plays 3 of this voice's lines in a row, then the voiceprint sample, to compare by ear -->
+      <button class="min-h-11 rounded-lg border border-gray-200 bg-white px-3 text-sm">Compare by ear</button>
+    </div>
+  </div>
+
+  <!-- No match above the threshold: one grey line, no button -->
+  <p class="mt-3 text-xs text-gray-500">No match among the voiceprints.</p>
+
+  <!-- existing "assign to speaker" search/select form stays below -->
+</div>
+
+<!-- Admin, on the speaker's own page (/users/:id, admins only): voiceprint status
+     "Voiceprint: made 21 Dec from recording 207, 00:12:04–00:12:34 · Make a new one"
+     The sample range is chosen by the admin; nothing is made automatically. -->
