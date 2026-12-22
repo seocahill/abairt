@@ -1,6 +1,10 @@
 class BroadcastEmailJob < ApplicationJob
   queue_as :default
 
+  # Not retried: a dropped connection part way through would send the
+  # broadcast again to everyone it had already reached.
+  retry_on(*TRANSIENT_ERRORS, attempts: 1)
+
   def perform(email_id, user_id = nil)
     email = Email.find(email_id)
 

@@ -3,6 +3,9 @@
 module Asr
   # Sends an audio file to the abair.ie recogniser and returns its text, or nil.
   class AbairClient
+    # The recogniser is busy. Raised for the calling job to retry later (#293).
+    class RateLimited < StandardError; end
+
     URL = "https://phoneticsrv3.lcs.tcd.ie/asr_api/recognise"
     PROVIDER = "abair"
     MODEL = "online2bin"
@@ -30,13 +33,11 @@ module Asr
       response = http.request(request)
       Rails.logger.info("Transcription API response: #{response.code}")
 
-      if %w[429 503].include?(response.code)
-        Rails.logger.warn("API rate limited, sleeping before retry")
-        sleep(5)
-        raise "Rate limited by abair.ie API"
-      end
+      raise RateLimited, "abair.ie API #{response.code}" if %w[429 503].include?(response.code)
 
       JSON.parse(response.body).dig("transcriptions", 0, "utterance")
+    rescue RateLimited
+      raise
     rescue => e
       Rails.logger.error("Transcription failed: #{e.message}")
       nil

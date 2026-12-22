@@ -48,6 +48,11 @@ class TranscriptionRun < ApplicationRecord
     update!(status: :failed, error: "No result after #{ABANDONED_AFTER.inspect}; the job was lost", finished_at: Time.current)
   end
 
+  # Closes the run as failed with its error. The recording is never touched.
+  def fail!(error)
+    update!(status: :failed, error:, finished_at: Time.current)
+  end
+
   # Dismisses every candidate still waiting ("Dismiss run"). Returns how many.
   def dismiss_pending(by:)
     transaction { transcription_candidates.pending.to_a.count { |candidate| candidate.dismiss(by:) } }

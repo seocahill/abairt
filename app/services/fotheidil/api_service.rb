@@ -15,6 +15,12 @@ module Fotheidil
   class ApiService
     class Error < StandardError; end
 
+    # A rate limit or an unavailable gateway: worth retrying (#293). Any other
+    # error, such as "audio already uploaded" or a bad key, is not.
+    class TransientError < Error; end
+
+    TRANSIENT_STATUSES = [429, 502, 503, 504].freeze
+
     BASE_URL = "https://api.abair.ie/v4"
     RECOGNITION_MAX_SECONDS = 30
     RECOGNITION_TIMEOUT = 60
@@ -95,7 +101,8 @@ module Fotheidil
       return if response.success?
 
       message = response.parsed_response.try(:[], "message") || response.body
-      raise Error, "Abair API #{response.code}: #{message}"
+      error_class = TRANSIENT_STATUSES.include?(response.code) ? TransientError : Error
+      raise error_class, "Abair API #{response.code}: #{message}"
     end
 
     def headers

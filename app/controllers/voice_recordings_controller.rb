@@ -220,7 +220,7 @@ class VoiceRecordingsController < ApplicationController
     entry.region_start += 0.01
     respond_to do |format|
       if entry.save
-        entry.create_audio_snippet
+        cut_audio_snippet(entry)
         format.html { redirect_to voice_recording_url(@voice_recording), notice: "New segment added." }
       else
         format.html { redirect_to voice_recording_url(@voice_recording), alert: "Failed to add new segment #{entry.errors.full_messages.join(", ")}." }

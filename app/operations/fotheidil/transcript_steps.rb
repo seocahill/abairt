@@ -3,7 +3,8 @@
 module Fotheidil
   # Steps shared by the operations that wait on a Fotheidil job: poll until the
   # transcript is ready, then keep the well-formed segments. Both read the job
-  # id from ctx[:fotheidil_video_id] and set ctx[:error] when they fail.
+  # id from ctx[:fotheidil_video_id] and set ctx[:error] when they fail. A
+  # network error or rate limit is raised for the job to retry (#293).
   module TranscriptSteps
     # Wait for the Abair API to finish transcribing (can take several minutes)
     def wait_for_transcription(ctx, timeout: 1800, interval: 30, **)
@@ -39,6 +40,8 @@ module Fotheidil
         Rails.logger.debug { "Not transcribed yet, checking again in #{interval}s..." }
         sleep interval
       end
+    rescue *ApplicationJob::TRANSIENT_ERRORS
+      raise
     rescue => e
       ctx[:error] = "Error waiting for transcription: #{e.message}"
       Rails.logger.error ctx[:error]

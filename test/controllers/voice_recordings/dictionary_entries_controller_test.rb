@@ -30,6 +30,19 @@ class VoiceRecordings::DictionaryEntriesControllerTest < ActionDispatch::Integra
     assert_redirected_to voice_recording_url(@voice_recording)
   end
 
+  # #293: a request can't wait for a job retry, so the line is kept without
+  # its transcription, as before the rate limit was raised.
+  test "an abair.ie rate limit while cutting the clip still saves the line" do
+    DictionaryEntry.any_instance.stubs(:create_audio_snippet).raises(Asr::AbairClient::RateLimited, "abair.ie API 429")
+    recording = voice_recordings(:one)
+
+    assert_difference("DictionaryEntry.count") do
+      post voice_recording_dictionary_entries_url(recording), params: {dictionary_entry: {voice_recording_id: recording.id, region_id: 1, region_start: 4.0, region_end: 10.0}}
+    end
+
+    assert_redirected_to voice_recording_url(recording)
+  end
+
   test "should create dictionary_entry with new speaker" do
     translation = SecureRandom.alphanumeric
     assert_difference('DictionaryEntry.count') do

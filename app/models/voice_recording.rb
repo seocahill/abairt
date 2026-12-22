@@ -98,6 +98,16 @@ class VoiceRecording < ApplicationRecord
 
   # Provide direct access to diarization_data JSON fields
   store_accessor :diarization_data, :segments, :source, :fotheidil_video_id, :diarization
+  # Why the transcription pipeline last failed, and when (ISO 8601). Cleared
+  # when it next completes (#293).
+  store_accessor :diarization_data, :last_error, :failed_at
+
+  LAST_ERROR_LENGTH = 500
+
+  # Marks the transcription pipeline failed and keeps the reason on the record.
+  def transcription_failed!(error)
+    update!(diarization_status: "failed", last_error: error.to_s.truncate(LAST_ERROR_LENGTH), failed_at: Time.current.iso8601)
+  end
 
   # Analyze transcript for location/speaker metadata
   def analyze_transcript

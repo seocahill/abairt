@@ -48,8 +48,10 @@ class ProcessDiarizationSegmentJob < ApplicationJob
       user.role = :temporary
     end
 
-    # Create dictionary entry with optional pre-existing transcription
-    entry = DictionaryEntry.create!(
+    # A retry after an abair.ie rate limit (#293) carries on with the line it
+    # already made, still without its Irish, instead of making a second one.
+    # Otherwise create the entry, with the transcription if one was given.
+    entry = unfinished_entry(voice_recording, temp_user, segment_data) || DictionaryEntry.create!(
       speaker: temp_user,
       voice_recording: voice_recording,
       owner: voice_recording.owner,
@@ -74,5 +76,14 @@ class ProcessDiarizationSegmentJob < ApplicationJob
     entry.create_embedding if entry.translation.present?
 
     Rails.logger.info("Created and processed dictionary entry #{entry.id} for segment #{segment_data['start']}-#{segment_data['end']}")
+  end
+
+  private
+
+  def unfinished_entry(voice_recording, speaker, segment_data)
+    DictionaryEntry.find_by(
+      voice_recording:, speaker:, word_or_phrase: [nil, ""],
+      region_start: segment_data["start"], region_end: segment_data["end"]
+    )
   end
 end

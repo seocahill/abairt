@@ -47,4 +47,46 @@ class TranscriptionRerunJobTest < ActiveJob::TestCase
     assert_equal import.concurrency_key, rerun.concurrency_key
     assert_equal 1, TranscriptionRerunJob.concurrency_limit
   end
+
+  # #293
+  test "a network error is retried and the run stays pending with any job id it has" do
+    @run.voice_recording.media.attach(io: File.open(file_fixture("deasaigh.mp3")), filename: "deasaigh.mp3", content_type: "audio/mpeg")
+    @run.update!(fotheidil_video_id: "9001")
+    Fotheidil::ApiService.any_instance.stubs(:transcript).raises(Net::ReadTimeout)
+    Fotheidil::ApiService.any_instance.expects(:submit).never
+
+    assert_no_enqueued_emails do
+      assert_enqueued_with(job: TranscriptionRerunJob, args: [@run.id]) do
+        TranscriptionRerunJob.perform_now(@run.id)
+      end
+    end
+
+    assert_predicate @run.reload, :pending?
+    assert_equal "9001", @run.fotheidil_video_id
+  end
+
+  test "when the retries run out the run fails with the error and the email goes out" do
+    Transcription::RerunOperation.stubs(:call).raises(Fotheidil::ApiService::TransientError, "Abair API 503: Service Unavailable")
+
+    TranscriptionRerunJob.perform_later(@run.id)
+    4.times { perform_enqueued_jobs(only: TranscriptionRerunJob) }
+    assert_predicate @run.reload, :pending?
+
+    assert_enqueued_email_with NotificationsMailer, :transcription_failed, args: [@run.voice_recording, "Re-transcription: Abair API 503: Service Unavailable"] do
+      perform_enqueued_jobs(only: TranscriptionRerunJob)
+    end
+
+    @run.reload
+    assert_predicate @run, :failed?
+    assert_equal "Abair API 503: Service Unavailable", @run.error
+    assert_predicate @run.finished_at, :present?
+    assert_no_enqueued_jobs(only: TranscriptionRerunJob)
+  end
+
+  test "a run that finished while its retry waited is not failed when the retries run out" do
+    @run.update!(status: :ready, fotheidil_video_id: "9001", finished_at: Time.current)
+
+    assert_no_enqueued_emails { TranscriptionRerunJob.new(@run.id).give_up("Abair API 503") }
+    assert_predicate @run.reload, :ready?
+  end
 end

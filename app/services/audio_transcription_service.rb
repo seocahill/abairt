@@ -20,6 +20,8 @@ class AudioTranscriptionService
     if @dictionary_entry.changed?
       @dictionary_entry.save!
     end
+  rescue Asr::AbairClient::RateLimited
+    raise # the calling job retries it (#293)
   rescue => e
     Rails.logger.error("Auto transcription failed: #{e.message}")
     nil

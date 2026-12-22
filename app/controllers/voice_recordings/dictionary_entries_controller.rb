@@ -10,7 +10,7 @@ class VoiceRecordings::DictionaryEntriesController < ApplicationController
 
     respond_to do |format|
       if @dictionary_entry.save
-        @dictionary_entry.create_audio_snippet
+        cut_audio_snippet(@dictionary_entry)
         AutoTagEntryJob.perform_later(@dictionary_entry)
         format.html { redirect_to @dictionary_entry.voice_recording }
         format.json { render json: { id: @dictionary_entry.id, message: 'Dictionary entry created successfully' }, status: :created }

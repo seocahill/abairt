@@ -12,6 +12,12 @@ class TranscriptionRerunJob < ApplicationJob
 
   discard_on ActiveRecord::RecordNotFound
 
+  # A network error or rate limit is retried (see ApplicationJob); once the
+  # retries run out the run fails the way a failed step does (#293).
+  retry_on(*TRANSIENT_ERRORS, wait: :polynomially_longer, attempts: RETRY_ATTEMPTS) do |job, error|
+    job.give_up(error.message)
+  end
+
   def perform(transcription_run_id)
     run = TranscriptionRun.find(transcription_run_id)
     return unless run.pending? # enqueued twice, or already finished
@@ -19,6 +25,20 @@ class TranscriptionRerunJob < ApplicationJob
     result = Transcription::RerunOperation.call(transcription_run: run)
     return if result.success?
 
-    NotificationsMailer.transcription_failed(run.voice_recording, "Re-transcription: #{result[:error]}").deliver_later
+    report_failure(run, result[:error])
+  end
+
+  def give_up(error_message)
+    run = TranscriptionRun.find_by(id: arguments.first)
+    return unless run&.pending?
+
+    run.fail!(error_message)
+    report_failure(run, error_message)
+  end
+
+  private
+
+  def report_failure(run, error_message)
+    NotificationsMailer.transcription_failed(run.voice_recording, "Re-transcription: #{error_message}").deliver_later
   end
 end
