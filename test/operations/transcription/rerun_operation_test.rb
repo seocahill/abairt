@@ -117,6 +117,19 @@ class Transcription::RerunOperationTest < ActiveSupport::TestCase
     assert_equal before, snapshot
   end
 
+  # #293: TranscriptionRerunJob retries it and finds the job id kept.
+  test "a network error while waiting is raised, and the run stays pending with its job" do
+    @api.stubs(:submit).returns(9001)
+    @api.stubs(:transcript).raises(Fotheidil::ApiService::TransientError, "Abair API 503: Service Unavailable")
+
+    assert_raises(Fotheidil::ApiService::TransientError) { rerun }
+
+    @run.reload
+    assert @run.pending?
+    assert_nil @run.error
+    assert_equal "9001", @run.fotheidil_video_id
+  end
+
   test "a failed upload marks the run failed without a job" do
     @api.stubs(:submit).raises(Fotheidil::ApiService::Error, "Abair API 413: too large")
 

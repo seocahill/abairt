@@ -64,4 +64,20 @@ class AudioTranscriptionServiceTest < ActiveSupport::TestCase
     end
     assert_equal "abair", AsrHypothesis.last.provider
   end
+
+  test "an abair.ie rate limit reaches the calling job, which retries it" do
+    Asr::AbairClient.stubs(:transcribe).raises(Asr::AbairClient::RateLimited, "abair.ie API 429")
+    @entry.word_or_phrase = nil
+
+    assert_no_difference "AsrHypothesis.count" do
+      assert_raises(Asr::AbairClient::RateLimited) { @service.process }
+    end
+  end
+
+  test "any other transcription failure still leaves the line as it is" do
+    Asr::AbairClient.stubs(:transcribe).raises("boom")
+    @entry.word_or_phrase = nil
+
+    assert_nil @service.process
+  end
 end

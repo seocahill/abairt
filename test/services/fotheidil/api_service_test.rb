@@ -94,5 +94,27 @@ module Fotheidil
 
       assert_includes error.message, "No Abair API key configured"
     end
+
+    test "a rate limit or unavailable gateway raises a transient error" do
+      [429, 502, 503, 504].each do |code|
+        HTTParty.stubs(:get).returns(stub_response(code:, body: {"message" => "Service Unavailable"}))
+
+        error = assert_raises(ApiService::TransientError) { @service.status(3826) }
+        assert_equal "Abair API #{code}: Service Unavailable", error.message
+      end
+    end
+
+    test "a transient error is still an api error, for callers that rescue Error" do
+      assert_operator ApiService::TransientError, :<, ApiService::Error
+    end
+
+    test "a rejected request raises a plain error, which is not retried" do
+      [400, 401].each do |code|
+        HTTParty.stubs(:post).returns(stub_response(code:, body: {"message" => "Bad request"}))
+
+        error = assert_raises(ApiService::Error) { @service.submit(@file, file_name: "deasaigh.mp3") }
+        assert_not_kind_of ApiService::TransientError, error
+      end
+    end
   end
 end

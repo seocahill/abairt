@@ -237,7 +237,65 @@ module Fotheidil
 
       assert_not result.success?
       assert_equal "No segments found", result[:error]
-      assert_equal "failed", @voice_recording.reload.diarization_status
+      @voice_recording.reload
+      assert_equal "failed", @voice_recording.diarization_status
+      assert_equal "No segments found", @voice_recording.last_error
+      assert_in_delta Time.current, Time.iso8601(@voice_recording.failed_at), 5.seconds
+    end
+
+    test "a long error is kept to 500 characters" do
+      ProcessVideoOperation.any_instance.stubs(:prepare_audio_track).returns(true)
+      api_service = mock("api_service")
+      api_service.stubs(:transcript).raises(Fotheidil::ApiService::Error, "x" * 2000)
+      Fotheidil::ApiService.stubs(:new).returns(api_service)
+
+      ProcessVideoOperation.call(voice_recording: @voice_recording, fotheidil_video_id: "1141")
+
+      assert_equal 500, @voice_recording.reload.last_error.length
+    end
+
+    test "a later successful run clears the last error" do
+      @voice_recording.update!(diarization_status: "failed", last_error: "No segments found", failed_at: 1.day.ago.iso8601)
+      ProcessVideoOperation.any_instance.stubs(:prepare_audio_track).returns(true)
+      api_service = mock("api_service")
+      api_service.stubs(:transcript).returns([
+        {"id" => "0001", "text" => "Test 1", "speaker" => "SPEAKER_00", "startTimeSeconds" => 0.5, "endTimeSeconds" => 2.5}
+      ])
+      Fotheidil::ApiService.stubs(:new).returns(api_service)
+      Fotheidil::CreateSpeakerEntriesService.stubs(:new).returns(stub(call: true))
+      ProcessVideoOperation.any_instance.stubs(:wait_for_segments).returns(true)
+      ProcessVideoOperation.any_instance.stubs(:wait_for_entries).returns(true)
+
+      result = ProcessVideoOperation.call(voice_recording: @voice_recording, fotheidil_video_id: "1141")
+
+      assert result.success?, result[:error]
+      @voice_recording.reload
+      assert_equal "completed", @voice_recording.diarization_status
+      assert_nil @voice_recording.last_error
+      assert_nil @voice_recording.failed_at
+    end
+
+    # #293: the job retries these, so the operation must not swallow them.
+    test "a network error while waiting is raised for the job to retry, not a failed step" do
+      ProcessVideoOperation.any_instance.stubs(:prepare_audio_track).returns(true)
+      api_service = mock("api_service")
+      api_service.stubs(:transcript).raises(Fotheidil::ApiService::TransientError, "Abair API 503: Service Unavailable")
+      Fotheidil::ApiService.stubs(:new).returns(api_service)
+
+      assert_raises(Fotheidil::ApiService::TransientError) do
+        ProcessVideoOperation.call(voice_recording: @voice_recording, fotheidil_video_id: "1141")
+      end
+
+      assert_not_equal "failed", @voice_recording.reload.diarization_status
+      assert_nil @voice_recording.last_error
+    end
+
+    test "a dropped connection on submission is raised for the job to retry" do
+      ProcessVideoOperation.any_instance.stubs(:prepare_audio_track).returns(true)
+      Fotheidil::MediaSubmissionService.any_instance.stubs(:call).raises(Errno::ECONNRESET)
+
+      assert_raises(Errno::ECONNRESET) { ProcessVideoOperation.call(voice_recording: @voice_recording) }
+      assert_not_equal "failed", @voice_recording.reload.diarization_status
     end
 
     test "drops segments that are missing timings" do

@@ -161,6 +161,6 @@ class DictionaryEntriesController < ApplicationController
                   @dictionary_entry.saved_change_to_region_end?
 
     @dictionary_entry.media.purge
-    @dictionary_entry.create_audio_snippet
+    cut_audio_snippet(@dictionary_entry)
   end
 end

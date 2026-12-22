@@ -18,6 +18,10 @@ module Transcription
   #   result = Transcription::RerunOperation.call(transcription_run: run)
   #   result.success? # run.ready?, with run.transcription_candidates
   #   result[:error]  # also saved on run.error when it fails
+  #
+  # A network error or abair.ie rate limit (ApplicationJob::TRANSIENT_ERRORS)
+  # is raised rather than failing the run, so TranscriptionRerunJob can retry
+  # it (#293); the run stays pending and keeps any job id it already has.
   class RerunOperation < Trailblazer::Operation
     include Fotheidil::TranscriptSteps
 
@@ -44,6 +48,8 @@ module Transcription
     def start(ctx, transcription_run:, **)
       transcription_run.update!(started_at: Time.current) if transcription_run.started_at.nil?
       true
+    rescue *ApplicationJob::TRANSIENT_ERRORS
+      raise
     rescue => e
       ctx[:error] = "Failed to start the run: #{e.message}"
       false
@@ -57,6 +63,8 @@ module Transcription
 
       ctx[:fotheidil_video_id] = transcription_run.fotheidil_video_id
       true
+    rescue *ApplicationJob::TRANSIENT_ERRORS
+      raise
     rescue => e
       ctx[:error] = "Upload error: #{e.message}"
       false
@@ -77,6 +85,8 @@ module Transcription
     def save_segments(ctx, transcription_run:, transcript:, **)
       transcription_run.update!(segments: transcript)
       true
+    rescue *ApplicationJob::TRANSIENT_ERRORS
+      raise
     rescue => e
       ctx[:error] = "Failed to save segments: #{e.message}"
       false
@@ -86,6 +96,8 @@ module Transcription
     def match_candidates(ctx, transcription_run:, **)
       ctx[:candidates] = MatchCandidates.call(transcription_run)
       true
+    rescue *ApplicationJob::TRANSIENT_ERRORS
+      raise
     rescue => e
       ctx[:error] = "Failed to match segments to entries: #{e.message}"
       false
@@ -94,6 +106,8 @@ module Transcription
     def finish(ctx, transcription_run:, **)
       transcription_run.update!(status: :ready, finished_at: Time.current)
       true
+    rescue *ApplicationJob::TRANSIENT_ERRORS
+      raise
     rescue => e
       ctx[:error] = "Failed to finish the run: #{e.message}"
       false
@@ -107,7 +121,7 @@ module Transcription
       transcription_run.restore_attributes
       return true unless transcription_run.pending?
 
-      transcription_run.update!(status: :failed, error: ctx[:error], finished_at: Time.current)
+      transcription_run.fail!(ctx[:error])
       true
     end
   end

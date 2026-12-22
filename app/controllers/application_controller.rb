@@ -106,6 +106,15 @@ class ApplicationController < ActionController::Base
 
   private
 
+  # Cuts a line's clip (and transcribes it if it has no Irish) during the
+  # request. A request can't wait out an abair.ie rate limit the way a job
+  # retries it (#293), so the line is kept without its Irish, as before.
+  def cut_audio_snippet(entry)
+    entry.create_audio_snippet
+  rescue Asr::AbairClient::RateLimited => e
+    Rails.logger.warn("No transcription for DictionaryEntry##{entry.id}: #{e.message}")
+  end
+
   # Shows why a save failed inside the line's open edit form (flag f259).
   def edit_errors_stream(entry)
     turbo_stream.update_all("##{helpers.dom_id(entry)} [data-inline-edit-target='errors']",

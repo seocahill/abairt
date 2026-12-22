@@ -141,4 +141,21 @@ class ProcessDiarizationSegmentJobTest < ActiveJob::TestCase
     assert_equal "temporary", temp_user.role
     assert_includes temp_user.email, 'temporary.abairt'
   end
+
+  # #293: an abair.ie rate limit after the entry was created retries the job;
+  # the retry finds the entry by its Fotheidil id instead of making another.
+  test "a segment job retried after a rate limit doesn't create a duplicate entry" do
+    segment = @segment_data.merge("fotheidil_id" => "seg-293")
+    ProcessDiarizationSegmentJob.any_instance.stubs(:sleep)
+    DictionaryEntry.any_instance.stubs(:create_audio_snippet).raises(Asr::AbairClient::RateLimited, "abair.ie API 429")
+
+    assert_difference "DictionaryEntry.count", 1 do
+      assert_enqueued_with(job: ProcessDiarizationSegmentJob) do
+        ProcessDiarizationSegmentJob.perform_now(@voice_recording.id, segment, @speaker_id)
+      end
+      perform_enqueued_jobs(only: ProcessDiarizationSegmentJob)
+    end
+
+    assert_equal 1, DictionaryEntry.where(voice_recording: @voice_recording, region_id: "seg-293").count
+  end
 end

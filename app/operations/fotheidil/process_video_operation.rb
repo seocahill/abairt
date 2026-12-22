@@ -14,8 +14,12 @@ module Fotheidil
   #   if result.success?
   #     result[:voice_recording] # Updated voice recording
   #   else
-  #     result[:error] # Error message
+  #     result[:error] # Error message, also kept on voice_recording.last_error
   #   end
+  #
+  # A network error or abair.ie rate limit (ApplicationJob::TRANSIENT_ERRORS)
+  # is raised rather than turned into a failed step, so ProcessFotheidilVideoJob
+  # can retry it (#293).
   class ProcessVideoOperation < Trailblazer::Operation
     include TranscriptSteps
 
@@ -108,6 +112,8 @@ module Fotheidil
 
       Rails.logger.info "audio_track prepared for VoiceRecording##{voice_recording.id}"
       true
+    rescue *ApplicationJob::TRANSIENT_ERRORS
+      raise
     rescue => e
       ctx[:error] = "Audio downsampling error: #{e.message}"
       false
@@ -128,6 +134,8 @@ module Fotheidil
     def submit_media(ctx, voice_recording)
       ctx[:fotheidil_video_id] = Fotheidil::MediaSubmissionService.new(voice_recording).call
       true
+    rescue *ApplicationJob::TRANSIENT_ERRORS
+      raise
     rescue => e
       ctx[:error] = "Upload error: #{e.message}"
       Rails.logger.error ctx[:error]
@@ -147,6 +155,8 @@ module Fotheidil
 
       Rails.logger.info "Saved #{segments.length} segments to VoiceRecording #{voice_recording.id}"
       true
+    rescue *ApplicationJob::TRANSIENT_ERRORS
+      raise
     rescue => e
       ctx[:error] = "Failed to save segments: #{e.message}"
       false
@@ -170,6 +180,8 @@ module Fotheidil
           false
         end
       end
+    rescue *ApplicationJob::TRANSIENT_ERRORS
+      raise
     rescue => e
       ctx[:error] = "Duration calculation error: #{e.message}"
       Rails.logger.error ctx[:error]
@@ -216,6 +228,8 @@ module Fotheidil
 
       Rails.logger.info "Queued dictionary entry creation"
       true
+    rescue *ApplicationJob::TRANSIENT_ERRORS
+      raise
     rescue => e
       ctx[:error] = "Failed to create entries: #{e.message}"
       false
@@ -250,9 +264,11 @@ module Fotheidil
 
     # Mark as completed
     def publish(ctx, voice_recording:, **)
-      voice_recording.update!(diarization_status: "completed", import_status: "completed")
+      voice_recording.update!(diarization_status: "completed", import_status: "completed", last_error: nil, failed_at: nil)
       Rails.logger.info "VoiceRecording #{voice_recording.id} processing completed"
       true
+    rescue *ApplicationJob::TRANSIENT_ERRORS
+      raise
     rescue => e
       ctx[:error] = "Failed to publish: #{e.message}"
       false
@@ -263,7 +279,7 @@ module Fotheidil
       error = ctx[:error]
       return true unless voice_recording
 
-      voice_recording.update!(diarization_status: "failed")
+      voice_recording.transcription_failed!(error)
       Rails.logger.error "Fotheidil processing failed for VoiceRecording #{voice_recording.id}: #{error}"
       true
     end
