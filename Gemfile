@@ -16,7 +16,7 @@ gem 'ostruct'
 
 # Other gems
 gem 'acts-as-taggable-on'
-gem 'aws-sdk-s3', '~> 1.247'
+gem 'aws-sdk-s3', '~> 1.249'
 gem 'diff-lcs', '~> 2.1'
 gem 'dotenv', '~> 3.2'
 gem 'geocoder', '~> 1.8'
@@ -32,7 +32,7 @@ gem 'mailjet', '~> 1.10'
 gem 'alba', '~> 4.0'
 gem 'oj', '~> 3.17', '>= 3.17.3'
 gem 'doorkeeper', '~> 5.9' # OAuth 2 provider for MCP authorization
-gem 'mcp', '~> 1.13' # Model Context Protocol server for Claude web
+gem 'mcp', '~> 1.14' # Model Context Protocol server for Claude web
 gem 'has_scope', '~> 0.9'
 gem 'mini_portile2', '~> 2.8.5'
 gem 'multi_json', '~> 1.21'
