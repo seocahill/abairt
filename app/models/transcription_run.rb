@@ -38,6 +38,13 @@ class TranscriptionRun < ApplicationRecord
   scope :abandoned, -> { pending.where(created_at: ...ABANDONED_AFTER.ago) }
   scope :awaiting_review, -> { ready.where(id: TranscriptionCandidate.pending.select(:transcription_run_id)) }
 
+  # The recording's assistant run with suggestions still waiting, where a new
+  # suggestion joins them; or a new one, unsaved, when there is none.
+  def self.open_assistant_run_for(recording, by:)
+    recording.transcription_runs.assistant.awaiting_review.newest_first.first ||
+      recording.transcription_runs.new(source: :assistant, status: :ready, requested_by: by, started_at: Time.current, finished_at: Time.current)
+  end
+
   def abandoned?
     pending? && created_at.present? && created_at < ABANDONED_AFTER.ago
   end

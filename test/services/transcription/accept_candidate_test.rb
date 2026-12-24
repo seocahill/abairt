@@ -139,9 +139,11 @@ class Transcription::AcceptCandidateTest < ActiveSupport::TestCase
     entry = untimed_entry
     candidate = timing(entry:)
 
-    assert_no_difference -> { entry.versions.count } do
+    # Times are versioned: the version keeps the line as it was, with none.
+    assert_difference -> { entry.versions.count }, 1 do
       assert Transcription::AcceptCandidate.call(candidate, by: @owner)
     end
+    assert_nil entry.versions.reorder(:id).last.reify.region_start
 
     entry.reload
     assert_equal [12.5, 17.25], [entry.region_start, entry.region_end]

@@ -66,6 +66,7 @@ makes on the record it changes.
 | `list_locations` | read | Places speakers and recordings come from, with recording counts. | none |
 | `get_location` | read | A place with its parent, the places within it and its recordings. | none |
 | `list_rejected_suggestions` | read | Corrections of the Irish a person rejected, and why, so they aren't suggested again. | none |
+| `list_retime_proposals` | read | New times proposed with `propose_retime` and what became of each (waiting, used, dismissed and why, undone). | none |
 | `rerun_abair_asr` | read (calls abair.ie) | Runs abair.ie's current recogniser over a short clip and returns what it hears. Saves nothing. | none |
 | `save_translation` | write, idempotent | Sets or replaces a translation (supplied or model-generated). Confirmed entries are locked; deconfirm first. | `DictionaryEntryPolicy#update?` |
 | `set_entry_accuracy` | write, idempotent | Confirms or deconfirms an entry. | `DictionaryEntryPolicy#confirm?` / `#deconfirm?` |
@@ -73,6 +74,7 @@ makes on the record it changes.
 | `create_dictionary_entry` | write | Creates a new unconfirmed entry. | `DictionaryEntryPolicy#create?` |
 | `save_transcription` | write, idempotent | Corrects an entry's Irish: saved on untouched machine ASR, otherwise put up for review. | `DictionaryEntryPolicy#update?` (applied), `TranscriptionRunPolicy#update?` (suggested) |
 | `append_entry_note` | write | Adds a note to an entry, keeping earlier ones. | `DictionaryEntryPolicy#add_note?` |
+| `propose_retime` | write, idempotent | Proposes new times for a line whose subtitle is in the wrong place. Never changes the entry: an admin uses or dismisses it. | `TranscriptionRunPolicy#update?` |
 | `create_location` | write | Adds a place. | `LocationPolicy#create?` |
 | `update_location` | write, idempotent | Corrects a place; only the fields given change. | `LocationPolicy#update?` |
 
@@ -94,6 +96,56 @@ every tool that returns an entry also returns its recording. Instead a recording
   answers with `entries_total`, `offset`, `limit` and `next_offset`. To read on, call again
   with `offset: next_offset`; it is `null` on the last page.
 
+### Retiming lines
+
+Some recordings have subtitles in the wrong place: a stretch of lines late or early by an amount
+that varies, while other lines in the same recording are right. `propose_retime` fixes one line at
+a time, and only through a person:
+
+1. The assistant reads the line (`get_voice_recording` or `get_dictionary_entry`) and calls
+   `propose_retime` with its id, the times it read (`expected_start`, `expected_end`), the new
+   times (`start`, `end`) and its `evidence`. A confirmed line is refused: the assistant
+   deconfirms it first with `set_entry_accuracy`.
+
+   ```json
+   {"id": 4512, "expected_start": 9.1, "expected_end": 13.8, "start": 12.5, "end": 17.25,
+    "evidence": "The words begin at 12.5s; 9.1–12.5 is the end of the previous line, repeated."}
+   ```
+
+2. Nothing on the entry changes. The proposal is a pending `retime` candidate in the recording's
+   open assistant run, on the same review page as its text suggestions (`review_url`), and is
+   never accepted in bulk. The page shows the times now and proposed, both clips, the evidence
+   and the lines around the new times.
+3. An admin uses it (**Use new times**) or keeps the current times, with an optional note the
+   assistant reads in `list_retime_proposals`. Using it (`Transcription::AcceptRetime`) checks
+   the times again, refuses if the line's times or clip changed since or it was confirmed
+   meanwhile, cuts the new clip, and only then saves the new times and attaches the new clip in
+   one transaction (`Transcription::PublishTiming`). If the cut fails nothing changes. The old
+   clip is kept, and the version is marked `via: "retime"`.
+4. **Undo** on the review page (`Transcription::RevertRetime`) puts back the old times and the
+   old clip together (`via: "retime_undo"`), while the line still has the retime's times and
+   clip. Once the times are right, the line can be confirmed again.
+
+From a console, the same services:
+
+```ruby
+admin = User.find_by(email: "...")
+entry = DictionaryEntry.find(4512)
+proposal = Transcription::ProposeRetime.new(entry, by: admin, expected_start: 9.1, expected_end: 13.8,
+  region_start: 12.5, region_end: 17.25, evidence: "...")
+proposal.call || proposal.error
+Transcription::AcceptRetime.new(proposal.candidate, by: admin).tap(&:call).error  # nil when used
+Transcription::RevertRetime.new(proposal.candidate.reload, by: admin).tap(&:call).error
+```
+
+`?t=` links to a recording stay absolute times in the recording; links rendered for a line use
+its current times. Restoring an earlier version of a line puts back its text, never its times.
+
+**Not yet:** lines that repeat an earlier passage, and lines that should be split in two or merged,
+can't be proposed. They need a reviewable "replaced by" link between entries that keeps the
+originals, their translations, notes and evaluations; until then the assistant notes them with
+`append_entry_note`. Duplicate text alone is never taken as proof that a line is redundant.
+
 ### Who made a change
 
 Every edit made through the MCP is recorded in the PaperTrail history against the admin who
@@ -103,6 +155,8 @@ connected the assistant (`whodunnit`), with `via` saying it came through the ass
   marked `"mcp"` too, as they have been since the location tools shipped.
 - `via: "mcp_tool"`: every other write to an entry (translations, confirmations, new entries).
 - `via: "mcp_suggestion"`: an assistant suggestion a person used on the review page.
+- `via: "retime"` / `"retime_undo"`: new times a person used on the review page, and their undo,
+  recorded against that person.
 
 The admin **Assistant edits** page lists the changes to entries' Irish: the ones the assistant
 applied (`"mcp"`) and its suggestions a person used (`"mcp_suggestion"`). Translations,

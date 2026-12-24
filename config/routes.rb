@@ -108,7 +108,10 @@ Rails.application.routes.draw do
       resource :timing, only: :create, module: :transcription_runs
     end
   end
-  resources :transcription_candidates, only: :update
+  resources :transcription_candidates, only: :update do
+    # Undoing a used retime: the old times and clip go back together.
+    resource :reversion, only: :create, module: :transcription_candidates
+  end
 
   resource :import, only: [:new, :create], module: :voice_recordings
 

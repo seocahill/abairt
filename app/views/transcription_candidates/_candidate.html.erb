@@ -1,4 +1,8 @@
 <%# One line of a re-transcription (#133), beside the current entry it would replace. %>
+<% if candidate.retime? %>
+<%= render "transcription_candidates/retime", candidate:, audio_url:, seen_at:, error: local_assigns[:error],
+      hide_cosmetic: local_assigns[:hide_cosmetic], context_lines: local_assigns.fetch(:context_lines, []) %>
+<% else %>
 <% entry = candidate.dictionary_entry %>
 <% error = local_assigns[:error] %>
 <% hide_cosmetic = local_assigns.fetch(:hide_cosmetic, false) %>
@@ -141,3 +145,4 @@
     <% end %>
   </div>
 </div>
+<% end %>

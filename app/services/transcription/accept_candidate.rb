@@ -15,6 +15,8 @@ module Transcription
   #   the import pipeline sets one up: its audio clip, translation and tags
   #   follow in PostProcessEntryJob. Its speaker is left for a person to choose,
   #   because a new Fotheidil job numbers its speakers afresh.
+  # - A `retime` candidate replaces an entry's times and clip together, through
+  #   AcceptRetime: its clip is cut before anything is locked or changed.
   #
   # `current_text` is the entry's text as the person saw it. If the entry has
   # changed since, nothing is changed, so a correction made meanwhile is never
@@ -36,6 +38,8 @@ module Transcription
     end
 
     def call
+      return accept_retime if @candidate.retime?
+
       @candidate.with_lock do
         next fail_with("This line has already been #{@candidate.status}.") unless @candidate.pending?
 
@@ -49,6 +53,11 @@ module Transcription
     end
 
     private
+
+    def accept_retime
+      service = AcceptRetime.new(@candidate, by: @user)
+      service.call || fail_with(service.error)
+    end
 
     def apply
       case @candidate.kind

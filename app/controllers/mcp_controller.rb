@@ -23,7 +23,9 @@ class McpController < ActionController::API
                     "translation history, save translations, tags and confirmations, add notes to " \
                     "entries (kept alongside earlier notes, never replacing them), and " \
                     "correct Irish transcriptions (saved directly on untouched machine ASR, " \
-                    "otherwise queued for a person to review), and read and correct the " \
+                    "otherwise queued for a person to review), propose new times for lines " \
+                    "whose subtitles are in the wrong place (always queued for a person to " \
+                    "review), and read and correct the " \
                     "locations speakers and recordings come from. Short clips of a recording " \
                     "can be re-run through abair.ie's current recogniser to compare, read-only. " \
                     "All edits are versioned and reversible.",

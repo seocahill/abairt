@@ -59,8 +59,8 @@ class McpEndpointTest < ActionDispatch::IntegrationTest
 
   READ_ONLY_TOOLS = %w[search_dictionary_entries get_dictionary_entry list_recent_transcriptions context_search
     get_voice_recording list_voice_recordings get_speaker list_speakers list_tags list_locations get_location
-    list_rejected_suggestions].freeze
-  IDEMPOTENT_WRITES = %w[save_translation set_entry_accuracy tag_entry update_location save_transcription].freeze
+    list_rejected_suggestions list_retime_proposals].freeze
+  IDEMPOTENT_WRITES = %w[save_translation set_entry_accuracy tag_entry update_location save_transcription propose_retime].freeze
   OTHER_WRITES = %w[create_dictionary_entry create_location append_entry_note].freeze
 
   test "tools/list gives every tool a title and annotations saying whether it only reads" do
