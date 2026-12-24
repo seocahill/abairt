@@ -339,7 +339,7 @@ module Fotheidil
 
     test "with wait: false a transcript still being made ends pending, keeping the job id and when it was submitted" do
       ProcessVideoOperation.any_instance.stubs(:prepare_audio_track).returns(true)
-      ProcessVideoOperation.any_instance.stubs(:sleep).raises("slept in a worker")
+      Object.any_instance.stubs(:sleep).raises("slept in a worker")
       api_service = mock("api_service")
       api_service.expects(:submit).once.returns(9999)
       api_service.expects(:transcript).with("9999").returns(nil)
@@ -359,7 +359,7 @@ module Fotheidil
 
     test "with wait: false, lines still being made end pending without fetching the transcript again" do
       @voice_recording.update!(fotheidil_video_id: "1141", diarization_status: "processing", submitted_at: 20.minutes.ago.iso8601,
-        segments_saved_at: 1.minute.ago.iso8601, segments: [segment])
+        lines_queued_at: 1.minute.ago.iso8601, segments: [segment])
       Fotheidil::ApiService.expects(:new).never
       Fotheidil::CreateSpeakerEntriesService.expects(:new).never
 
@@ -368,9 +368,9 @@ module Fotheidil
       assert_equal :pending, result.terminus.to_h[:semantic]
     end
 
-    test "a failed recording with a saved transcript is run in full again" do
+    test "a failed recording whose lines were queued is run in full again" do
       @voice_recording.update!(fotheidil_video_id: "1141", diarization_status: "failed", submitted_at: 2.hours.ago.iso8601,
-        segments_saved_at: 2.hours.ago.iso8601, segments: [segment])
+        lines_queued_at: 2.hours.ago.iso8601, segments: [segment])
       ProcessVideoOperation.any_instance.stubs(:prepare_audio_track).returns(true)
       Fotheidil::ApiService.stubs(:new).returns(stub(transcript: [segment]))
       Fotheidil::CreateSpeakerEntriesService.expects(:new).returns(stub(call: true))
@@ -379,8 +379,35 @@ module Fotheidil
         result = ProcessVideoOperation.call(voice_recording: @voice_recording, wait: false)
 
         assert_equal :pending, result.terminus.to_h[:semantic]
-        assert_equal Time.current.iso8601, @voice_recording.reload.segments_saved_at
+        @voice_recording.reload
+        assert_equal Time.current.iso8601, @voice_recording.lines_queued_at
+        assert_equal "processing", @voice_recording.diarization_status
       end
+    end
+
+    test "a check stopped after saving the transcript but before queueing the lines queues them next time" do
+      @voice_recording.update!(fotheidil_video_id: "1141", diarization_status: "processing", submitted_at: 20.minutes.ago.iso8601,
+        segments: [segment], lines_queued_at: nil)
+      ProcessVideoOperation.any_instance.stubs(:prepare_audio_track).returns(true)
+      Fotheidil::ApiService.stubs(:new).returns(stub(transcript: [segment]))
+      Fotheidil::CreateSpeakerEntriesService.expects(:new).returns(stub(call: true))
+
+      result = ProcessVideoOperation.call(voice_recording: @voice_recording, wait: false)
+
+      assert_equal :pending, result.terminus.to_h[:semantic]
+      assert_predicate @voice_recording.reload.lines_queued_at, :present?
+    end
+
+    test "an empty transcript lets the job go" do
+      @voice_recording.update!(fotheidil_video_id: "1141", diarization_status: "processing", submitted_at: 5.minutes.ago.iso8601)
+      ProcessVideoOperation.any_instance.stubs(:prepare_audio_track).returns(true)
+      Fotheidil::ApiService.stubs(:new).returns(stub(transcript: []))
+
+      ProcessVideoOperation.call(voice_recording: @voice_recording, wait: false)
+
+      @voice_recording.reload
+      assert_equal "No segments found", @voice_recording.last_error
+      assert_nil @voice_recording.fotheidil_video_id
     end
 
     test "an id typed in for another job replaces the stored one and starts its clock" do
@@ -394,6 +421,7 @@ module Fotheidil
         assert_equal :pending, result.terminus.to_h[:semantic]
         assert_equal "2222", @voice_recording.reload.fotheidil_video_id
         assert_equal Time.current.iso8601, @voice_recording.submitted_at
+        assert_equal "processing", @voice_recording.diarization_status
       end
     end
 

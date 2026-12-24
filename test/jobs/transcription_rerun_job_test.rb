@@ -158,6 +158,6 @@ class TranscriptionRerunJobTest < ActiveJob::TestCase
   end
 
   def forbid_sleep
-    Transcription::RerunOperation.any_instance.stubs(:sleep).raises("slept in a worker")
+    Object.any_instance.stubs(:sleep).raises("slept in a worker")
   end
 end

@@ -105,21 +105,24 @@ class ProcessFotheidilVideoJobTest < ActiveJob::TestCase
     assert_no_enqueued_jobs(only: ProcessFotheidilVideoJob)
   end
 
-  test "a deploy mid-wait: the fixer's retry reuses the stored job id and does not submit again" do
-    @voice_recording.update!(diarization_status: "processing", submitted_at: 10.minutes.ago.iso8601)
+  test "a lost check chain: the fixer's retry reuses the stored job id and does not submit again" do
+    # Past its deadline with no check queued, so the fixer picks it up
+    @voice_recording.update!(diarization_status: "processing", submitted_at: 61.minutes.ago.iso8601)
     Fotheidil::ProcessVideoOperation.any_instance.stubs(:prepare_audio_track).returns(true)
     Fotheidil::ApiService.stubs(:api_key).returns("test_key")
     Fotheidil::ApiService.any_instance.expects(:submit).never
-    stub_transcript(409)
+    stub_transcript(200)
     forbid_sleep
 
-    # The check chain was lost, and the recording is past its deadline for the fixer to pick it up
-    @voice_recording.update!(submitted_at: 2.hours.ago.iso8601, diarization_status: "failed")
     FotheidilFixerJob.perform_now
     assert_enqueued_with(job: ProcessFotheidilVideoJob, args: [@voice_recording.id, "1141"])
 
-    perform_enqueued_jobs(only: ProcessFotheidilVideoJob)
-    assert_equal "1141", @voice_recording.reload.fotheidil_video_id
+    assert_enqueued_jobs 2, only: ProcessDiarizationSegmentJob do
+      perform_enqueued_jobs(only: ProcessFotheidilVideoJob)
+    end
+    @voice_recording.reload
+    assert_equal "1141", @voice_recording.fotheidil_video_id
+    assert_equal 2, @voice_recording.segments.size
   end
 
   test "a re-enqueued check with no job id given picks up the stored one instead of submitting" do
@@ -155,9 +158,25 @@ class ProcessFotheidilVideoJobTest < ActiveJob::TestCase
     assert_enqueued_emails 1
   end
 
-  test "lines still missing half an hour after the transcript was saved fail the recording" do
+  test "a timed-out job is let go, so the next retry submits the audio afresh" do
+    @voice_recording.update!(diarization_status: "processing", submitted_at: 61.minutes.ago.iso8601)
+    Fotheidil::ProcessVideoOperation.any_instance.stubs(:prepare_audio_track).returns(true)
+    Fotheidil::ApiService.stubs(:api_key).returns("test_key")
+    stub_transcript(409)
+    forbid_sleep
+
+    ProcessFotheidilVideoJob.perform_now(@voice_recording.id)
+    @voice_recording.reload
+    assert_nil @voice_recording.fotheidil_video_id
+    assert_nil @voice_recording.submitted_at
+
+    FotheidilFixerJob.perform_now
+    assert_enqueued_with(job: ProcessFotheidilVideoJob, args: [@voice_recording.id, nil])
+  end
+
+  test "no line made for half an hour after the lines were queued fails the recording" do
     @voice_recording.update!(
-      diarization_status: "processing", submitted_at: 50.minutes.ago.iso8601, segments_saved_at: 31.minutes.ago.iso8601,
+      diarization_status: "processing", submitted_at: 50.minutes.ago.iso8601, lines_queued_at: 31.minutes.ago.iso8601,
       segments: [{"id" => "0001", "text" => "Line one", "speaker" => "SPEAKER_00", "startTimeSeconds" => 0.5, "endTimeSeconds" => 2.5}]
     )
     HTTParty.expects(:get).never
@@ -168,6 +187,28 @@ class ProcessFotheidilVideoJobTest < ActiveJob::TestCase
     end
     assert_equal "failed", @voice_recording.reload.diarization_status
     assert_no_enqueued_jobs(only: ProcessFotheidilVideoJob)
+  end
+
+  test "a long recording whose lines keep arriving is not timed out" do
+    @voice_recording.update!(
+      diarization_status: "processing", submitted_at: 90.minutes.ago.iso8601, lines_queued_at: 80.minutes.ago.iso8601,
+      segments: [
+        {"id" => "0001", "text" => "Line one", "speaker" => "SPEAKER_00", "startTimeSeconds" => 0.5, "endTimeSeconds" => 2.5},
+        {"id" => "0002", "text" => "Line two", "speaker" => "SPEAKER_00", "startTimeSeconds" => 3.0, "endTimeSeconds" => 5.0}
+      ]
+    )
+    line_speaker = User.create!(name: "SPEAKER_00_#{@voice_recording.id}", email: "speaker_00_#{@voice_recording.id}@temporary.abairt", role: :temporary)
+    DictionaryEntry.create!(voice_recording: @voice_recording, owner: users(:one), speaker: line_speaker, region_start: 0.5, region_end: 2.5,
+      region_id: "0001", word_or_phrase: "Line one", created_at: 2.minutes.ago)
+    HTTParty.expects(:get).never
+    forbid_sleep
+
+    assert_no_enqueued_emails do
+      assert_enqueued_with(job: ProcessFotheidilVideoJob, args: [@voice_recording.id]) do
+        ProcessFotheidilVideoJob.perform_now(@voice_recording.id)
+      end
+    end
+    assert_equal "processing", @voice_recording.reload.diarization_status
   end
 
   test "an empty transcript fails at once and is not checked again" do
@@ -296,7 +337,7 @@ class ProcessFotheidilVideoJobTest < ActiveJob::TestCase
   end
 
   def forbid_sleep
-    Fotheidil::ProcessVideoOperation.any_instance.stubs(:sleep).raises("slept in a worker")
+    Object.any_instance.stubs(:sleep).raises("slept in a worker")
   end
 
   # A new upload: no job id yet, so the audio is submitted to abair.ie.

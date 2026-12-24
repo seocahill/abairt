@@ -29,17 +29,18 @@ API's message.
 Trailblazer operation owning the pipeline:
 
 1. `validate_voice_recording` — media must be attached
-2. `transcript_saved?` — a later check whose transcript is already saved skips
-   to `wait_for_entries` (only with `wait: false`)
+2. `lines_queued?` — a later check whose lines are already queued skips to
+   `wait_for_entries` (only with `wait: false`)
 3. `check_not_already_completed` — short-circuits finished recordings
 4. `prepare_audio_track` — downsamples MP3 to 128kbps mono 16kHz
 5. `determine_video_source` — reuses a given `fotheidil_video_id`, else the
-   one the recording holds unless it completed, else submits; the id and
-   `submitted_at` are saved on the recording straight away
+   one the recording holds unless it completed, else submits; the id,
+   `submitted_at` and `diarization_status: "processing"` are saved on the
+   recording straight away
 6. `wait_for_transcription` — waits until the transcript is available
 7. `parse_segments` — drops segments missing timings or text
-8. `save_segments` (also saves `segments_saved_at`), `calculate_duration`,
-   `check_segments` (logs a warning when segments look short), `create_entries`
+8. `save_segments`, `calculate_duration`, `check_segments` (logs a warning
+   when segments look short), `create_entries` (then saves `lines_queued_at`)
 9. `wait_for_entries` … `publish` — waits for every line, then completes
 
 ### Checking instead of sleeping (#294)
@@ -52,8 +53,12 @@ check holds the shared `abair_api` concurrency slot for about a second.
 
 - The transcript is waited for until an hour after `submitted_at` (a
   re-transcription: an hour after the run's `started_at`), then the run fails
-  with "Timeout waiting for transcription to appear on Fotheidil".
-- The lines are waited for until 30 minutes after `segments_saved_at`.
+  with "Timeout waiting for transcription to appear on Fotheidil". A timed-out
+  or empty job is let go (`fotheidil_video_id` cleared), so the next retry
+  submits the audio afresh.
+- The lines are waited for until 30 minutes pass with no new line, counted
+  from `lines_queued_at` or the latest line (`VoiceRecording#lines_deadline`),
+  so a long recording whose lines keep arriving isn't timed out.
 - A deploy that stops a check loses nothing: the next check, or
   `FotheidilFixerJob`'s retry, reuses the stored job id instead of uploading the
   audio again. The fixer leaves a recording alone while its checks are within

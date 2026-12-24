@@ -52,7 +52,7 @@ module Transcription
 
     def start(ctx, transcription_run:, **)
       transcription_run.update!(started_at: Time.current) if transcription_run.started_at.nil?
-      ctx[:waiting_since] = transcription_run.started_at
+      ctx[:transcription_deadline] = transcription_run.started_at + VoiceRecording::TRANSCRIPTION_TIMEOUT
       true
     rescue *ApplicationJob::TRANSIENT_ERRORS
       raise

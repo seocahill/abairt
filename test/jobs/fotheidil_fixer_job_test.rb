@@ -121,7 +121,7 @@ class FotheidilFixerJobTest < ActiveJob::TestCase
 
   test "leaves a recording whose lines are still being checked for" do
     vr = create_voice_recording_with_media(fotheidil_video_id: "456", segments: [{id: 1}, {id: 2}], diarization_status: "processing")
-    vr.update!(submitted_at: 70.minutes.ago.iso8601, segments_saved_at: 5.minutes.ago.iso8601)
+    vr.update!(submitted_at: 70.minutes.ago.iso8601, lines_queued_at: 5.minutes.ago.iso8601)
 
     assert_no_enqueued_jobs { FotheidilFixerJob.perform_now }
   end
@@ -133,13 +133,6 @@ class FotheidilFixerJobTest < ActiveJob::TestCase
     assert_enqueued_with(job: ProcessFotheidilVideoJob, args: [vr.id, "123"]) do
       FotheidilFixerJob.perform_now
     end
-  end
-
-  test "a resubmission's clock wins over an older saved transcript" do
-    vr = create_voice_recording_with_media(fotheidil_video_id: "789", segments: nil, diarization_status: "processing")
-    vr.update!(segments_saved_at: 3.hours.ago.iso8601, submitted_at: 5.minutes.ago.iso8601)
-
-    assert_no_enqueued_jobs { FotheidilFixerJob.perform_now }
   end
 
   private

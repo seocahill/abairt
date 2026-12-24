@@ -101,11 +101,40 @@ class VoiceRecording < ApplicationRecord
   # Why the transcription pipeline last failed, and when (ISO 8601). Cleared
   # when it next completes (#293).
   store_accessor :diarization_data, :last_error, :failed_at
-  # When the audio went to abair.ie, and when its transcript was saved (ISO
-  # 8601). The pipeline's checks time out from these (#294).
-  store_accessor :diarization_data, :submitted_at, :segments_saved_at
+  # When the audio went to abair.ie, and when the lines of its transcript were
+  # queued (ISO 8601). The pipeline's checks time out from these (#294).
+  store_accessor :diarization_data, :submitted_at, :lines_queued_at
+
+  # How long the pipeline waits for abair.ie's transcript after submission,
+  # and for the lines while none has been made (#294).
+  TRANSCRIPTION_TIMEOUT = 1.hour
+  LINES_TIMEOUT = 30.minutes
 
   LAST_ERROR_LENGTH = 500
+
+  # Until when the pipeline waits for this recording's transcript; nil before
+  # it is submitted.
+  def transcript_deadline
+    Time.iso8601(submitted_at) + TRANSCRIPTION_TIMEOUT if submitted_at.present?
+  end
+
+  # Until when the pipeline waits for the lines: LINES_TIMEOUT after they were
+  # queued or after the latest one was made, so a long recording whose lines
+  # keep arriving isn't timed out. Nil before they are queued.
+  def lines_deadline
+    return if lines_queued_at.blank?
+
+    [Time.iso8601(lines_queued_at), dictionary_entries.maximum(:created_at)].compact.max + LINES_TIMEOUT
+  end
+
+  # Processing, and its checks (ProcessFotheidilVideoJob) are still within
+  # their deadline: not stuck.
+  def transcription_checks_running?
+    return false unless diarization_status == "processing"
+
+    deadline = lines_deadline || transcript_deadline
+    deadline.present? && deadline.future?
+  end
 
   # Marks the transcription pipeline failed and keeps the reason on the record.
   def transcription_failed!(error)

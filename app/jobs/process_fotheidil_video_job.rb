@@ -13,7 +13,8 @@ class ProcessFotheidilVideoJob < ApplicationJob
 
   # One abair.ie submission or check at a time, shared with
   # TranscriptionRerunJob so the two don't pile onto the API together. A
-  # check holds the slot for about a second and a submission for the upload.
+  # check holds the slot for a second or two (the one that finds the
+  # transcript also queues the lines), a submission for the upload.
   limits_concurrency to: 1, key: "abair_api", group: "fotheidil", duration: 15.minutes
 
   discard_on ActiveRecord::RecordNotFound

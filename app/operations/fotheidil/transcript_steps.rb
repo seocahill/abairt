@@ -9,15 +9,14 @@ module Fotheidil
   # Called with `wait: false` (how the jobs call it, #294), the transcript is
   # asked for once. If it isn't ready the step returns Pending, which the
   # operation wires to an End(:pending), and the job checks again later
-  # instead of sleeping in a worker. The run then fails once
-  # TRANSCRIPTION_TIMEOUT has passed since ctx[:waiting_since], the time the
-  # job was submitted. Without `wait:`, the step blocks as it always has,
-  # which keeps the console path simple.
+  # instead of sleeping in a worker. The run fails once ctx[:transcription_deadline]
+  # has passed, setting ctx[:job_abandoned] so the operation can let the dead
+  # job go. Without `wait:`, the step blocks as it always has, which keeps the
+  # console path simple.
   module TranscriptSteps
     # The signal a step returns when what it waits on isn't ready yet.
     class Pending < Trailblazer::Activity::Signal; end
 
-    TRANSCRIPTION_TIMEOUT = 1.hour
     TRANSCRIPTION_TIMEOUT_ERROR = "Timeout waiting for transcription to appear on Fotheidil"
 
     def wait_for_transcription(ctx, wait: true, timeout: 1800, interval: 30, **)
@@ -68,6 +67,7 @@ module Fotheidil
 
       if segments.blank?
         ctx[:error] = "No segments found"
+        ctx[:job_abandoned] = true
         return false
       end
 
@@ -89,8 +89,8 @@ module Fotheidil
         return true
       end
 
-      waiting_since = ctx[:waiting_since] || Time.current
-      return transcription_timed_out(ctx) if Time.current > waiting_since + TRANSCRIPTION_TIMEOUT
+      deadline = ctx[:transcription_deadline]
+      return transcription_timed_out(ctx) if deadline.nil? || deadline.past?
 
       Rails.logger.info "Fotheidil job #{fotheidil_video_id} not transcribed yet; checking again later"
       Pending
@@ -98,6 +98,7 @@ module Fotheidil
 
     def transcription_timed_out(ctx)
       ctx[:error] = TRANSCRIPTION_TIMEOUT_ERROR
+      ctx[:job_abandoned] = true
       Rails.logger.error ctx[:error]
       false
     end
