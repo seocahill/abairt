@@ -22,13 +22,18 @@ module Transcription
   # A network error or abair.ie rate limit (ApplicationJob::TRANSIENT_ERRORS)
   # is raised rather than failing the run, so TranscriptionRerunJob can retry
   # it (#293); the run stays pending and keeps any job id it already has.
+  #
+  # Called with `wait: false`, as TranscriptionRerunJob does, the transcript is
+  # asked for once: while it isn't ready the operation ends at End(:pending)
+  # and the job checks again later, failing an hour after the run started
+  # (#294). Without `wait:` it blocks until the transcript arrives.
   class RerunOperation < Trailblazer::Operation
     include Fotheidil::TranscriptSteps
 
     step :validate_run
     step :start
     step :submit_audio
-    step :wait_for_transcription
+    step :wait_for_transcription, Output(Pending, :pending) => End(:pending)
     step :parse_segments
     step :save_segments
     step :match_candidates
@@ -47,6 +52,7 @@ module Transcription
 
     def start(ctx, transcription_run:, **)
       transcription_run.update!(started_at: Time.current) if transcription_run.started_at.nil?
+      ctx[:waiting_since] = transcription_run.started_at
       true
     rescue *ApplicationJob::TRANSIENT_ERRORS
       raise

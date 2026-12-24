@@ -29,9 +29,9 @@ class TranscriptionRun < ApplicationRecord
   validate :finished_after_started
   validate :one_open_run_per_recording, on: :create
 
-  # The job waits at most half an hour for its transcript and holds its slot
-  # for an hour; a run still pending well after that was lost (a deploy or a
-  # killed worker) and will never finish.
+  # The job checks for its transcript for at most an hour after the run
+  # starts (#294); a run still pending well after that was lost (its checks
+  # stopped) and will never finish.
   ABANDONED_AFTER = 2.hours
 
   scope :newest_first, -> { order(created_at: :desc, id: :desc) }

@@ -131,7 +131,6 @@ module Fotheidil
       Fotheidil::CreateSpeakerEntriesService.stubs(:new).returns(create_speaker_entries_service)
 
       # Mock wait and post-process steps
-      ProcessVideoOperation.any_instance.stubs(:wait_for_segments).returns(true)
       ProcessVideoOperation.any_instance.stubs(:wait_for_entries).returns(true)
       ProcessVideoOperation.any_instance.stubs(:post_process_entries).returns(true)
       ProcessVideoOperation.any_instance.stubs(:publish).returns(true)
@@ -177,7 +176,6 @@ module Fotheidil
       Fotheidil::CreateSpeakerEntriesService.stubs(:new).returns(create_speaker_entries_service)
 
       # Mock the wait and post-process steps
-      ProcessVideoOperation.any_instance.stubs(:wait_for_segments).returns(true)
       ProcessVideoOperation.any_instance.stubs(:wait_for_entries).returns(true)
       ProcessVideoOperation.any_instance.stubs(:post_process_entries).returns(true)
       ProcessVideoOperation.any_instance.stubs(:publish).returns(true)
@@ -263,7 +261,6 @@ module Fotheidil
       ])
       Fotheidil::ApiService.stubs(:new).returns(api_service)
       Fotheidil::CreateSpeakerEntriesService.stubs(:new).returns(stub(call: true))
-      ProcessVideoOperation.any_instance.stubs(:wait_for_segments).returns(true)
       ProcessVideoOperation.any_instance.stubs(:wait_for_entries).returns(true)
 
       result = ProcessVideoOperation.call(voice_recording: @voice_recording, fotheidil_video_id: "1141")
@@ -312,7 +309,6 @@ module Fotheidil
       create_speaker_entries_service.stubs(:call)
       Fotheidil::CreateSpeakerEntriesService.stubs(:new).returns(create_speaker_entries_service)
 
-      ProcessVideoOperation.any_instance.stubs(:wait_for_segments).returns(true)
       ProcessVideoOperation.any_instance.stubs(:wait_for_entries).returns(true)
       ProcessVideoOperation.any_instance.stubs(:publish).returns(true)
 
@@ -322,6 +318,102 @@ module Fotheidil
       )
 
       assert_equal 1, @voice_recording.reload.segments.count
+    end
+
+    # #294
+    test "without wait: it still blocks until the transcript and the lines are done, as on the console" do
+      ProcessVideoOperation.any_instance.stubs(:prepare_audio_track).returns(true)
+      ProcessVideoOperation.any_instance.expects(:sleep).with(0).twice
+      ProcessVideoOperation.any_instance.expects(:sleep).with(5).once
+      api_service = mock("api_service")
+      api_service.expects(:transcript).with("1141").times(3).returns(nil, nil, [segment])
+      Fotheidil::ApiService.stubs(:new).returns(api_service)
+      # The lines appear after the first look
+      @voice_recording.stubs(:dictionary_entries_count).returns(0, 1)
+
+      result = ProcessVideoOperation.call(voice_recording: @voice_recording, fotheidil_video_id: "1141", interval: 0)
+
+      assert result.success?, result[:error]
+      assert_equal "completed", @voice_recording.reload.diarization_status
+    end
+
+    test "with wait: false a transcript still being made ends pending, keeping the job id and when it was submitted" do
+      ProcessVideoOperation.any_instance.stubs(:prepare_audio_track).returns(true)
+      ProcessVideoOperation.any_instance.stubs(:sleep).raises("slept in a worker")
+      api_service = mock("api_service")
+      api_service.expects(:submit).once.returns(9999)
+      api_service.expects(:transcript).with("9999").returns(nil)
+      Fotheidil::ApiService.stubs(:new).returns(api_service)
+
+      freeze_time do
+        result = ProcessVideoOperation.call(voice_recording: @voice_recording, wait: false)
+
+        assert_equal :pending, result.terminus.to_h[:semantic]
+        @voice_recording.reload
+        assert_equal "9999", @voice_recording.fotheidil_video_id
+        assert_equal Time.current.iso8601, @voice_recording.submitted_at
+        assert_equal "processing", @voice_recording.diarization_status
+        assert_nil @voice_recording.last_error
+      end
+    end
+
+    test "with wait: false, lines still being made end pending without fetching the transcript again" do
+      @voice_recording.update!(fotheidil_video_id: "1141", diarization_status: "processing", submitted_at: 20.minutes.ago.iso8601,
+        segments_saved_at: 1.minute.ago.iso8601, segments: [segment])
+      Fotheidil::ApiService.expects(:new).never
+      Fotheidil::CreateSpeakerEntriesService.expects(:new).never
+
+      result = ProcessVideoOperation.call(voice_recording: @voice_recording, wait: false)
+
+      assert_equal :pending, result.terminus.to_h[:semantic]
+    end
+
+    test "a failed recording with a saved transcript is run in full again" do
+      @voice_recording.update!(fotheidil_video_id: "1141", diarization_status: "failed", submitted_at: 2.hours.ago.iso8601,
+        segments_saved_at: 2.hours.ago.iso8601, segments: [segment])
+      ProcessVideoOperation.any_instance.stubs(:prepare_audio_track).returns(true)
+      Fotheidil::ApiService.stubs(:new).returns(stub(transcript: [segment]))
+      Fotheidil::CreateSpeakerEntriesService.expects(:new).returns(stub(call: true))
+
+      freeze_time do
+        result = ProcessVideoOperation.call(voice_recording: @voice_recording, wait: false)
+
+        assert_equal :pending, result.terminus.to_h[:semantic]
+        assert_equal Time.current.iso8601, @voice_recording.reload.segments_saved_at
+      end
+    end
+
+    test "an id typed in for another job replaces the stored one and starts its clock" do
+      @voice_recording.update!(fotheidil_video_id: "1141", submitted_at: 3.hours.ago.iso8601)
+      ProcessVideoOperation.any_instance.stubs(:prepare_audio_track).returns(true)
+      Fotheidil::ApiService.stubs(:new).returns(stub(transcript: nil))
+
+      freeze_time do
+        result = ProcessVideoOperation.call(voice_recording: @voice_recording, fotheidil_video_id: "2222", wait: false)
+
+        assert_equal :pending, result.terminus.to_h[:semantic]
+        assert_equal "2222", @voice_recording.reload.fotheidil_video_id
+        assert_equal Time.current.iso8601, @voice_recording.submitted_at
+      end
+    end
+
+    test "a completed recording's stored id is not reused: the audio is submitted again" do
+      @voice_recording.update!(fotheidil_video_id: "1141", diarization_status: "completed")
+      ProcessVideoOperation.any_instance.stubs(:prepare_audio_track).returns(true)
+      api_service = mock("api_service")
+      api_service.expects(:submit).once.returns(9999)
+      api_service.stubs(:transcript).returns(nil)
+      Fotheidil::ApiService.stubs(:new).returns(api_service)
+
+      ProcessVideoOperation.call(voice_recording: @voice_recording, wait: false)
+
+      assert_equal "9999", @voice_recording.reload.fotheidil_video_id
+    end
+
+    private
+
+    def segment
+      {"id" => "0001", "text" => "Test 1", "speaker" => "SPEAKER_00", "startTimeSeconds" => 0.5, "endTimeSeconds" => 2.5}
     end
   end
 end

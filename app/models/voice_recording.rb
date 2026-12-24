@@ -101,6 +101,9 @@ class VoiceRecording < ApplicationRecord
   # Why the transcription pipeline last failed, and when (ISO 8601). Cleared
   # when it next completes (#293).
   store_accessor :diarization_data, :last_error, :failed_at
+  # When the audio went to abair.ie, and when its transcript was saved (ISO
+  # 8601). The pipeline's checks time out from these (#294).
+  store_accessor :diarization_data, :submitted_at, :segments_saved_at
 
   LAST_ERROR_LENGTH = 500
 
