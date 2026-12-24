@@ -20,6 +20,22 @@ module Fotheidil
   # A network error or abair.ie rate limit (ApplicationJob::TRANSIENT_ERRORS)
   # is raised rather than turned into a failed step, so ProcessFotheidilVideoJob
   # can retry it (#293).
+  #
+  # The job id is kept on the recording as soon as the audio is submitted, with
+  # `submitted_at`, and reused by any later run while the recording isn't
+  # completed, so a run stopped mid-wait (a deploy) never uploads the audio
+  # again (#294).
+  #
+  # Called with `wait: false`, as ProcessFotheidilVideoJob does, nothing
+  # sleeps: while the transcript or the lines aren't ready the operation ends
+  # at End(:pending) and the job checks again later. A later check whose
+  # lines are already queued goes straight to waiting for them. A transcript
+  # that never comes (or comes back empty) lets the job go, so the next retry
+  # submits the audio afresh.
+  # Without `wait:` it blocks until done, as on the console:
+  #
+  #   result = Fotheidil::ProcessVideoOperation.call(voice_recording:, wait: false)
+  #   result.terminus.to_h[:semantic] # => :pending, :success, :failure or :already_completed
   class ProcessVideoOperation < Trailblazer::Operation
     include TranscriptSteps
 
@@ -32,16 +48,17 @@ module Fotheidil
     #   end
     # end
     step :validate_voice_recording
+    step :lines_queued?, Output(:success) => Id(:wait_for_entries), Output(:failure) => Track(:success)
     step :check_not_already_completed, Output(:failure) => End(:already_completed)
     step :prepare_audio_track
     step :determine_video_source
-    step :wait_for_transcription
+    step :wait_for_transcription, Output(Pending, :pending) => End(:pending)
     step :parse_segments
     step :save_segments
     step :calculate_duration
-    step :wait_for_segments
+    step :check_segments
     step :create_entries
-    step :wait_for_entries
+    step :wait_for_entries, Output(Pending, :pending) => End(:pending)
     step :publish
     left :mark_as_failed
 
@@ -119,27 +136,58 @@ module Fotheidil
       false
     end
 
-    # Determine video source: use existing ID or submit new media
+    # Use the job id given, else the one the recording already holds unless it
+    # completed, else submit the audio as a new job
     def determine_video_source(ctx, voice_recording:, fotheidil_video_id: nil, **)
-      if fotheidil_video_id.present?
-        Rails.logger.info "Using existing Fotheidil video ID: #{fotheidil_video_id}"
-        ctx[:fotheidil_video_id] = fotheidil_video_id
-        return true
-      end
+      fotheidil_video_id = voice_recording.fotheidil_video_id if fotheidil_video_id.blank? && voice_recording.diarization_status != "completed"
+      return submit_media(ctx, voice_recording) if fotheidil_video_id.blank?
 
-      submit_media(ctx, voice_recording)
+      Rails.logger.info "Using existing Fotheidil video ID: #{fotheidil_video_id}"
+      keep_existing_job(voice_recording, fotheidil_video_id.to_s)
+      wait_on_job(ctx, voice_recording)
     end
 
-    # Submit media to the Abair API and record the job id
+    # Submit media to the Abair API and keep the job id at once
     def submit_media(ctx, voice_recording)
-      ctx[:fotheidil_video_id] = Fotheidil::MediaSubmissionService.new(voice_recording).call
-      true
+      job_id = Fotheidil::MediaSubmissionService.new(voice_recording).call
+      voice_recording.update!(fotheidil_video_id: job_id, submitted_at: Time.current.iso8601, diarization_status: "processing", lines_queued_at: nil)
+      wait_on_job(ctx, voice_recording)
     rescue *ApplicationJob::TRANSIENT_ERRORS
       raise
     rescue => e
       ctx[:error] = "Upload error: #{e.message}"
       Rails.logger.error ctx[:error]
       false
+    end
+
+    # A re-check of the job already being processed changes nothing. Otherwise
+    # (an id typed in, another recording's, or a retry of a failed recording)
+    # the recording is processing again from the transcript onwards; an id it
+    # didn't hold before is waited for from now.
+    def keep_existing_job(voice_recording, job_id)
+      same_job = voice_recording.fotheidil_video_id == job_id && voice_recording.submitted_at.present?
+      return if same_job && voice_recording.diarization_status == "processing"
+
+      voice_recording.update!(fotheidil_video_id: job_id, diarization_status: "processing", lines_queued_at: nil,
+        submitted_at: same_job ? voice_recording.submitted_at : Time.current.iso8601)
+    end
+
+    def wait_on_job(ctx, voice_recording)
+      ctx[:fotheidil_video_id] = voice_recording.fotheidil_video_id
+      ctx[:transcription_deadline] = voice_recording.transcript_deadline
+      true
+    end
+
+    # A later check (`wait: false`) on a recording whose lines for this job
+    # are queued goes straight to waiting for them (and publishing once
+    # they're all made), without fetching the transcript or queueing them
+    # again.
+    def lines_queued?(ctx, voice_recording:, fotheidil_video_id: nil, wait: true, **)
+      return false if wait
+
+      voice_recording.diarization_status == "processing" &&
+        voice_recording.lines_queued_at.present? &&
+        [nil, "", voice_recording.fotheidil_video_id].include?(fotheidil_video_id&.to_s)
     end
 
     # Save segments to voice recording
@@ -150,7 +198,8 @@ module Fotheidil
       voice_recording.update!(
         segments: segments,
         fotheidil_video_id: fotheidil_video_id,
-        diarization_status: "processing"
+        diarization_status: "processing",
+        lines_queued_at: nil
       )
 
       Rails.logger.info "Saved #{segments.length} segments to VoiceRecording #{voice_recording.id}"
@@ -188,36 +237,12 @@ module Fotheidil
       false
     end
 
-    # Wait for all segments to be uploaded to Fotheidil
-    def wait_for_segments(ctx, voice_recording:, timeout: 300, **)
-      Rails.logger.info "Waiting for all segments to upload (timeout: #{timeout}s)..."
-
-      start_time = Time.current
+    # The API returns every segment at once, so there is nothing to wait for;
+    # just note when the segments look short of the recording's length
+    def check_segments(ctx, voice_recording:, **)
       checker = Fotheidil::SegmentUploadChecker.new(voice_recording)
-
-      loop do
-        voice_recording.reload
-        checker = Fotheidil::SegmentUploadChecker.new(voice_recording)
-
-        if checker.complete?
-          Rails.logger.info "All segments uploaded successfully"
-          return true
-        end
-
-        if Time.current - start_time > timeout
-          if voice_recording.segments.present?
-            Rails.logger.warn "Timeout waiting for segments: #{checker.status_message} - continuing with partial results"
-            return true
-          else
-            ctx[:error] = "Timeout waiting for segments - no segments found"
-            Rails.logger.error ctx[:error]
-            return false
-          end
-        end
-
-        Rails.logger.debug { "Segment upload status: #{checker.status_message}" }
-        sleep 5
-      end
+      Rails.logger.warn "Segments for VoiceRecording #{voice_recording.id} may be incomplete: #{checker.status_message}" unless checker.complete?
+      true
     end
 
     # Create dictionary entries from segments
@@ -225,6 +250,7 @@ module Fotheidil
       Rails.logger.info "Creating dictionary entries..."
 
       Fotheidil::CreateSpeakerEntriesService.new(voice_recording).call
+      voice_recording.update!(lines_queued_at: Time.current.iso8601)
 
       Rails.logger.info "Queued dictionary entry creation"
       true
@@ -235,31 +261,49 @@ module Fotheidil
       false
     end
 
-    # Wait for entries to be created
-    def wait_for_entries(ctx, voice_recording:, timeout: 300, **)
+    # Wait for entries to be created. With `wait: false` the count is checked
+    # once: Pending until every line exists, failing once no line has been made
+    # for VoiceRecording::LINES_TIMEOUT (see VoiceRecording#lines_deadline).
+    def wait_for_entries(ctx, voice_recording:, wait: true, timeout: 300, **)
+      return check_entries(ctx, voice_recording) unless wait
+
       Rails.logger.info "Waiting for dictionary entries to be created (timeout: #{timeout}s)..."
 
       start_time = Time.current
 
       loop do
         voice_recording.reload
-        expected_count = voice_recording.expected_entries_count
-        current_count = voice_recording.dictionary_entries_count
+        return true if entries_created?(voice_recording)
+        return entries_timed_out(ctx, voice_recording) if Time.current - start_time > timeout
 
-        if current_count >= expected_count
-          Rails.logger.info "All entries created (#{current_count}/#{expected_count})"
-          return true
-        end
-
-        if Time.current - start_time > timeout
-          ctx[:error] = "Timeout waiting for entries (#{current_count}/#{expected_count} completed)"
-          Rails.logger.error ctx[:error]
-          return false
-        end
-
-        Rails.logger.debug { "Dictionary entries: #{current_count}/#{expected_count}" }
         sleep 5
       end
+    end
+
+    def check_entries(ctx, voice_recording)
+      voice_recording.reload
+      return true if entries_created?(voice_recording)
+
+      deadline = voice_recording.lines_deadline
+      return entries_timed_out(ctx, voice_recording) if deadline.nil? || deadline.past?
+
+      Rails.logger.info "Dictionary entries for VoiceRecording #{voice_recording.id}: #{voice_recording.dictionary_entries_count}/#{voice_recording.expected_entries_count}; checking again later"
+      Pending
+    end
+
+    def entries_created?(voice_recording)
+      current_count = voice_recording.dictionary_entries_count
+      expected_count = voice_recording.expected_entries_count
+      return false if current_count < expected_count
+
+      Rails.logger.info "All entries created (#{current_count}/#{expected_count})"
+      true
+    end
+
+    def entries_timed_out(ctx, voice_recording)
+      ctx[:error] = "Timeout waiting for entries (#{voice_recording.dictionary_entries_count}/#{voice_recording.expected_entries_count} completed)"
+      Rails.logger.error ctx[:error]
+      false
     end
 
     # Mark as completed
@@ -274,11 +318,14 @@ module Fotheidil
       false
     end
 
-    # Mark as failed
+    # Mark as failed. A job whose transcript never came, or came back empty,
+    # is let go, so FotheidilFixerJob's retry submits the audio afresh rather
+    # than waiting on the dead job again.
     def mark_as_failed(ctx, voice_recording: nil, **)
       error = ctx[:error]
       return true unless voice_recording
 
+      voice_recording.assign_attributes(fotheidil_video_id: nil, submitted_at: nil) if ctx[:job_abandoned]
       voice_recording.transcription_failed!(error)
       Rails.logger.error "Fotheidil processing failed for VoiceRecording #{voice_recording.id}: #{error}"
       true

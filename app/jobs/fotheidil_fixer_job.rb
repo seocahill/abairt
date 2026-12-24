@@ -9,10 +9,13 @@ class FotheidilFixerJob < ApplicationJob
 
     voice_recording = VoiceRecording
       .joins(:media_attachment)
-      .where(diarization_status: ['processing', 'failed', nil])
+      .where(diarization_status: ["processing", "failed", nil])
       .where("import_status IS NULL OR import_status != ?", "skipped")
       .order(created_at: :desc)
       .find do |vr|
+        # Still being checked by ProcessFotheidilVideoJob (#294): not stuck
+        next false if vr.transcription_checks_running?
+
         # Priority 1: Has video ID but missing segments
         next true if vr.fotheidil_video_id.present? && vr.segments.blank?
 

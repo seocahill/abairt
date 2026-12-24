@@ -29,12 +29,42 @@ API's message.
 Trailblazer operation owning the pipeline:
 
 1. `validate_voice_recording` — media must be attached
-2. `check_not_already_completed` — short-circuits finished recordings
-3. `prepare_audio_track` — downsamples MP3 to 128kbps mono 16kHz
-4. `determine_video_source` — reuses a given `fotheidil_video_id`, else submits
-5. `wait_for_transcription` — polls until the transcript is available
-6. `parse_segments` — drops segments missing timings or text
-7. `save_segments` … `publish` — persistence, entry creation, completion
+2. `lines_queued?` — a later check whose lines are already queued skips to
+   `wait_for_entries` (only with `wait: false`)
+3. `check_not_already_completed` — short-circuits finished recordings
+4. `prepare_audio_track` — downsamples MP3 to 128kbps mono 16kHz
+5. `determine_video_source` — reuses a given `fotheidil_video_id`, else the
+   one the recording holds unless it completed, else submits; the id,
+   `submitted_at` and `diarization_status: "processing"` are saved on the
+   recording straight away
+6. `wait_for_transcription` — waits until the transcript is available
+7. `parse_segments` — drops segments missing timings or text
+8. `save_segments`, `calculate_duration`, `check_segments` (logs a warning
+   when segments look short), `create_entries` (then saves `lines_queued_at`)
+9. `wait_for_entries` … `publish` — waits for every line, then completes
+
+### Checking instead of sleeping (#294)
+
+The jobs (`ProcessFotheidilVideoJob`, `TranscriptionRerunJob`) call their
+operation with `wait: false`. Nothing sleeps: the transcript, and then the line
+count, is checked once, and while it isn't ready the operation ends at
+`End(:pending)` and the job enqueues itself again to check in 30 seconds. Each
+check holds the shared `abair_api` concurrency slot for about a second.
+
+- The transcript is waited for until an hour after `submitted_at` (a
+  re-transcription: an hour after the run's `started_at`), then the run fails
+  with "Timeout waiting for transcription to appear on Fotheidil". A timed-out
+  or empty job is let go (`fotheidil_video_id` cleared), so the next retry
+  submits the audio afresh.
+- The lines are waited for until 30 minutes pass with no new line, counted
+  from `lines_queued_at` or the latest line (`VoiceRecording#lines_deadline`),
+  so a long recording whose lines keep arriving isn't timed out.
+- A deploy that stops a check loses nothing: the next check, or
+  `FotheidilFixerJob`'s retry, reuses the stored job id instead of uploading the
+  audio again. The fixer leaves a recording alone while its checks are within
+  those deadlines.
+
+Without `wait:` (the console) the operation blocks until done, as before.
 
 `Fotheidil::CreateSpeakerEntriesService` and `Fotheidil::SegmentUploadChecker`
 are unchanged; they consume the segment shape described below.
@@ -108,4 +138,7 @@ The whole pipeline is runnable from the console:
 Fotheidil::ProcessVideoOperation.call(voice_recording: VoiceRecording.find(210))
 # reuse an existing job instead of re-submitting:
 Fotheidil::ProcessVideoOperation.call(voice_recording: vr, fotheidil_video_id: "3826")
+# one check, the way the job runs it:
+Fotheidil::ProcessVideoOperation.call(voice_recording: vr, wait: false).terminus.to_h[:semantic]
+# => :pending, :success, :failure or :already_completed
 ```

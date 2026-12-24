@@ -1,14 +1,18 @@
 # frozen_string_literal: true
 
 # Runs a re-transcription of a recording (#133) into its TranscriptionRun.
-# The work is in Transcription::RerunOperation.
+# The work is in Transcription::RerunOperation. While the transcript isn't
+# ready the job enqueues itself again to check in CHECK_AGAIN_IN, rather than
+# sleeping in a worker (#294).
 class TranscriptionRerunJob < ApplicationJob
   queue_as :default
 
-  # One Fotheidil job at a time, shared with ProcessFotheidilVideoJob, so a
-  # re-run doesn't pile onto Abair. A run waits up to 30 minutes on its
-  # transcript, so hold the slot long enough to cover it.
-  limits_concurrency to: 1, key: "fotheidil_browser", group: "fotheidil", duration: 1.hour
+  CHECK_AGAIN_IN = 30.seconds
+
+  # One abair.ie submission or check at a time, shared with
+  # ProcessFotheidilVideoJob, so a re-run doesn't pile onto the API. A check
+  # holds the slot for a second or two, a submission for the upload.
+  limits_concurrency to: 1, key: "abair_api", group: "fotheidil", duration: 15.minutes
 
   discard_on ActiveRecord::RecordNotFound
 
@@ -22,10 +26,12 @@ class TranscriptionRerunJob < ApplicationJob
     run = TranscriptionRun.find(transcription_run_id)
     return unless run.pending? # enqueued twice, or already finished
 
-    result = Transcription::RerunOperation.call(transcription_run: run)
-    return if result.success?
+    result = Transcription::RerunOperation.call(transcription_run: run, wait: false)
 
-    report_failure(run, result[:error])
+    case result.terminus.to_h[:semantic]
+    when :pending then check_again
+    when :failure then report_failure(run, result[:error])
+    end
   end
 
   def give_up(error_message)
@@ -37,6 +43,12 @@ class TranscriptionRerunJob < ApplicationJob
   end
 
   private
+
+  # A new job rather than retry_job, so the checks don't use up the retries
+  # retry_on allows for network errors.
+  def check_again
+    self.class.set(wait: CHECK_AGAIN_IN).perform_later(*arguments)
+  end
 
   def report_failure(run, error_message)
     NotificationsMailer.transcription_failed(run.voice_recording, "Re-transcription: #{error_message}").deliver_later
