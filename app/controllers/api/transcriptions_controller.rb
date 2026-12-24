@@ -23,7 +23,7 @@ module Api
     has_scope(:has_audio, type: :boolean) { |_controller, scope| scope.has_recording }
 
     def index
-      entries = apply_scopes(DictionaryEntry.confirmed_accuracy)
+      entries = apply_scopes(DictionaryEntry.active.confirmed_accuracy)
         .with_attached_media
         .includes(:speaker, :voice_recording)
         .order(updated_at: :desc)
@@ -41,7 +41,7 @@ module Api
     end
 
     def show
-      entry = DictionaryEntry.confirmed_accuracy.with_attached_media.find(params[:id])
+      entry = DictionaryEntry.active.confirmed_accuracy.with_attached_media.find(params[:id])
       render_with_attribution(Api::TranscriptionSerializer.new(entry, params: link_params).serializable_hash)
     rescue ActiveRecord::RecordNotFound
       render json: { error: 'Not found' }, status: :not_found

@@ -13,8 +13,8 @@ module VoiceRecordingsHelper
   end
 
   def transcriptions_confirmed_label(recording)
-    total = recording.dictionary_entries.count
-    confirmed = recording.dictionary_entries.confirmed_accuracy.count
+    total = recording.dictionary_entries.active.count
+    confirmed = recording.dictionary_entries.active.confirmed_accuracy.count
     "#{confirmed}/#{total} transcriptions confirmed"
   end
 
@@ -22,8 +22,8 @@ module VoiceRecordingsHelper
   # transcript card (flag redesign).
   #   checked_lines(recording) # => {checked: 12, total: 133, percent: 9}
   def checked_lines(recording)
-    total = recording.dictionary_entries.count
-    checked = recording.dictionary_entries.confirmed_accuracy.count
+    total = recording.dictionary_entries.active.count
+    checked = recording.dictionary_entries.active.confirmed_accuracy.count
     {checked:, total:, percent: total.zero? ? 0 : (checked * 100.0 / total).round}
   end
 

@@ -29,6 +29,11 @@ class Mcp::EntrySerializer
     entry.translator&.name
   end
 
+  # The id of the line this one was superseded by (it repeats it), or null for
+  # an active line. A superseded line is kept, but not shown, searched or
+  # trained on outside admin pages and these tools.
+  attribute :superseded_by, &:superseded_by_id
+
   attribute :audio_url do |entry|
     next nil unless entry.media.attached?
 

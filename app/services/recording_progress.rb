@@ -21,7 +21,8 @@ class RecordingProgress
   UNCHECKED_LINES = <<~SQL.squish
     (SELECT COUNT(*) FROM dictionary_entries
      WHERE dictionary_entries.voice_recording_id = voice_recordings.id
-     AND dictionary_entries.accuracy_status = 0)
+     AND dictionary_entries.accuracy_status = 0
+     AND dictionary_entries.superseded_by_id IS NULL)
   SQL
 
   # The recordings a filter shows, the most unchecked lines first.
@@ -29,7 +30,7 @@ class RecordingProgress
     scope = VoiceRecording.all
     scope = scope.where("voice_recordings.title LIKE ?", "%#{VoiceRecording.sanitize_sql_like(search)}%") if search.present?
     scope = case filter
-    when "needs_checking" then scope.where(id: DictionaryEntry.unconfirmed_accuracy.select(:voice_recording_id))
+    when "needs_checking" then scope.where(id: DictionaryEntry.active.unconfirmed_accuracy.select(:voice_recording_id))
     when "unnamed_speakers" then scope.where(id: unnamed_lines.select(:voice_recording_id))
     else scope
     end
@@ -37,12 +38,12 @@ class RecordingProgress
   end
 
   def self.unnamed_lines
-    DictionaryEntry.joins(:speaker).merge(User.temporary)
+    DictionaryEntry.active.joins(:speaker).merge(User.temporary)
   end
 
   # Every line in the corpus: how many, and how many checked.
   def self.overall
-    Row.new(lines: DictionaryEntry.count, checked: DictionaryEntry.confirmed_accuracy.count, unnamed: 0, run: nil)
+    Row.new(lines: DictionaryEntry.active.count, checked: DictionaryEntry.active.confirmed_accuracy.count, unnamed: 0, run: nil)
   end
 
   def initialize(recordings)
@@ -56,7 +57,7 @@ class RecordingProgress
 
   private
 
-  def entries = DictionaryEntry.where(voice_recording_id: @ids)
+  def entries = DictionaryEntry.active.where(voice_recording_id: @ids)
 
   def lines = @lines ||= entries.group(:voice_recording_id).count
 

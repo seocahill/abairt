@@ -54,6 +54,7 @@ module Transcription
       return "Say why the times are wrong (evidence): what you heard or read that puts the line there." if @evidence.blank?
       return "Skipped: it has no recording. Entries without one are legacy and are not retimed." if entry.voice_recording_id.nil?
       return "It has no times yet, so there is nothing to retime." if entry.region_start.nil? || entry.region_end.nil?
+      return "It is superseded by line #{entry.superseded_by_id}, so it isn't shown and isn't retimed." if entry.superseded?
       return "It is confirmed. Deconfirm it first (set_entry_accuracy, status \"unconfirmed\"), then propose the new times; it can be confirmed again once they are used." if entry.confirmed?
       return "Its times have changed since you read them: they are now #{entry.region_start.to_f}–#{entry.region_end.to_f}. Read it again before proposing." unless same?(@expected, current)
 

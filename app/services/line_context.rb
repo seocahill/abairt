@@ -10,7 +10,7 @@
 #   LineContext.new([recording.id]).neighbour_ids(entry)     # => [101, 102, 104, 105]
 class LineContext
   def initialize(recording_ids)
-    @lines = DictionaryEntry.where(voice_recording_id: recording_ids)
+    @lines = DictionaryEntry.active.where(voice_recording_id: recording_ids)
       .where.not(region_start: nil).where.not(region_end: nil)
       .order(:region_start, :id).pluck(:voice_recording_id, :id, :region_start, :region_end)
       .group_by(&:first)

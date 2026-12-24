@@ -44,7 +44,7 @@ CREATE TABLE IF NOT EXISTS "versions" ("id" integer PRIMARY KEY AUTOINCREMENT NO
 CREATE INDEX "index_versions_on_item_type_and_item_id" ON "versions" ("item_type", "item_id");
 CREATE TABLE IF NOT EXISTS "action_text_rich_texts" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "name" varchar NOT NULL, "body" text, "record_type" varchar NOT NULL, "record_id" bigint NOT NULL, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL);
 CREATE UNIQUE INDEX "index_action_text_rich_texts_uniqueness" ON "action_text_rich_texts" ("record_type", "record_id", "name");
-CREATE TABLE IF NOT EXISTS "dictionary_entries" ("id" integer NOT NULL PRIMARY KEY, "word_or_phrase" varchar(255) DEFAULT NULL, "translation" varchar(255) DEFAULT NULL, "created_at" datetime NOT NULL, "updated_at" datetime NOT NULL, "region_start" decimal DEFAULT NULL, "region_end" decimal DEFAULT NULL, "region_id" varchar DEFAULT NULL, "voice_recording_id" integer DEFAULT NULL, "speaker_id" integer DEFAULT NULL, "user_id" integer NOT NULL, "quality" integer DEFAULT 0 NOT NULL, "standard_irish" varchar DEFAULT NULL, "notes" text DEFAULT NULL, "translator_id" integer DEFAULT NULL, "status" integer DEFAULT 0 NOT NULL, "accuracy_status" integer DEFAULT 0 NOT NULL, CONSTRAINT "fk_rails_43cc55d212"
+CREATE TABLE IF NOT EXISTS "dictionary_entries" ("id" integer NOT NULL PRIMARY KEY, "word_or_phrase" varchar(255) DEFAULT NULL, "translation" varchar(255) DEFAULT NULL, "created_at" datetime NOT NULL, "updated_at" datetime NOT NULL, "region_start" decimal DEFAULT NULL, "region_end" decimal DEFAULT NULL, "region_id" varchar DEFAULT NULL, "voice_recording_id" integer DEFAULT NULL, "speaker_id" integer DEFAULT NULL, "user_id" integer NOT NULL, "quality" integer DEFAULT 0 NOT NULL, "standard_irish" varchar DEFAULT NULL, "notes" text DEFAULT NULL, "translator_id" integer DEFAULT NULL, "status" integer DEFAULT 0 NOT NULL, "accuracy_status" integer DEFAULT 0 NOT NULL, superseded_by_id integer DEFAULT NULL REFERENCES dictionary_entries(id), superseded_at datetime(6) DEFAULT NULL, CONSTRAINT "fk_rails_43cc55d212"
 FOREIGN KEY ("user_id")
   REFERENCES "users" ("id")
 , CONSTRAINT "fk_rails_c0a955f533"
@@ -55,6 +55,7 @@ CREATE INDEX "index_dictionary_entries_on_voice_recording_id" ON "dictionary_ent
 CREATE INDEX "index_dictionary_entries_on_speaker_id" ON "dictionary_entries" ("speaker_id");
 CREATE INDEX "index_dictionary_entries_on_user_id" ON "dictionary_entries" ("user_id");
 CREATE INDEX "index_dictionary_entries_on_translator_id" ON "dictionary_entries" ("translator_id");
+CREATE INDEX "index_dictionary_entries_on_superseded_by_id" ON "dictionary_entries" ("superseded_by_id");
 CREATE TABLE IF NOT EXISTS "service_statuses" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "service_name" varchar NOT NULL, "status" varchar NOT NULL, "response_time" decimal(10,3), "error_message" text, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL);
 CREATE INDEX "index_service_statuses_on_service_name" ON "service_statuses" ("service_name");
 CREATE INDEX "index_service_statuses_on_created_at" ON "service_statuses" ("created_at");
@@ -239,7 +240,7 @@ FOREIGN KEY ("requested_by_id")
 CREATE INDEX "index_transcription_runs_on_voice_recording_id" ON "transcription_runs" ("voice_recording_id");
 CREATE INDEX "index_transcription_runs_on_requested_by_id" ON "transcription_runs" ("requested_by_id");
 CREATE UNIQUE INDEX "index_transcription_runs_on_fotheidil_video_id" ON "transcription_runs" ("fotheidil_video_id");
-CREATE TABLE IF NOT EXISTS "transcription_candidates" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "transcription_run_id" integer NOT NULL, "dictionary_entry_id" integer, "kind" integer DEFAULT 0 NOT NULL, "region_start" decimal NOT NULL, "region_end" decimal NOT NULL, "region_id" varchar, "speaker_label" varchar, "word_or_phrase" text NOT NULL, "status" integer DEFAULT 0 NOT NULL, "resolved_by_id" integer, "resolved_at" datetime(6), "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, "translation_at_acceptance" text, "review_note" text, "previous_region_start" decimal, "previous_region_end" decimal, "evidence" text, "previous_media_blob_id" integer, "media_blob_id" integer, "reverted_by_id" integer, "reverted_at" datetime(6), CONSTRAINT "fk_rails_cca9f190a2"
+CREATE TABLE IF NOT EXISTS "transcription_candidates" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "transcription_run_id" integer NOT NULL, "dictionary_entry_id" integer, "kind" integer DEFAULT 0 NOT NULL, "region_start" decimal NOT NULL, "region_end" decimal NOT NULL, "region_id" varchar, "speaker_label" varchar, "word_or_phrase" text NOT NULL, "status" integer DEFAULT 0 NOT NULL, "resolved_by_id" integer, "resolved_at" datetime(6), "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, "translation_at_acceptance" text, "review_note" text, "previous_region_start" decimal, "previous_region_end" decimal, "evidence" text, "previous_media_blob_id" integer, "media_blob_id" integer, "reverted_by_id" integer, "reverted_at" datetime(6), "retained_entry_id" integer, "entry_snapshot" json, "retained_entry_snapshot" json, CONSTRAINT "fk_rails_cca9f190a2"
 FOREIGN KEY ("media_blob_id")
   REFERENCES "active_storage_blobs" ("id")
  ON DELETE SET NULL, CONSTRAINT "fk_rails_e54215f0c6"
@@ -257,6 +258,9 @@ FOREIGN KEY ("previous_media_blob_id")
  ON DELETE SET NULL, CONSTRAINT "fk_rails_961a2db27b"
 FOREIGN KEY ("reverted_by_id")
   REFERENCES "users" ("id")
+, CONSTRAINT "fk_rails_7b03f1fefd"
+FOREIGN KEY ("retained_entry_id")
+  REFERENCES "dictionary_entries" ("id")
 );
 CREATE INDEX "index_transcription_candidates_on_dictionary_entry_id" ON "transcription_candidates" ("dictionary_entry_id");
 CREATE INDEX "index_transcription_candidates_on_resolved_by_id" ON "transcription_candidates" ("resolved_by_id");
@@ -264,6 +268,7 @@ CREATE UNIQUE INDEX "index_transcription_candidates_on_run_entry_and_kind" ON "t
 CREATE INDEX "index_transcription_candidates_on_previous_media_blob_id" ON "transcription_candidates" ("previous_media_blob_id");
 CREATE INDEX "index_transcription_candidates_on_media_blob_id" ON "transcription_candidates" ("media_blob_id");
 CREATE INDEX "index_transcription_candidates_on_reverted_by_id" ON "transcription_candidates" ("reverted_by_id");
+CREATE INDEX "index_transcription_candidates_on_retained_entry_id" ON "transcription_candidates" ("retained_entry_id");
 CREATE TABLE IF NOT EXISTS "backup_checks" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "kind" varchar NOT NULL, "database_name" varchar NOT NULL, "ok" boolean NOT NULL, "details" text, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL);
 CREATE INDEX "index_backup_checks_on_kind_and_created_at" ON "backup_checks" ("kind", "created_at");
 CREATE TABLE IF NOT EXISTS "waveforms" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "voice_recording_id" integer NOT NULL, "samples_per_second" integer NOT NULL, "data" json NOT NULL, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, CONSTRAINT "fk_rails_2a99bd53bf"
@@ -284,6 +289,7 @@ CREATE INDEX "index_dictionary_entries_on_speaker_id_and_voice_recording_id" ON 
 CREATE INDEX "index_voice_recordings_on_created_at" ON "voice_recordings" ("created_at");
 CREATE INDEX "index_transcription_candidates_on_status_and_resolved_at" ON "transcription_candidates" ("status", "resolved_at");
 INSERT INTO "schema_migrations" (version) VALUES
+('20261224120000'),
 ('20261224090000'),
 ('20261212090000'),
 ('20261210230000'),

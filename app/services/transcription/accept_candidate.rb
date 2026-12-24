@@ -17,6 +17,8 @@ module Transcription
   #   because a new Fotheidil job numbers its speakers afresh.
   # - A `retime` candidate replaces an entry's times and clip together, through
   #   AcceptRetime: its clip is cut before anything is locked or changed.
+  # - A `supersede` candidate supersedes its entry by the line kept in its
+  #   place, through AcceptSupersession, which checks both lines first.
   #
   # `current_text` is the entry's text as the person saw it. If the entry has
   # changed since, nothing is changed, so a correction made meanwhile is never
@@ -39,6 +41,7 @@ module Transcription
 
     def call
       return accept_retime if @candidate.retime?
+      return accept_supersession if @candidate.supersede?
 
       @candidate.with_lock do
         next fail_with("This line has already been #{@candidate.status}.") unless @candidate.pending?
@@ -56,6 +59,11 @@ module Transcription
 
     def accept_retime
       service = AcceptRetime.new(@candidate, by: @user)
+      service.call || fail_with(service.error)
+    end
+
+    def accept_supersession
+      service = AcceptSupersession.new(@candidate, by: @user)
       service.call || fail_with(service.error)
     end
 

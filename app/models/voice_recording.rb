@@ -156,7 +156,7 @@ class VoiceRecording < ApplicationRecord
 
   # A video with at least one timed line can carry Irish and English captions.
   def captionable?
-    media.attached? && media.video? && dictionary_entries.timed.exists?
+    media.attached? && media.video? && dictionary_entries.active.timed.exists?
   end
 
   # The lines of the transcript, in the order they are heard. Only the ones a
@@ -164,7 +164,7 @@ class VoiceRecording < ApplicationRecord
   # then says whether it was checked, so the app can mark the machine's work).
   def transcript_lines(include_unchecked: false)
     # Segments with no words yet (diarized, not transcribed) aren't lines.
-    lines = dictionary_entries.where.not(region_start: nil).where.not(word_or_phrase: [nil, ""])
+    lines = dictionary_entries.active.where.not(region_start: nil).where.not(word_or_phrase: [nil, ""])
       .includes(:speaker).reorder(:region_start)
     include_unchecked ? lines : lines.confirmed_accuracy
   end

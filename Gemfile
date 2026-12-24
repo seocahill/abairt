@@ -70,6 +70,9 @@ group :test do
   gem 'mocha'
   gem 'rails-controller-testing'
   gem 'openapi_first', '~> 4.6'
+  # System tests in headless Chrome (bin/rails test:system), driven over CDP.
+  gem 'capybara'
+  gem 'cuprite'
 end
 
 # Development and test gems

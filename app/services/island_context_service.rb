@@ -72,6 +72,7 @@ class IslandContextService
     fts_query = "translation:(#{terms})"
 
     DictionaryEntry
+      .active
       .has_recording
       .joins(:fts_dictionary_entries)
       .where("fts_dictionary_entries MATCH ?", fts_query)
@@ -101,6 +102,7 @@ class IslandContextService
     return [] if entries.empty?
 
     with_audio_ids = DictionaryEntry
+      .active
       .has_recording
       .where(id: entries.map(&:id))
       .pluck(:id)

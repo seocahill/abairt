@@ -2,6 +2,10 @@
 <% if candidate.retime? %>
 <%= render "transcription_candidates/retime", candidate:, audio_url:, seen_at:, error: local_assigns[:error],
       hide_cosmetic: local_assigns[:hide_cosmetic], context_lines: local_assigns.fetch(:context_lines, []) %>
+<% elsif candidate.supersede? %>
+<%= render "transcription_candidates/supersede", candidate:, audio_url:, seen_at:, error: local_assigns[:error],
+      hide_cosmetic: local_assigns[:hide_cosmetic], context_lines: local_assigns.fetch(:context_lines, []),
+      run_candidates: local_assigns.fetch(:run_candidates, []) %>
 <% else %>
 <% entry = candidate.dictionary_entry %>
 <% error = local_assigns[:error] %>

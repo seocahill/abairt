@@ -2,5 +2,6 @@
       partial: "transcription_candidates/candidate",
       locals: {candidate: @candidate.reload, audio_url: transcription_run_audio_url(@run.voice_recording), error: @error, seen_at: @seen_at, hide_cosmetic: @hide_cosmetic,
                stale_translation_ids: TranscriptionCandidate.stale_translation_entry_ids([@candidate.dictionary_entry].compact),
-               context_lines: retime_context_lines(@run.voice_recording, [@candidate])} %>
+               context_lines: retime_context_lines(@run.voice_recording, [@candidate]),
+               run_candidates: (@run.transcription_candidates.to_a if @candidate.supersede?) || []} %>
 <%= turbo_stream.replace "transcription_run_summary", partial: "transcription_runs/summary", locals: {run: @run, seen_at: @seen_at, hide_cosmetic: @hide_cosmetic} %>

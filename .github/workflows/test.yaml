@@ -59,3 +59,14 @@ jobs:
       - name: Run tests
         run: |
           bin/rails test
+      # The player and read-along in headless Chrome (preinstalled on the
+      # runner image); Cuprite drives it directly, so no driver to install.
+      - name: Run system tests
+        run: bin/rails test:system
+      - name: Keep screenshots of failed system tests
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: system-test-screenshots
+          path: tmp/screenshots
+          if-no-files-found: ignore

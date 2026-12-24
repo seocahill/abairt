@@ -1,0 +1,113 @@
+<%# A line proposed for superseding by another line of the recording that it repeats (a
+    `supersede` candidate): both lines side by side, how their words differ, the assistant's
+    evidence, what else is heard at that moment and other proposals there. Decided one by one. %>
+<% entry = candidate.dictionary_entry %>
+<% retained = candidate.retained_entry %>
+<% error = local_assigns[:error] %>
+<% carried = {seen_at: seen_at.to_r.to_s, hide_cosmetic: (1 if local_assigns[:hide_cosmetic])}.compact %>
+<% entry_html, retained_html = word_diff(entry.word_or_phrase, retained.word_or_phrase) %>
+<div class="bg-white rounded-lg shadow-sm p-4" id="<%= dom_id(candidate) %>" data-testid="candidate">
+  <div class="flex flex-wrap items-center gap-2 mb-3">
+    <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">Repeats another line</span>
+    <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-purple-100 text-purple-800">Suggested by the assistant</span>
+    <% if entry.confirmed? %>
+      <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">✓ Confirmed</span>
+    <% end %>
+  </div>
+
+  <% if candidate.pending? && entry.translator %>
+    <p class="mb-3 rounded-sm bg-amber-50 border border-amber-200 px-3 py-2 text-sm text-amber-900" data-testid="credit-warning">
+      <%= entry.translator.name %> translated this line. Superseding it keeps the translation and the credit, but the line won't be shown.
+    </p>
+  <% end %>
+
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+    <%= render "transcription_candidates/supersede_line", line: entry, audio_url:, text_html: entry_html,
+          heading: candidate.accepted? ? "Superseded" : "Would be superseded", tone: "border-yellow-200 bg-yellow-50", testid: "supersede-duplicate" %>
+    <%= render "transcription_candidates/supersede_line", line: retained, audio_url:, text_html: retained_html,
+          heading: "Kept in its place", tone: "border-gray-200", testid: "supersede-retained" %>
+  </div>
+
+  <div class="mt-3">
+    <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Why</p>
+    <div class="text-sm text-gray-700" data-testid="supersede-evidence"><%= simple_format(candidate.evidence) %></div>
+  </div>
+
+  <% same_time = heard_at_the_same_time(candidate, local_assigns.fetch(:context_lines, [])) %>
+  <% if same_time.any? %>
+    <div class="mt-3">
+      <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Also shown at this moment</p>
+      <ul class="mt-1 divide-y divide-gray-100" data-testid="supersede-same-time">
+        <% same_time.each do |line| %>
+          <li class="flex items-center gap-2 py-1">
+            <%= render "transcription_candidates/play", label: "Play this line", url: audio_url, from: line.region_start, to: line.region_end %>
+            <span class="font-mono text-xs text-gray-500 shrink-0"><%= precise_time(line.region_start) %> – <%= precise_time(line.region_end) %></span>
+            <span class="text-sm text-gray-800" lang="ga"><%= line.word_or_phrase %></span>
+          </li>
+        <% end %>
+      </ul>
+      <p class="mt-1 text-xs text-gray-500">Two people can speak at once: lines at the same moment are not repeats on their own.</p>
+    </div>
+  <% end %>
+
+  <% related = proposals_at_the_same_time(candidate, local_assigns.fetch(:run_candidates, [])) %>
+  <% if related.any? %>
+    <div class="mt-3">
+      <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Other proposals at this moment</p>
+      <ul class="mt-1 text-sm" data-testid="supersede-related">
+        <% related.each do |other| %>
+          <li><%= link_to "#{other.retime? ? "New times" : "Supersede"} for line #{other.dictionary_entry_id} (#{other.status})", "##{dom_id(other)}", class: "text-blue-700 hover:text-blue-900" %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <% if error %>
+    <p class="mt-3 rounded-sm bg-red-100 text-red-800 px-3 py-2 text-sm" role="alert"><%= error %></p>
+  <% end %>
+
+  <div class="mt-3">
+    <% if candidate.pending? %>
+      <% if entry.confirmed? %>
+        <p class="text-xs text-gray-500 mb-2">Confirmed: deconfirm it first to supersede it.</p>
+      <% end %>
+      <div class="flex gap-2">
+        <% unless entry.confirmed? %>
+          <%= button_to "Supersede by line #{retained.id}", transcription_candidate_path(candidate),
+              method: :patch,
+              params: {transcription_candidate: {status: "accepted"}, **carried},
+              class: "w-full bg-blue-600 text-white px-3 py-2 rounded-sm hover:bg-blue-700 transition-colors min-h-[44px]",
+              form_class: "flex-1",
+              form: {data: {turbo_confirm: "Stop showing line #{entry.id} in the read-along, captions and search, keeping line #{retained.id}? Nothing is deleted, and this can be undone."}} %>
+        <% end %>
+        <%= form_with url: transcription_candidate_path(candidate), method: :patch, id: "dismiss_#{dom_id(candidate)}", class: "flex-1" do %>
+          <%= hidden_field_tag "transcription_candidate[status]", "dismissed", id: nil %>
+          <% carried.each do |name, value| %><%= hidden_field_tag name, value, id: nil %><% end %>
+          <%= submit_tag "Keep both", name: nil, class: "w-full bg-gray-300 text-gray-700 px-3 py-2 rounded-sm hover:bg-gray-400 transition-colors min-h-[44px]" %>
+        <% end %>
+      </div>
+      <label for="review_note_<%= candidate.id %>" class="block mt-2 text-xs text-gray-600">Why keep both? (optional, the assistant reads this)</label>
+      <textarea name="transcription_candidate[review_note]" id="review_note_<%= candidate.id %>" form="dismiss_<%= dom_id(candidate) %>" rows="2"
+                maxlength="<%= EntryNote::MAX_LENGTH %>" class="block w-full mt-1 rounded-sm border border-gray-300 px-2 py-1 text-sm"></textarea>
+    <% else %>
+      <div class="flex flex-wrap items-center gap-2 text-sm">
+        <% if candidate.dismissed? %>
+          <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-800" data-testid="supersede-status">Kept both</span>
+          <% if candidate.review_note %>
+            <span class="text-gray-600" data-testid="review-note"><%= candidate.review_note %></span>
+          <% end %>
+        <% elsif candidate.reverted? %>
+          <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-800" data-testid="supersede-status">Undone</span>
+          <span class="text-gray-500">by <%= candidate.reverted_by&.name %>, <%= time_ago_in_words(candidate.reverted_at) %> ago</span>
+        <% else %>
+          <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800" data-testid="supersede-status">Superseded</span>
+          <span class="text-gray-500">by <%= candidate.resolved_by&.name %>, <%= time_ago_in_words(candidate.resolved_at) %> ago</span>
+          <%= button_to "Undo", transcription_candidate_reversion_path(candidate),
+              class: "text-orange-600 hover:text-orange-800 min-h-[44px] px-2",
+              form: {data: {turbo_confirm: "Show line #{entry.id} again in the read-along, captions and search?"}} %>
+        <% end %>
+        <%= link_to "Versions", dictionary_entry_path(entry), class: "text-gray-500 hover:text-gray-700" %>
+      </div>
+    <% end %>
+  </div>
+</div>

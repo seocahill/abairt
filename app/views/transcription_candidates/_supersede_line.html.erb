@@ -1,0 +1,31 @@
+<%# One of the two lines on a supersede card: its clip and its moment in the full recording, text,
+    times, speaker, credit and notes. %>
+<% recording = line.voice_recording %>
+<div class="rounded-sm border p-3 <%= tone %>" data-testid="<%= testid %>">
+  <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide"><%= heading %></p>
+  <p class="text-gray-900 mt-1" lang="ga"><%= text_html || line.word_or_phrase %></p>
+  <% if line.translation.present? %>
+    <p class="text-sm text-gray-600 italic"><%= line.translation %></p>
+  <% end %>
+  <div class="mt-2 flex flex-wrap items-center gap-2">
+    <% if line.media.attached? %>
+      <%= render "transcription_candidates/play", label: "Play line #{line.id}'s clip", url: url_for(line.media) %>
+    <% end %>
+    <% if line.region_start && line.region_end %>
+      <%= render "transcription_candidates/play", label: "Play line #{line.id}'s times in the recording", url: audio_url, from: line.region_start, to: line.region_end %>
+      <%= link_to "#{precise_time(line.region_start)} – #{precise_time(line.region_end)}", voice_recording_path(recording, t: line.region_start.to_f),
+            class: "font-mono text-sm text-blue-700 hover:text-blue-900", title: "Open the recording at this moment" %>
+    <% else %>
+      <span class="text-sm text-gray-500">No times</span>
+    <% end %>
+  </div>
+  <dl class="mt-2 grid grid-cols-[auto_1fr] gap-x-2 text-xs text-gray-600">
+    <dt>Line</dt><dd><%= link_to line.id, dictionary_entry_path(line), class: "text-blue-700 hover:text-blue-900" %></dd>
+    <dt>Speaker</dt><dd><%= line.speaker&.name || "–" %></dd>
+    <dt>Translated by</dt><dd><%= line.translator&.name || "–" %></dd>
+    <dt>Checked</dt><dd><%= line.confirmed? ? "Confirmed" : "Not yet" %></dd>
+  </dl>
+  <% if current_user&.admin? %>
+    <%= render "entry_notes/list", notes: line.entry_notes %>
+  <% end %>
+</div>

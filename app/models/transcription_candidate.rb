@@ -16,6 +16,14 @@
 # have when a person uses it. Using it publishes the new times and a new clip
 # together (Transcription::PublishTiming); it can be undone, which puts the
 # previous times and clip back. Never accepted in bulk.
+# `supersede`: the entry repeats `retained_entry`, an earlier line of the
+# same recording, and the admin MCP assistant thinks it should be superseded
+# by it (Transcription::ProposeSupersession). The region is the entry's own
+# times, for ordering. The snapshots are both lines as the assistant read
+# them, which they must still be when a person accepts it
+# (Transcription::AcceptSupersession). Accepting changes nothing but the
+# entry's superseded_by; it can be undone (RevertSupersession). Never
+# accepted in bulk.
 #
 # Nothing here changes an entry: accepting goes through the entry's own
 # versioned update.
@@ -30,15 +38,17 @@ class TranscriptionCandidate < ApplicationRecord
   belongs_to :reverted_by, class_name: "User", optional: true
   belongs_to :previous_media_blob, class_name: "ActiveStorage::Blob", optional: true
   belongs_to :media_blob, class_name: "ActiveStorage::Blob", optional: true
+  belongs_to :retained_entry, class_name: "DictionaryEntry", optional: true
 
-  enum :kind, {differs: 0, new_segment: 1, timing: 2, retime: 3}
+  enum :kind, {differs: 0, new_segment: 1, timing: 2, retime: 3, supersede: 4}
   enum :status, {pending: 0, accepted: 1, dismissed: 2, reverted: 3}
 
-  validates :word_or_phrase, presence: true, unless: :retime?
+  validates :word_or_phrase, presence: true, unless: -> { retime? || supersede? }
   validates :region_start, numericality: {greater_than_or_equal_to: 0}
   validates :region_end, numericality: true
-  validates :dictionary_entry, presence: true, if: -> { differs? || timing? || retime? }
+  validates :dictionary_entry, presence: true, if: -> { differs? || timing? || retime? || supersede? }
   validates :previous_region_start, :previous_region_end, :evidence, presence: true, if: :retime?
+  validates :retained_entry, :entry_snapshot, :retained_entry_snapshot, :evidence, presence: true, if: :supersede?
   validates :evidence, length: {maximum: EntryNote::MAX_LENGTH}
   validates :reverted_by, :reverted_at, presence: true, if: :reverted?
   validates :dictionary_entry_id, uniqueness: {scope: [:transcription_run_id, :kind]}, allow_nil: true
@@ -48,6 +58,7 @@ class TranscriptionCandidate < ApplicationRecord
   validate :ends_after_it_starts
   validate :entry_from_the_same_recording
   validate :within_the_recording, if: :retime?
+  validate :retained_entry_from_the_same_recording, if: :supersede?
 
   scope :in_time_order, -> { order(:region_start, :id) }
   # What "Accept all" covers: differing lines on entries nobody has confirmed.
@@ -102,6 +113,13 @@ class TranscriptionCandidate < ApplicationRecord
     elsif region_end > duration
       errors.add(:region_end, "is past the end of the recording (#{duration.round(3)} seconds)")
     end
+  end
+
+  def retained_entry_from_the_same_recording
+    return if retained_entry.blank? || transcription_run.blank?
+    return if retained_entry.voice_recording_id == transcription_run.voice_recording_id
+
+    errors.add(:retained_entry, "must belong to the run's recording")
   end
 
   def entry_from_the_same_recording

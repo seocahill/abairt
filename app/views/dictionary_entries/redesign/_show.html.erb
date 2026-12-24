@@ -11,6 +11,8 @@
     <% end %>
   </div>
 
+  <%= render "dictionary_entries/superseded_notice", entry: %>
+
   <section class="rounded-2xl border border-rule bg-white p-6 sm:p-8">
     <div class="flex items-start gap-5">
       <% if entry.media.attached? %>

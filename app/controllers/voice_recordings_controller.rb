@@ -86,7 +86,7 @@ class VoiceRecordingsController < ApplicationController
     @moment = moment_link if (@moment_links || search_to_moment?) && params[:q].blank? && params[:page].blank? && request.format.html?
 
     # Improve pagination query to be more efficient
-    lines = @recording.dictionary_entries
+    lines = @recording.dictionary_entries.active
     lines = lines.search(params[:q], forms: mutation_search?) if search_to_moment? && params[:q].present?
     @pagy, @entries = pagy(
       lines
@@ -232,7 +232,7 @@ class VoiceRecordingsController < ApplicationController
     @recording = VoiceRecording.find(params[:id])
     authorize @recording, :show?
     # A cue needs a start and an end; untimed lines are left out.
-    @entries = @recording.dictionary_entries.timed.order(:region_start)
+    @entries = @recording.dictionary_entries.active.timed.order(:region_start)
     @lang = params[:lang] || "ga"
 
     Rails.logger.debug { "Generating subtitles for recording #{@recording.id} in language #{@lang}" }
@@ -253,7 +253,7 @@ class VoiceRecordingsController < ApplicationController
     @recording = VoiceRecording.find(params[:id])
     authorize @recording, :show?
 
-    regions = @recording.dictionary_entries.where.not(region_start: nil).order(:region_start).map { |e|
+    regions = @recording.dictionary_entries.active.where.not(region_start: nil).order(:region_start).map { |e|
       e.slice(:region_id, :region_start, :region_end, :word_or_phrase, :translation, :id)
     }
 
@@ -318,7 +318,7 @@ class VoiceRecordingsController < ApplicationController
   def spoken_lines
     return unless search_to_moment?
 
-    DictionaryEntry.search(params[:search], forms: mutation_search?).reorder(nil).select(:voice_recording_id)
+    DictionaryEntry.active.search(params[:search], forms: mutation_search?).reorder(nil).select(:voice_recording_id)
   end
 
   # One pin per recording: the place's coordinates first, then the speakers'.
@@ -350,7 +350,7 @@ class VoiceRecordingsController < ApplicationController
 
   # The first few lines that match the search, per recording on this page.
   def matching_lines(recordings)
-    DictionaryEntry.search(params[:search], forms: mutation_search?)
+    DictionaryEntry.active.search(params[:search], forms: mutation_search?)
       .where(voice_recording_id: recordings.map(&:id))
       .where.not(region_start: nil)
       .limit(200)
@@ -376,7 +376,7 @@ class VoiceRecordingsController < ApplicationController
   end
 
   def set_regions
-    @recording.dictionary_entries.map { |e|
+    @recording.dictionary_entries.active.map { |e|
       e.slice(:region_id, :region_start, :region_end, :word_or_phrase, :translation, :id)
     }
   end

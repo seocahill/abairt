@@ -38,6 +38,7 @@ class SegmentQueue
   # worked through rather than jumped around.
   def next_entry
     DictionaryEntry
+      .active
       .unconfirmed_accuracy
       .has_recording
       .where(voice_recording: @speaker.claimed_voice_recordings)

@@ -22,7 +22,9 @@ module Api
       recordings = recordings.where.not(id: Array(params[:exclude_ids]).map(&:to_i)) if params[:exclude_ids].present?
       recordings = shuffle? ? recordings.reorder(Arel.sql("RANDOM()")) : recordings.reorder(id: :desc)
 
-      render_with_attribution({recordings: Api::RecordingSummarySerializer.new(recordings.limit(limit), params: link_params).serializable_hash})
+      recordings = recordings.limit(limit).to_a
+      superseded_counts = DictionaryEntry.superseded.where(voice_recording_id: recordings.map(&:id)).group(:voice_recording_id).count
+      render_with_attribution({recordings: Api::RecordingSummarySerializer.new(recordings, params: {superseded_counts:, **link_params}).serializable_hash})
     end
 
     # GET /api/voice_recordings/:id

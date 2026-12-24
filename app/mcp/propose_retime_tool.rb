@@ -14,7 +14,7 @@ class ProposeRetimeTool < ApplicationTool
 
     How to work through a recording: call list_retime_proposals for it first, and don't propose again what a person dismissed (read their `review_note`) unless you have new evidence. Read the recording with get_voice_recording and its lines' times, and listen or compare transcripts (rerun_abair_asr on a short clip helps). Propose only lines that are wrong: within one recording some lines are often right while others are off by different amounts, so never shift a whole recording by one offset, and never take machine timestamps as proof on their own. Pass the line's start and end exactly as you read them as `expected_start` and `expected_end`.
 
-    Lines that repeat earlier text or that should be split or merged can't be fixed here: say so with append_entry_note on the line instead.
+    A line that repeats another line of the recording isn't retimed: propose superseding it with propose_supersession. Lines that should be split or merged can't be fixed here: say so with append_entry_note on the line instead.
 
     A confirmed line is refused: deconfirm it first with set_entry_accuracy (status "unconfirmed"), then propose; once the new times are used, it can be confirmed again with set_entry_accuracy. Calling again for a line whose proposal is still waiting replaces that proposal.
 

@@ -43,13 +43,13 @@ class MomentLink
   def page(per_page)
     return 1 unless entry
     # Lines without a start time sort first on the page, so they count too.
-    before = @recording.dictionary_entries.where("region_start IS NULL OR region_start < ?", entry.region_start)
+    before = @recording.dictionary_entries.active.where("region_start IS NULL OR region_start < ?", entry.region_start)
     (before.count / per_page) + 1
   end
 
   private
 
   def lines
-    @recording.dictionary_entries.where.not(region_start: nil)
+    @recording.dictionary_entries.active.where.not(region_start: nil)
   end
 end

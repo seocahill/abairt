@@ -36,7 +36,7 @@ class CheckQueue
   # for the list beside the line being checked (flag redesign).
   #   CheckQueue.new(recording).nearby(entry) # => [line 6, line 7, line 8, *entry*, line 10, …]
   def nearby(entry, before: 3, after: 5)
-    lines = @recording.dictionary_entries.reorder(:region_start, :id)
+    lines = @recording.dictionary_entries.active.reorder(:region_start, :id)
     earlier = lines.where("region_start < :start OR (region_start = :start AND id < :id)", start: entry.region_start, id: entry.id)
     later = lines.where("region_start > :start OR (region_start = :start AND id > :id)", start: entry.region_start, id: entry.id)
     earlier.reverse_order.limit(before).to_a.reverse + [entry] + later.limit(after).to_a
@@ -47,12 +47,12 @@ class CheckQueue
   end
 
   def total
-    @total ||= @recording.dictionary_entries.count
+    @total ||= @recording.dictionary_entries.active.count
   end
 
   private
 
   def queue
-    @recording.dictionary_entries.unconfirmed_accuracy.includes(:speaker, media_attachment: :blob).reorder(:region_start, :id)
+    @recording.dictionary_entries.active.unconfirmed_accuracy.includes(:speaker, media_attachment: :blob).reorder(:region_start, :id)
   end
 end
