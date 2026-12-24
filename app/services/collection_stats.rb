@@ -8,8 +8,8 @@ class CollectionStats
     {
       recordings: VoiceRecording.count,
       speakers: User.speaker.count,
-      phrases: DictionaryEntry.where.not(speaker_id: nil).count,
-      with_audio: DictionaryEntry.has_recording.count
+      phrases: DictionaryEntry.active.where.not(speaker_id: nil).count,
+      with_audio: DictionaryEntry.active.has_recording.count
     }
   end
 end

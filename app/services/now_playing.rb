@@ -24,7 +24,7 @@ class NowPlaying
   def self.random(recordings) = recordings.reorder(Arel.sql("RANDOM()")).first
 
   def self.line_for(recording)
-    lines = recording.dictionary_entries
+    lines = recording.dictionary_entries.active
       .where.not(region_start: nil)
       .where.not(word_or_phrase: [nil, ""])
       .where.not(translation: [nil, ""])

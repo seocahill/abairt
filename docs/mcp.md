@@ -67,6 +67,7 @@ makes on the record it changes.
 | `get_location` | read | A place with its parent, the places within it and its recordings. | none |
 | `list_rejected_suggestions` | read | Corrections of the Irish a person rejected, and why, so they aren't suggested again. | none |
 | `list_retime_proposals` | read | New times proposed with `propose_retime` and what became of each (waiting, used, dismissed and why, undone). | none |
+| `list_supersession_proposals` | read | Repeated lines proposed for superseding with `propose_supersession` and what became of each (waiting, accepted, dismissed and why, undone). | none |
 | `rerun_abair_asr` | read (calls abair.ie) | Runs abair.ie's current recogniser over a short clip and returns what it hears. Saves nothing. | none |
 | `save_translation` | write, idempotent | Sets or replaces a translation (supplied or model-generated). Confirmed entries are locked; deconfirm first. | `DictionaryEntryPolicy#update?` |
 | `set_entry_accuracy` | write, idempotent | Confirms or deconfirms an entry. | `DictionaryEntryPolicy#confirm?` / `#deconfirm?` |
@@ -75,6 +76,7 @@ makes on the record it changes.
 | `save_transcription` | write, idempotent | Corrects an entry's Irish: saved on untouched machine ASR, otherwise put up for review. | `DictionaryEntryPolicy#update?` (applied), `TranscriptionRunPolicy#update?` (suggested) |
 | `append_entry_note` | write | Adds a note to an entry, keeping earlier ones. | `DictionaryEntryPolicy#add_note?` |
 | `propose_retime` | write, idempotent | Proposes new times for a line whose subtitle is in the wrong place. Never changes the entry: an admin uses or dismisses it. | `TranscriptionRunPolicy#update?` |
+| `propose_supersession` | write, idempotent | Proposes superseding a line that repeats another line of its recording. Never changes either line: an admin accepts or dismisses it. | `TranscriptionRunPolicy#update?` |
 | `create_location` | write | Adds a place. | `LocationPolicy#create?` |
 | `update_location` | write, idempotent | Corrects a place; only the fields given change. | `LocationPolicy#update?` |
 
@@ -141,10 +143,63 @@ Transcription::RevertRetime.new(proposal.candidate.reload, by: admin).tap(&:call
 `?t=` links to a recording stay absolute times in the recording; links rendered for a line use
 its current times. Restoring an earlier version of a line puts back its text, never its times.
 
-**Not yet:** lines that repeat an earlier passage, and lines that should be split in two or merged,
-can't be proposed. They need a reviewable "replaced by" link between entries that keeps the
-originals, their translations, notes and evaluations; until then the assistant notes them with
-`append_entry_note`. Duplicate text alone is never taken as proof that a line is redundant.
+**Not yet:** lines that should be split in two or merged can't be proposed; the assistant notes
+them with `append_entry_note`. Lines that repeat another line are superseded (below).
+
+### Superseding repeated lines
+
+Sometimes a passage of a recording's transcript was placed twice: the same words appear again,
+later, where something else is spoken, and the read-along shows the wrong line. A line like that
+can be **superseded** by the line it repeats. It is kept whole (its text, translation, clip,
+notes, credit, history and id) but is left out wherever lines are shown, searched, counted or
+trained on: the read-along and its regions, captions (VTT), the recording's list of lines and
+its search, the transcript and transcriptions APIs, dictionary search, progress counts, the
+check and segment queues, context search, and training and evaluation data
+(`DictionaryEntry.active`). The recording's line counter and the import's segment limit still
+count it, so the pipeline never re-creates it. Its own page still opens, saying which line is
+kept in its place; review, history and these tools still show it, with `superseded_by`.
+
+1. The assistant reads both lines (`get_dictionary_entry`) and calls `propose_supersession`
+   with `duplicate_id`, `retained_id`, both lines as it read them and its `evidence`:
+
+   ```json
+   {"duplicate_id": 32143, "retained_id": 32010,
+    "expected_duplicate": {"word_or_phrase": "…", "translation": "…", "region_start": "146.73",
+      "region_end": "148.78", "updated_at": "2026-01-09T02:46:32.047Z"},
+    "expected_retained": {"word_or_phrase": "…", "translation": "…", "region_start": "12.32",
+      "region_end": "19.34", "updated_at": "2026-12-11T03:13:53.543Z"},
+    "evidence": "Repeats 32010's words at 146s, where 32026 is spoken (confirmed by ear)."}
+   ```
+
+   Refused: no evidence, a line superseding itself, lines of different recordings, a duplicate
+   with no times, already superseded or that other lines are superseded by (no chains, so no
+   cycles), a retained line that is itself superseded, a confirmed duplicate (deconfirm it
+   first), or either line changed since it was read. Overlapping times are never evidence on
+   their own: two people can speak at once.
+2. Nothing changes. The proposal is a pending `supersede` candidate in the recording's open
+   assistant run, kept with a snapshot of both lines (`Transcription::LineSnapshot`), and is
+   never accepted in bulk. Its card shows both lines' clips, their moments in the recording,
+   text, times, speaker, credit and notes, how their words differ, the other lines shown at
+   that moment, and other proposals over the same stretch. A credited duplicate is allowed,
+   with a warning.
+3. An admin accepts it (**Supersede by line …**) or keeps both, with an optional note the
+   assistant reads in `list_supersession_proposals`. Accepting
+   (`Transcription::AcceptSupersession`) locks both lines and refuses if either differs in any
+   way from the snapshot (text, translation, times, speaker, credit, confirmation, clip,
+   supersession, last update), then sets the duplicate's `superseded_by` and marks the proposal
+   accepted in one transaction (`via: "supersede"`).
+4. **Undo** (`Transcription::RevertSupersession`) makes the line active again
+   (`via: "supersede_undo"`), while it is still superseded by the same line and hasn't been
+   changed since. Restoring an earlier version of a line never changes whether it is superseded,
+   and a line other lines are superseded by can't be deleted.
+
+```ruby
+proposal = Transcription::ProposeSupersession.new(DictionaryEntry.find(32143), retained: DictionaryEntry.find(32010),
+  by: admin, expected: {...}, expected_retained: {...}, evidence: "...")
+proposal.call || proposal.error
+Transcription::AcceptSupersession.new(proposal.candidate, by: admin).tap(&:call).error  # nil when accepted
+Transcription::RevertSupersession.new(proposal.candidate.reload, by: admin).tap(&:call).error
+```
 
 ### Who made a change
 
@@ -157,6 +212,8 @@ connected the assistant (`whodunnit`), with `via` saying it came through the ass
 - `via: "mcp_suggestion"`: an assistant suggestion a person used on the review page.
 - `via: "retime"` / `"retime_undo"`: new times a person used on the review page, and their undo,
   recorded against that person.
+- `via: "supersede"` / `"supersede_undo"`: a repeated line a person superseded on the review
+  page, and its undo, recorded against that person.
 
 The admin **Assistant edits** page lists the changes to entries' Irish: the ones the assistant
 applied (`"mcp"`) and its suggestions a person used (`"mcp_suggestion"`). Translations,

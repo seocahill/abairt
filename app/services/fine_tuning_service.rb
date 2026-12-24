@@ -11,7 +11,7 @@ class FineTuningService
   GPT35_FINETUNE_COST_PER_1K = 0.008
 
   def initialize
-    @entries = DictionaryEntry.where(quality: ["good", "excellent"])
+    @entries = DictionaryEntry.active.where(quality: ["good", "excellent"])
   end
 
   def generate_dataset

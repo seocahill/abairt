@@ -1,0 +1,19 @@
+<%# On the page of a line superseded by another (it repeats it): which line is kept in its place,
+    and, for admins, who decided, when and why, with the review where it can be undone. %>
+<% if entry.superseded? %>
+  <% decision = entry.transcription_candidates.supersede.accepted.includes(:resolved_by).order(resolved_at: :desc).first %>
+  <div class="mb-4 rounded-lg border border-yellow-300 bg-yellow-50 px-4 py-3 text-sm text-yellow-900" role="status" data-testid="superseded-notice">
+    <p>
+      This line repeats <%= link_to "line #{entry.superseded_by_id}", dictionary_entry_path(entry.superseded_by_id), class: "underline font-medium" %>,
+      which is kept in its place<% if entry.superseded_at %> since <%= l(entry.superseded_at.to_date, format: :long) %><% end %>.
+      It is not shown in the recording's read-along, captions or search, and is not used as training data. Nothing on it was deleted.
+    </p>
+    <% if current_user&.admin? && decision %>
+      <p class="mt-1">
+        Decided by <%= decision.resolved_by&.name %>.
+        <% if decision.evidence.present? %>Why: <%= decision.evidence %><% end %>
+        <%= link_to "Review (undo there)", transcription_run_path(decision.transcription_run_id, anchor: dom_id(decision)), class: "underline" %>
+      </p>
+    <% end %>
+  </div>
+<% end %>

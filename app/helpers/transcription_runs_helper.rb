@@ -48,12 +48,14 @@ module TranscriptionRunsHelper
     format("%+.2fs", to.to_f - from.to_f)
   end
 
-  # The recording's timed lines, for the lines around each retime. One query
-  # for the whole page, and none when the page has no retimes.
+  # The recording's timed lines that are shown (not superseded), for the
+  # lines around each retime and the lines heard at the same time as a line
+  # proposed for superseding. One query for the whole page, and none when the
+  # page has neither.
   def retime_context_lines(recording, candidates)
-    return [] unless candidates.any?(&:retime?)
+    return [] unless candidates.any? { |candidate| candidate.retime? || candidate.supersede? }
 
-    recording.dictionary_entries.timed.order(:region_start, :id).select(:id, :region_start, :region_end, :word_or_phrase, :accuracy_status).to_a
+    recording.dictionary_entries.active.timed.order(:region_start, :id).select(:id, :region_start, :region_end, :word_or_phrase, :accuracy_status).to_a
   end
 
   # The lines nearest where a retime would put its line: `around` either side
@@ -66,6 +68,23 @@ module TranscriptionRunsHelper
 
   def overlaps_retime?(line, candidate)
     line.region_start < candidate.region_end && line.region_end > candidate.region_start
+  end
+
+  # The other shown lines heard while a line proposed for superseding plays:
+  # what the read-along shows there now, besides the two lines compared.
+  def heard_at_the_same_time(candidate, lines)
+    lines.reject { |line| [candidate.dictionary_entry_id, candidate.retained_entry_id].include?(line.id) }
+      .select { |line| overlaps_retime?(line, candidate) }
+  end
+
+  # The run's other retimes and supersessions over the same stretch of the
+  # recording, so dependent proposals are decided together, one by one.
+  def proposals_at_the_same_time(candidate, candidates)
+    candidates.select do |other|
+      other.id != candidate.id && (other.retime? || other.supersede?) &&
+        [other.region_start..other.region_end, (other.previous_region_start..other.previous_region_end if other.retime?)].compact
+          .any? { |span| span.begin < candidate.region_end && span.end > candidate.region_start }
+    end
   end
 
   private

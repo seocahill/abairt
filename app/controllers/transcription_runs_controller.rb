@@ -6,6 +6,9 @@
 class TranscriptionRunsController < ApplicationController
   include TranscriptionReview
 
+  # What a card shows of a line: its clip, notes, speaker, credit, recording.
+  LINE_DETAIL = [{media_attachment: :blob}, {entry_notes: :user}, :speaker, :translator, :voice_recording].freeze
+
   def create
     recording = VoiceRecording.find(params[:voice_recording_id])
     run = recording.transcription_runs.new(requested_by: current_user)
@@ -26,7 +29,8 @@ class TranscriptionRunsController < ApplicationController
     authorize @run
     @recording = @run.voice_recording
     @hide_cosmetic = params[:hide_cosmetic] == "1"
-    @candidates = visible(@run.transcription_candidates.includes(:resolved_by, :reverted_by, :previous_media_blob, dictionary_entry: [{media_attachment: :blob}, {entry_notes: :user}]).in_time_order.to_a)
+    @candidates = visible(@run.transcription_candidates.includes(:resolved_by, :reverted_by, :previous_media_blob,
+      dictionary_entry: LINE_DETAIL, retained_entry: LINE_DETAIL).in_time_order.to_a)
     @unheard_entries = @run.unheard_entries.includes(media_attachment: :blob)
     @seen_at = Time.current
     @stale_translation_ids = TranscriptionCandidate.stale_translation_entry_ids(@candidates.filter_map(&:dictionary_entry))

@@ -60,7 +60,7 @@ module TrainingData
     # Same population as the checked lines: real (non-temporary) speakers, with
     # a transcription and a time range.
     def counted_lines
-      DictionaryEntry.joins(:speaker).where.not(users: {role: :temporary})
+      DictionaryEntry.active.joins(:speaker).where.not(users: {role: :temporary})
         .where.not(word_or_phrase: [nil, ""]).where.not(region_start: nil).where.not(region_end: nil)
     end
 

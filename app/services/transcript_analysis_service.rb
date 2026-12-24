@@ -55,7 +55,7 @@ class TranscriptAnalysisService
   def transcript_text
     @transcript_text ||= begin
       # Combine all dictionary entries for this recording, ordered by timestamp
-      entries = @voice_recording.dictionary_entries
+      entries = @voice_recording.dictionary_entries.active
         .order(:region_start)
         .pluck(:word_or_phrase, :translation)
       entries.map { |irish, english| "#{irish} (#{english})" }.join("\n")

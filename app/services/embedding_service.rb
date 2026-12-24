@@ -60,7 +60,7 @@ class EmbeddingService
     return DictionaryEntry.none if ids_in_order.empty?
 
     # Preserve distance order
-    entries_by_id = DictionaryEntry.where(id: ids_in_order).index_by(&:id)
+    entries_by_id = DictionaryEntry.active.where(id: ids_in_order).index_by(&:id)
     ids_in_order.filter_map { |id| entries_by_id[id] }
   rescue => e
     Rails.logger.error("EmbeddingService#search failed: #{e.message}")

@@ -8,8 +8,9 @@ class DictionaryEntry < ApplicationRecord
   # Every change is kept, with who made it, and none is ever pruned: the first
   # edit's version holds the original (machine) text, which is training data.
   # Times are tracked too, so a line's earlier times are kept with who changed
-  # them (Restore puts back the text only: see ReifiesController).
-  has_paper_trail only: [:word_or_phrase, :translation, :accuracy_status, :region_start, :region_end], on: %i[create update destroy]
+  # them (Restore puts back the text only: see ReifiesController). So is a
+  # supersession, and its undoing.
+  has_paper_trail only: [:word_or_phrase, :translation, :accuracy_status, :region_start, :region_end, :superseded_by_id], on: %i[create update destroy]
 
   has_one_attached :media
 
@@ -17,6 +18,17 @@ class DictionaryEntry < ApplicationRecord
   belongs_to :owner, class_name: "User", foreign_key: "user_id"
   belongs_to :translator, class_name: "User", foreign_key: "translator_id", optional: true
   belongs_to :voice_recording, optional: true, counter_cache: true
+  # A line that repeats another line of its recording, superseded by it on a
+  # reviewer's say-so (Transcription::AcceptSupersession). It is kept whole,
+  # and still counted in the recording's lines (the import pipeline counts
+  # rows), but left out wherever lines are shown, searched or trained on:
+  # see `active`. A line other lines are superseded by can't be deleted.
+  belongs_to :superseded_by, class_name: "DictionaryEntry", optional: true
+  has_many :superseded_entries, class_name: "DictionaryEntry", foreign_key: :superseded_by_id,
+    inverse_of: :superseded_by, dependent: :restrict_with_error
+  # Proposals that would keep this line in another's place.
+  has_many :retaining_candidates, class_name: "TranscriptionCandidate", foreign_key: :retained_entry_id,
+    inverse_of: :retained_entry, dependent: :destroy
 
   has_many :fts_dictionary_entries, class_name: "FtsDictionaryEntry", foreign_key: "rowid"
   has_many :segment_prompts, dependent: :destroy
@@ -35,6 +47,11 @@ class DictionaryEntry < ApplicationRecord
     versions.reject { |version| version.event == "create" }
   end
 
+  # Lines that are shown, searched, counted and trained on: every line but
+  # those superseded by another. Not a default scope: review, history and
+  # admin pages still read superseded lines.
+  scope :active, -> { where(superseded_by_id: nil) }
+  scope :superseded, -> { where.not(superseded_by_id: nil) }
   scope :has_recording, -> { joins(:media_attachment) }
   scope :mayo_dialect, -> { joins(:speaker).where(users: { dialect: MAYO_DIALECTS }) }
   scope :has_translation, -> { where.not(translation: [nil, ""]) }
@@ -60,7 +77,7 @@ class DictionaryEntry < ApplicationRecord
   end
   # Ground truth for ASR evaluation: checked by a human, has audio and text.
   # The criteria live here only, so they can change without touching the rest.
-  scope :asr_eval_candidates, -> { confirmed_accuracy.has_recording.where.not(word_or_phrase: [nil, ""]).joins(:speaker).where.not(users: {role: :temporary}) }
+  scope :asr_eval_candidates, -> { active.confirmed_accuracy.has_recording.where.not(word_or_phrase: [nil, ""]).joins(:speaker).where.not(users: {role: :temporary}) }
   scope :updated_since, ->(timestamp) { where("updated_at > ?", timestamp) }
 
   # Entries whose Irish contains the given words, best match first. Searched as
@@ -95,6 +112,28 @@ class DictionaryEntry < ApplicationRecord
 
   validate :dictionary_entries_cannot_exceed_segments_count, on: :create, unless: :added_in_review
   validate :cannot_edit_when_confirmed, on: :update
+  validate :superseded_by_a_line_that_can_stand_for_it, if: -> { superseded_by_id.present? && superseded_by_id_changed? }
+
+  def superseded?
+    superseded_by_id.present?
+  end
+
+  # Why `other` can't supersede this line, or nil if it can: a line of the
+  # same recording, not this one, not itself superseded, and this line isn't
+  # standing in for others. No chains, so no cycles.
+  def supersession_refusal(other)
+    return "A line can't supersede itself." if other.id == id
+    return "It has no recording, so there is no other line to keep in its place." if voice_recording_id.nil?
+    return "Line #{other.id} is from a different recording." unless other.voice_recording_id == voice_recording_id
+    return "Line #{other.id} is itself superseded (by line #{other.superseded_by_id}), so it can't be kept in this line's place." if other.superseded?
+
+    "Other lines are superseded by this one (#{superseded_entries.pluck(:id).to_sentence}), so it can't be superseded itself." if superseded_entries.exists?
+  end
+
+  def superseded_by_a_line_that_can_stand_for_it
+    refusal = superseded_by && supersession_refusal(superseded_by)
+    errors.add(:base, refusal) if refusal
+  end
 
   def cannot_edit_when_confirmed
     return unless confirmed?

@@ -5,7 +5,7 @@ class DictionaryEntriesController < ApplicationController
 
   # GET /dictionary_entries or /dictionary_entries.json
   def index
-    records = DictionaryEntry
+    records = DictionaryEntry.active
       .includes(:speaker, :owner, :translator, :voice_recording, :tags, media_attachment: :blob)
       .order(id: :desc)
       .where.not(word_or_phrase: nil)

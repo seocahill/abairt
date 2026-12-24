@@ -1,4 +1,4 @@
-<% @regions = @recording.dictionary_entries.map { |e| e.slice(:region_id, :region_start, :region_end, :word_or_phrase, :translation)}.to_json %>
+<% @regions = @recording.dictionary_entries.active.map { |e| e.slice(:region_id, :region_start, :region_end, :word_or_phrase, :translation)}.to_json %>
 <div class="">
   <%# player %>
   <div class="flex items-center space-x-4 p-4">

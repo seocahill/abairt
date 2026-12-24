@@ -8,7 +8,11 @@ class Api::RecordingSummarySerializer
   attributes :id, :title, :duration_seconds
 
   attribute :dialect_region, &:dialect_region
-  attribute :lines_count, &:dictionary_entries_count
+  # Lines superseded by another (they repeat it) aren't in the transcript.
+  # Pass `params: {superseded_counts: {recording_id => count}}` to leave them out.
+  attribute :lines_count do |recording|
+    recording.dictionary_entries_count - params.fetch(:superseded_counts, {}).fetch(recording.id, 0)
+  end
 
   attribute :audio_url do |recording|
     Rails.application.routes.url_helpers.url_for(recording.listening_audio)

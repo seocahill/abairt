@@ -4,6 +4,7 @@ require "rails/test_help"
 require "mocha/minitest"
 require "httparty"
 require_relative "support/api_contract"
+require_relative "support/repeated_lines"
 
 # Set default URL options for route helpers (used by url_for)
 Rails.application.routes.default_url_options = { host: 'localhost', port: 3000 }
