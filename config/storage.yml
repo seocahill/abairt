@@ -24,6 +24,10 @@ cloudflare:
   secret_access_key: <%= Rails.application.credentials.dig(:cloudflare, :secret_access_key) %>
   region: auto
   bucket: <%= Rails.application.credentials.dig(:cloudflare, :bucket) %>
+  # Active Storage sends Content-MD5 with every upload, and the AWS SDK adds a CRC32 checksum by
+  # default; R2 rejects a request carrying both ("You can only specify one non-default checksum at a
+  # time"). Let the SDK add its own only when an operation requires one.
+  request_checksum_calculation: when_required
   upload:
     cache_control: 'public, max-age=31536000'
 
