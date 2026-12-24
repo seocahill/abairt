@@ -1,0 +1,16 @@
+<%# A play button for a clip, or for a stretch of the recording when from/to are given. %>
+<% from = local_assigns[:from] %>
+<button type="button"
+        class="shrink-0 bg-blue-100 text-blue-600 hover:bg-blue-200 p-2 rounded-full transition-colors duration-200 min-w-[44px] min-h-[44px] flex items-center justify-center"
+        aria-label="<%= label %>"
+        data-controller="audio-player"
+        data-action="audio-player#play"
+        data-audio-player-url-value="<%= url %>"
+        <% if from %>
+          data-audio-player-start-value="<%= from.to_f %>"
+          data-audio-player-end-value="<%= local_assigns[:to].to_f %>"
+        <% end %>>
+  <svg class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd" />
+  </svg>
+</button>

@@ -34,6 +34,40 @@ module TranscriptionRunsHelper
     url_for(recording.audio_track.attached? ? recording.audio_track : recording.media)
   end
 
+  # A time to the hundredth of a second, "1:02.35": a retime can move a line
+  # by less than a second, which format_duration would round away.
+  def precise_time(seconds)
+    return "–" if seconds.nil?
+
+    minutes, rest = seconds.to_f.divmod(60)
+    format("%d:%05.2f", minutes, rest)
+  end
+
+  # How far a retime moves a line's start, "+3.40s" or "-0.75s".
+  def time_shift(from, to)
+    format("%+.2fs", to.to_f - from.to_f)
+  end
+
+  # The recording's timed lines, for the lines around each retime. One query
+  # for the whole page, and none when the page has no retimes.
+  def retime_context_lines(recording, candidates)
+    return [] unless candidates.any?(&:retime?)
+
+    recording.dictionary_entries.timed.order(:region_start, :id).select(:id, :region_start, :region_end, :word_or_phrase, :accuracy_status).to_a
+  end
+
+  # The lines nearest where a retime would put its line: `around` either side
+  # of its proposed start, in time order, without the line itself.
+  def retime_neighbours(candidate, lines, around: 2)
+    others = lines.reject { |line| line.id == candidate.dictionary_entry_id }
+    index = others.index { |line| line.region_start >= candidate.region_start } || others.size
+    others[[index - around, 0].max...(index + around)]
+  end
+
+  def overlaps_retime?(line, candidate)
+    line.region_start < candidate.region_end && line.region_end > candidate.region_start
+  end
+
   private
 
   def word_marked(word, tag_name, changed:)

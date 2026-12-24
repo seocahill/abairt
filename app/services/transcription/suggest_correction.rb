@@ -28,7 +28,7 @@ module Transcription
     def call
       return fail_with("It has no times in its recording, so it can't be put up for review.") if @entry.region_start.nil? || @entry.region_end.nil?
 
-      run = open_run || new_run
+      run = TranscriptionRun.open_assistant_run_for(@entry.voice_recording, by: @user)
       Pundit.authorize(@user, run, :update?)
       run.save! if run.new_record?
       @candidate = run.transcription_candidates.find_or_initialize_by(dictionary_entry: @entry, kind: :differs)
@@ -39,19 +39,6 @@ module Transcription
     end
 
     private
-
-    def recording
-      @entry.voice_recording
-    end
-
-    def open_run
-      recording.transcription_runs.assistant.awaiting_review.newest_first.first
-    end
-
-    def new_run
-      now = Time.current
-      recording.transcription_runs.new(source: :assistant, status: :ready, requested_by: @user, started_at: now, finished_at: now)
-    end
 
     def fail_with(message)
       @error = message

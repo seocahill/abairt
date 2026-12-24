@@ -7,7 +7,9 @@ class DictionaryEntry < ApplicationRecord
 
   # Every change is kept, with who made it, and none is ever pruned: the first
   # edit's version holds the original (machine) text, which is training data.
-  has_paper_trail only: [:word_or_phrase, :translation, :accuracy_status], on: %i[create update destroy]
+  # Times are tracked too, so a line's earlier times are kept with who changed
+  # them (Restore puts back the text only: see ReifiesController).
+  has_paper_trail only: [:word_or_phrase, :translation, :accuracy_status, :region_start, :region_end], on: %i[create update destroy]
 
   has_one_attached :media
 

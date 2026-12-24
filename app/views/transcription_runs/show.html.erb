@@ -19,7 +19,8 @@
       <% audio_url = transcription_run_audio_url(@recording) %>
       <div class="space-y-3 md:space-y-4">
         <%= render partial: "transcription_candidates/candidate", collection: @candidates,
-              locals: {audio_url: audio_url, stale_translation_ids: @stale_translation_ids, seen_at: @seen_at, hide_cosmetic: @hide_cosmetic} %>
+              locals: {audio_url: audio_url, stale_translation_ids: @stale_translation_ids, seen_at: @seen_at, hide_cosmetic: @hide_cosmetic,
+                       context_lines: retime_context_lines(@recording, @candidates)} %>
       </div>
     <% end %>
     <%= render "transcription_runs/unheard", entries: @unheard_entries, audio_url: transcription_run_audio_url(@recording) %>

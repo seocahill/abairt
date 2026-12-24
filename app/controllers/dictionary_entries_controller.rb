@@ -83,7 +83,9 @@ class DictionaryEntriesController < ApplicationController
       @dictionary_entry.media.purge
     end
 
-    if @dictionary_entry.update dictionary_entry_params.merge(translator_id: current_user.id)
+    @dictionary_entry.assign_attributes(dictionary_entry_params)
+    credit_translator
+    if @dictionary_entry.save
       regenerate_media
       AutoTagEntryJob.perform_later(@dictionary_entry)
       respond_to do |format|
@@ -156,11 +158,25 @@ class DictionaryEntriesController < ApplicationController
     params.require(:dictionary_entry).permit(:word_or_phrase, :translation, :notes, :media, :speaker_id, :tag_list, :quality, :region_start, :region_end, :region_id, :translator_id)
   end
 
+  # Whoever changes the translation is credited with it; changing the Irish,
+  # the times or anything else leaves the credit where it was.
+  def credit_translator
+    return unless @dictionary_entry.translation_changed?
+    return if @dictionary_entry.translator_id_changed?
+
+    @dictionary_entry.translator = current_user
+  end
+
+  # New times get a clip cut for them, which replaces the old one only once it
+  # has been cut. If it can't be cut the old clip goes too: no clip (the page
+  # plays the line from the recording) is better than the clip for other times.
   def regenerate_media
     return unless @dictionary_entry.saved_change_to_region_start? ||
                   @dictionary_entry.saved_change_to_region_end?
 
-    @dictionary_entry.media.purge
     cut_audio_snippet(@dictionary_entry)
+  rescue RuntimeError => e
+    Rails.logger.error("No clip for DictionaryEntry##{@dictionary_entry.id} at its new times: #{e.message}")
+    @dictionary_entry.media.purge
   end
 end
