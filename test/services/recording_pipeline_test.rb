@@ -119,6 +119,10 @@ class RecordingPipelineTest < ActiveSupport::TestCase
   test "the same queries for one recording as for thirty" do
     30.times { |i| recording("Recording #{i}", diarization_status: "failed", diarization_data: {last_error: "Abair API 503", failed_at: Time.current.iso8601, fotheidil_video_id: i.to_s}) }
 
+    # The queue database opens its test transaction on first use; do that
+    # outside the count.
+    SolidQueue::Job.exists?
+
     assert_queries_count(3) { stages_of(RecordingPipeline.recordings.limit(1)) }
     assert_queries_count(3) { stages_of(RecordingPipeline.recordings.limit(30)) }
   end
