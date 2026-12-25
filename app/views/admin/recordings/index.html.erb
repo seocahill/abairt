@@ -14,8 +14,9 @@
   </section>
 
   <div class="mb-4 flex flex-wrap items-center gap-2">
-    <% {"needs_checking" => "Needs checking", "unnamed_speakers" => "Unnamed voices", "all" => "All"}.each do |filter, label| %>
-      <%= admin_filter_link label, admin_recordings_path(show: filter, q: params[:q].presence), current: @filter == filter %>
+    <% {"needs_checking" => "Needs checking", "unnamed_speakers" => "Unnamed voices", "processing" => "Processing", "all" => "All"}.each do |filter, label| %>
+      <%= admin_filter_link label, admin_recordings_path(show: filter, q: params[:q].presence), current: @filter == filter,
+            **(filter == "processing" ? {count: @failed_count, count_label: "failed"} : {}) %>
     <% end %>
     <%= form_with url: admin_recordings_path, method: :get, class: "ml-auto flex gap-2", role: "search" do %>
       <%= hidden_field_tag :show, @filter %>
@@ -25,71 +26,10 @@
     <% end %>
   </div>
 
-  <% if @recordings.empty? %>
-    <p class="rounded-xl border border-rule bg-white p-6 text-sm text-ink-3">
-      <%= @filter == "needs_checking" && params[:q].blank? ? "Every line of every recording is checked." : "No recordings here." %>
-    </p>
+  <% if @filter == "processing" %>
+    <%= render "processing" %>
   <% else %>
-    <div class="admin-table-wrap">
-      <table class="admin-table">
-        <thead>
-          <tr>
-            <th>Recording</th>
-            <th>Checked</th>
-            <th class="text-right">To check</th>
-            <th class="text-right">Unnamed voices</th>
-            <th>Re-transcription</th>
-            <th><span class="sr-only">Actions</span></th>
-          </tr>
-        </thead>
-        <tbody>
-          <% @recordings.each do |recording| %>
-            <% row = @progress.for(recording) %>
-            <tr data-testid="recording-row">
-              <td class="min-w-72 max-w-md">
-                <%= link_to recording.title.presence || "Recording #{recording.id}", voice_recording_path(recording),
-                      class: "font-display text-base text-moss-deep hover:underline", lang: "ga" %>
-                <% names = recording.speakers.reject(&:temporary?).map(&:name) %>
-                <% if names.any? %>
-                  <span class="mt-0.5 block text-xs text-ink-3"><%= names.to_sentence %></span>
-                <% end %>
-              </td>
-              <td class="min-w-44">
-                <div class="flex items-center gap-2.5">
-                  <div class="h-1.5 w-24 overflow-hidden rounded-full bg-rule" aria-hidden="true">
-                    <div class="h-full rounded-full <%= row.done? ? "bg-moss" : "bg-gorse" %>" style="width: <%= row.percent %>%"></div>
-                  </div>
-                  <span class="text-xs whitespace-nowrap tabular-nums"><%= row.checked %> of <%= row.lines %></span>
-                </div>
-              </td>
-              <td class="text-right font-medium tabular-nums <%= row.unchecked.positive? ? "text-ink" : "text-ink-3" %>"><%= row.unchecked %></td>
-              <td class="text-right tabular-nums">
-                <% if row.unnamed.positive? %>
-                  <span class="rounded-full bg-gorse-soft px-2 py-0.5 text-xs font-medium text-[#7a5a10]"><%= row.unnamed %></span>
-                <% else %>
-                  <span class="text-ink-3">0</span>
-                <% end %>
-              </td>
-              <td class="text-xs whitespace-nowrap">
-                <% if row.run %>
-                  <%= link_to transcription_run_path(row.run), class: "underline" do %>
-                    <%= row.run.abandoned? ? "Lost" : row.run.status.humanize %> · <%= time_ago_in_words(row.run.created_at) %> ago
-                  <% end %>
-                <% else %>
-                  <span class="text-ink-3">None</span>
-                <% end %>
-              </td>
-              <td class="whitespace-nowrap text-right">
-                <% if @check_mode && row.unchecked.positive? %>
-                  <%= link_to "Check", voice_recording_check_path(recording), class: admin_button_class(:primary) %>
-                <% end %>
-                <%= link_to "Listen", voice_recording_path(recording), class: admin_button_class(:secondary) %>
-              </td>
-            </tr>
-          <% end %>
-        </tbody>
-      </table>
-    </div>
+    <%= render "progress" %>
   <% end %>
 
   <% if @pagy.pages > 1 %>

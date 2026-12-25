@@ -123,6 +123,33 @@ Fotheidil::ApiService.new.key_status
   table, which surfaces as `PGRST116` when accepting the usage agreement and
   `403 "No active Billing-Key found for this account"` on every API call.
 
+## Watching it: the Processing filter (#295)
+
+Admin → Recordings → **Processing** (`/admin/recordings?show=processing`) lists
+every recording still on its way through abair.ie, newest first
+(`RecordingPipeline.recordings`): a transcription or import that is pending,
+running or failed, or media with no lines that never finished. Skipped imports
+are left out. Each row shows its stage (Importing, Waiting to start,
+Transcribing · N min since `submitted_at`, Making lines · lines of segments, or
+Failed), the abair.ie job id, and `last_error` with `failed_at`.
+
+- **Try again now**, on failed rows and rows waiting to start, queues
+  `ProcessFotheidilVideoJob` with the stored job id, exactly as
+  `FotheidilFixerJob` does, so nothing is resubmitted. Rows still transcribing
+  or making lines have no button; a recording without media says "No media".
+- Failed rows say when the fixer next runs (its Solid Queue recurring task);
+  it retries one recording a run.
+- The card above the table is `key_status`, kept for 10 minutes
+  (`RecordingPipeline.abair_key`); when abair.ie can't be reached it says so
+  and links to status.abair.ie.
+- The pill and the admin inbox ("Processing problems") count failed
+  recordings (`RecordingPipeline.failed`).
+
+```ruby
+RecordingPipeline.new.for(VoiceRecording.find(210))
+# => #<data Row stage: :failed, detail: nil, job_id: "4468", error: "Abair API 503: …", failed_at: …>
+```
+
 ## Debugging
 
 ```ruby

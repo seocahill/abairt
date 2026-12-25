@@ -130,7 +130,9 @@ Rails.application.routes.draw do
   namespace :admin do
     root to: "dashboards#show"
 
-    resources :recordings, only: [:index]
+    resources :recordings, only: [:index] do
+      resource :processing, only: :create, module: :recordings
+    end
     resources :training_progress, only: [:index]
     resources :assistant_edits, only: [:index]
     resources :assistant_suggestions, only: [:update]

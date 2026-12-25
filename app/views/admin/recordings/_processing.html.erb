@@ -1,0 +1,77 @@
+<%# The Processing filter (#295): abair.ie's answer about our key, then every
+    recording still on its way through abair.ie (RecordingPipeline). %>
+<section class="mb-6 rounded-2xl border border-rule bg-white p-5" aria-label="abair.ie" data-testid="abair-status">
+  <% if @abair_key %>
+    <p class="text-sm text-ink-2">
+      abair.ie key:
+      <% if @abair_key["tier"].present? %><strong><%= @abair_key["tier"] %></strong> tier<% end %>
+      <% if @abair_key["tokens_left"].present? %> · <strong><%= number_with_delimiter(@abair_key["tokens_left"]) %></strong> tokens left<% end %>
+      <% if @abair_key["status"].present? && @abair_key["status"] != "active" %> · <strong><%= @abair_key["status"] %></strong><% end %>
+    </p>
+  <% else %>
+    <p class="text-sm text-ink-3">
+      Couldn't reach abair.ie just now.
+      <%= link_to "status.abair.ie", "https://status.abair.ie/status/main", class: "underline", target: "_blank", rel: "noopener" %>
+    </p>
+  <% end %>
+</section>
+
+<% if @recordings.empty? %>
+  <p class="rounded-xl border border-rule bg-white p-6 text-sm text-ink-3">
+    <%= params[:q].blank? ? "Nothing is processing, and nothing has failed." : "No recordings here." %>
+  </p>
+<% else %>
+  <% stages = {failed: "Failed", importing: "Importing", waiting: "Waiting to start", transcribing: "Transcribing", making_lines: "Making lines"} %>
+  <div class="admin-table-wrap">
+    <table class="admin-table">
+      <thead>
+        <tr>
+          <th>Recording</th>
+          <th>Stage</th>
+          <th>abair.ie job</th>
+          <th>Last error</th>
+          <th><span class="sr-only">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @recordings.each do |recording| %>
+          <% row = @pipeline.for(recording) %>
+          <% title = recording.title.presence || "Recording #{recording.id}" %>
+          <tr data-testid="processing-row">
+            <td class="min-w-56 max-w-xs">
+              <%= link_to title, voice_recording_path(recording), class: "font-display text-base text-moss-deep hover:underline", lang: "ga" %>
+            </td>
+            <td class="min-w-40">
+              <span class="whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium <%= row.failed? ? "bg-red-100 text-red-800" : "bg-gorse-soft text-[#7a5a10]" %>" data-testid="stage">
+                <%= [stages.fetch(row.stage), row.detail].compact.join(" · ") %>
+              </span>
+              <% if row.failed? && @next_automatic_try && recording.media.attached? %>
+                <span class="mt-0.5 block text-xs text-ink-3">Next automatic try in <%= distance_of_time_in_words_to_now(@next_automatic_try) %></span>
+              <% end %>
+            </td>
+            <td class="tabular-nums"><%= row.job_id || tag.span("—", class: "text-ink-3") %></td>
+            <td class="min-w-48 max-w-xs text-sm">
+              <% if row.error %>
+                <span class="line-clamp-3 break-words" title="<%= row.error %>" data-testid="last-error"><%= row.error %></span>
+              <% elsif !row.failed_at %>
+                <span class="text-ink-3">—</span>
+              <% end %>
+              <% if row.failed_at %>
+                <span class="block text-xs text-ink-3"><%= l(row.failed_at.in_time_zone, format: "%-d %b, %H:%M") %></span>
+              <% end %>
+            </td>
+            <td class="whitespace-nowrap text-right">
+              <% if row.retryable? %>
+                <% if recording.media.attached? %>
+                  <%= button_to "Try again now", admin_recording_processing_path(recording), method: :post, class: "#{admin_button_class(:secondary)} min-h-11" %>
+                <% else %>
+                  <span class="text-xs text-ink-3">No media</span>
+                <% end %>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% end %>

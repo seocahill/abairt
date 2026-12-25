@@ -1,9 +1,10 @@
 # frozen_string_literal: true
 
 # What is waiting on a person, for the admin's inbox: the assistant's
-# suggestions, re-transcriptions ready for review and sign-ups to approve,
-# each with how many and where to deal with them, plus the next suggestion
-# so it can be answered without leaving.
+# suggestions, re-transcriptions ready for review, sign-ups to approve and
+# recordings abair.ie couldn't finish (#295), each with how many and where to
+# deal with them, plus the next suggestion so it can be answered without
+# leaving.
 #
 #   inbox = AdminInbox.new
 #   inbox.items.map { [_1.title, _1.count] } # => [["Assistant suggestions", 3], …]
@@ -34,7 +35,9 @@ class AdminInbox
       Item.new("Re-transcriptions to review", TranscriptionRun.awaiting_review.count, routes.admin_transcription_runs_path(status: "ready"),
         "Fresh transcripts with lines that differ from the current ones."),
       Item.new("Sign-ups to approve", User.active.of_kind(:members).pending.count, routes.admin_users_path(kind: "members", pending: true),
-        "New members waiting to be let in.")
+        "New members waiting to be let in."),
+      Item.new("Processing problems", RecordingPipeline.failed.count, routes.admin_recordings_path(show: "processing"),
+        "Recordings abair.ie couldn't finish.")
     ]
   end
 
