@@ -38,19 +38,19 @@
           <% row = @pipeline.for(recording) %>
           <% title = recording.title.presence || "Recording #{recording.id}" %>
           <tr data-testid="processing-row">
-            <td class="min-w-56 max-w-xs">
+            <td class="min-w-44 max-w-xs">
               <%= link_to title, voice_recording_path(recording), class: "font-display text-base text-moss-deep hover:underline", lang: "ga" %>
             </td>
-            <td class="min-w-40">
+            <td class="min-w-36">
               <span class="whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium <%= row.failed? ? "bg-red-100 text-red-800" : "bg-gorse-soft text-[#7a5a10]" %>" data-testid="stage">
                 <%= [stages.fetch(row.stage), row.detail].compact.join(" · ") %>
               </span>
               <% if row.failed? && @next_automatic_try && recording.media.attached? %>
-                <span class="mt-0.5 block text-xs text-ink-3">Next automatic try in <%= distance_of_time_in_words_to_now(@next_automatic_try) %></span>
+                <span class="mt-0.5 block text-xs text-ink-3" title="The automatic retry takes one stuck recording each run, newest first.">Next automatic try in <%= distance_of_time_in_words_to_now(@next_automatic_try) %></span>
               <% end %>
             </td>
             <td class="tabular-nums"><%= row.job_id || tag.span("—", class: "text-ink-3") %></td>
-            <td class="min-w-48 max-w-xs text-sm">
+            <td class="min-w-40 max-w-xs text-sm">
               <% if row.error %>
                 <span class="line-clamp-3 break-words" title="<%= row.error %>" data-testid="last-error"><%= row.error %></span>
               <% elsif !row.failed_at %>
@@ -61,9 +61,12 @@
               <% end %>
             </td>
             <td class="whitespace-nowrap text-right">
-              <% if row.retryable? %>
+              <% if row.queued %>
+                <span class="text-xs text-ink-3">Queued</span>
+              <% elsif row.retryable? %>
                 <% if recording.media.attached? %>
-                  <%= button_to "Try again now", admin_recording_processing_path(recording), method: :post, class: "#{admin_button_class(:secondary)} min-h-11" %>
+                  <%= button_to "Try again now", admin_recording_processing_path(recording, q: params[:q].presence), method: :post,
+                        class: admin_button_class(:secondary).sub("min-h-9", "min-h-11"), data: {turbo_submits_with: "Queueing..."} %>
                 <% else %>
                   <span class="text-xs text-ink-3">No media</span>
                 <% end %>

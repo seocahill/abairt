@@ -13,16 +13,17 @@
 #   RecordingPipeline.abair_key                        # => {"tier" => "basic", "tokens_left" => 499987, ...} or nil
 #   RecordingPipeline.next_automatic_try               # => when FotheidilFixerJob next runs, or nil
 class RecordingPipeline
-  Row = Data.define(:stage, :detail, :job_id, :error, :failed_at) do
+  Row = Data.define(:stage, :detail, :job_id, :error, :failed_at, :queued) do
     def failed? = stage == :failed
 
     # The rows "Try again now" belongs on: nothing else is moving them along.
-    def retryable? = stage.in?(%i[failed waiting])
+    def retryable? = stage.in?(%i[failed waiting]) && !queued
   end
 
   UNFINISHED = %w[pending processing failed].freeze
   ABAIR_KEY_CACHE = "abair_key_status"
-  ABAIR_KEY_TIMEOUT = 5 # seconds, so a slow abair.ie can't hold the page
+  ABAIR_KEY_TIMEOUT = 3 # seconds, so a slow abair.ie can't hold the page
+  UNAVAILABLE = "unavailable"
 
   # In flight or failed: a transcription or import that is pending, running or
   # failed, or media with no lines yet that never finished. Skipped imports
@@ -49,15 +50,19 @@ class RecordingPipeline
   end
 
   # abair.ie's answer about our key (tier, status, tokens left), kept for ten
-  # minutes. Nil when abair.ie can't be reached or refuses; that isn't kept,
-  # so the next load asks again.
+  # minutes. Nil when abair.ie can't be reached, refuses or answers with
+  # something else; that is kept for a minute, so an outage doesn't make every
+  # load wait on abair.ie again.
   def self.abair_key
     status = Rails.cache.fetch(ABAIR_KEY_CACHE, expires_in: 10.minutes) do
-      Fotheidil::ApiService.new.key_status(timeout: ABAIR_KEY_TIMEOUT)
+      Fotheidil::ApiService.new.key_status(timeout: ABAIR_KEY_TIMEOUT).then { |answer| answer.is_a?(Hash) ? answer : UNAVAILABLE }
+    rescue => e # any failure: this is a status card, not the pipeline
+      Rails.logger.warn "abair.ie key status unavailable: #{e.class}: #{e.message}"
+      UNAVAILABLE
     end
-    status if status.is_a?(Hash)
-  rescue Fotheidil::ApiService::Error, *ApplicationJob::TRANSIENT_ERRORS => e
-    Rails.logger.warn "abair.ie key status unavailable: #{e.message}"
+    return status if status.is_a?(Hash)
+
+    Rails.cache.write(ABAIR_KEY_CACHE, UNAVAILABLE, expires_in: 1.minute) if status
     nil
   end
 
@@ -69,23 +74,45 @@ class RecordingPipeline
     nil
   end
 
-  # Takes the page's recordings, as RecordingProgress does, though every
-  # stage comes from the recording's own row, so nothing more is looked up.
-  def initialize(_recordings = [], now: Time.current)
+  # Takes the page's recordings, as RecordingProgress does. Every stage comes
+  # from the recording's own row; whether a job is already queued for them is
+  # one query for the lot.
+  def initialize(recordings = [], now: Time.current)
+    @ids = recordings.map(&:id)
     @now = now
   end
 
   def for(recording)
     stage, detail = stage_of(recording)
     Row.new(stage:, detail:, job_id: recording.fotheidil_video_id.presence,
-      error: recording.last_error.presence, failed_at: parse_time(recording.failed_at))
+      error: recording.last_error.presence, failed_at: parse_time(recording.failed_at),
+      queued: queued_ids.include?(recording.id))
+  end
+
+  # Ids of these recordings with a ProcessFotheidilVideoJob not yet finished
+  # (queued, scheduled to check again, or running), so "Try again now" isn't
+  # pressed twice into two chains of checks.
+  def queued_ids
+    @queued_ids ||= queued_jobs.pluck(Arel.sql("json_extract(arguments, '$.arguments[0]')")).to_set
+  rescue ActiveRecord::ActiveRecordError
+    @queued_ids = Set.new
   end
 
   private
 
+  def queued_jobs
+    return SolidQueue::Job.none if @ids.empty?
+
+    SolidQueue::Job.where(class_name: "ProcessFotheidilVideoJob", finished_at: nil)
+      .where("json_extract(arguments, '$.arguments[0]') IN (?)", @ids)
+  end
+
   def stage_of(recording)
     if failed?(recording) then :failed
     elsif recording.import_status.in?(%w[pending processing]) then :importing
+    # Of the segments rather than expected_entries_count, which queries the
+    # lines: it can read a little short when a person's lines already cover
+    # some segments.
     elsif recording.segments.present? then [:making_lines, "#{recording.dictionary_entries_count} of #{recording.segments.size}"]
     elsif recording.fotheidil_video_id.present? then [:transcribing, elapsed(recording.submitted_at)]
     else :waiting

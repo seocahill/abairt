@@ -1,5 +1,5 @@
 <div>
-  <%= admin_page_header "Recordings", subtitle: "Where the transcription stands, recording by recording, the most unchecked lines first." %>
+  <%= admin_page_header "Recordings", subtitle: (@filter == "processing" ? "Recordings still on their way through abair.ie, and any it couldn't finish, newest first." : "Where the transcription stands, recording by recording, the most unchecked lines first.") %>
 
   <section class="mb-6 rounded-2xl border border-rule bg-white p-5" aria-label="The whole corpus" data-testid="overall-progress">
     <div class="flex flex-wrap items-baseline justify-between gap-2">

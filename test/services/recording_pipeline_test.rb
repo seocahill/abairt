@@ -101,11 +101,26 @@ class RecordingPipelineTest < ActiveSupport::TestCase
     refute result.retryable?
   end
 
+  test "queued: a ProcessFotheidilVideoJob not yet finished for it, so no Try again now" do
+    failed = recording("Failed", diarization_status: "failed")
+    other = recording("Other", diarization_status: "failed")
+    SolidQueue::Job.create!(class_name: "ProcessFotheidilVideoJob", queue_name: "default", arguments: {"job_class" => "ProcessFotheidilVideoJob", "arguments" => [failed.id, nil]})
+    SolidQueue::Job.create!(class_name: "ProcessFotheidilVideoJob", queue_name: "default", arguments: {"arguments" => [other.id, nil]}, finished_at: Time.current)
+
+    pipeline = RecordingPipeline.new([failed, other])
+    assert pipeline.for(failed).queued
+    refute pipeline.for(failed).retryable?
+    refute pipeline.for(other).queued
+    assert pipeline.for(other).retryable?
+  ensure
+    SolidQueue::Job.delete_all
+  end
+
   test "the same queries for one recording as for thirty" do
     30.times { |i| recording("Recording #{i}", diarization_status: "failed", diarization_data: {last_error: "Abair API 503", failed_at: Time.current.iso8601, fotheidil_video_id: i.to_s}) }
 
-    assert_queries_count(2) { stages_of(RecordingPipeline.recordings.limit(1)) }
-    assert_queries_count(2) { stages_of(RecordingPipeline.recordings.limit(30)) }
+    assert_queries_count(3) { stages_of(RecordingPipeline.recordings.limit(1)) }
+    assert_queries_count(3) { stages_of(RecordingPipeline.recordings.limit(30)) }
   end
 
   def stages_of(scope)
@@ -125,13 +140,27 @@ class RecordingPipelineTest < ActiveSupport::TestCase
     end
   end
 
-  test "abair.ie unreachable: nil, and asked again next time" do
+  test "abair.ie unreachable: nil, kept for a minute, then asked again" do
     with_memory_cache do
       api = mock("api")
       api.expects(:key_status).twice.raises(Fotheidil::ApiService::Error, "Abair API 403: No active Billing-Key")
       Fotheidil::ApiService.stubs(:new).returns(api)
 
       assert_nil RecordingPipeline.abair_key
+      assert_nil RecordingPipeline.abair_key
+      travel 2.minutes do
+        assert_nil RecordingPipeline.abair_key
+      end
+    end
+  end
+
+  test "any other failure, or an answer that isn't a hash: nil" do
+    with_memory_cache do
+      Fotheidil::ApiService.any_instance.stubs(:key_status).raises(JSON::ParserError, "unexpected token")
+      assert_nil RecordingPipeline.abair_key
+    end
+    with_memory_cache do
+      Fotheidil::ApiService.any_instance.stubs(:key_status).returns("<html>maintenance</html>")
       assert_nil RecordingPipeline.abair_key
     end
   end

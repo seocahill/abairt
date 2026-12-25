@@ -116,6 +116,47 @@ module Admin
       end
     end
 
+    test "Try again now on a completed or skipped recording queues nothing: it isn't listed" do
+      completed = voice_recordings(:two)
+      skipped = recording("Skipped failed", import_status: "skipped", diarization_status: "failed")
+      old = recording("Old pipeline", dictionary_entries_count: 3)
+      sign_in_as(@admin)
+
+      assert_no_enqueued_jobs(only: ProcessFotheidilVideoJob) do
+        [completed, skipped, old].each do |rec|
+          post admin_recording_processing_path(rec)
+          assert_redirected_to admin_recordings_path(show: "processing")
+        end
+      end
+    end
+
+    test "once queued, the row says so instead of offering the button again, and a second press queues nothing" do
+      failed = failed_recording
+      SolidQueue::Job.create!(class_name: "ProcessFotheidilVideoJob", queue_name: "default", arguments: {"arguments" => [failed.id, "4468"]})
+      sign_in_as(@admin)
+
+      get admin_recordings_path(show: "processing")
+      assert_nil row_for(failed).at_css("form")
+      assert_match "Queued", row_for(failed).text
+
+      assert_no_enqueued_jobs(only: ProcessFotheidilVideoJob) { post admin_recording_processing_path(failed) }
+    ensure
+      SolidQueue::Job.delete_all
+    end
+
+    test "search on the Processing filter, kept through Try again now" do
+      failed = failed_recording
+      sign_in_as(@admin)
+
+      get admin_recordings_path(show: "processing", q: "Failed up")
+      assert_select "[data-testid=processing-row]", 1
+      assert row_for(failed)
+      assert_select "form[action=?]", admin_recording_processing_path(failed, q: "Failed up")
+
+      post admin_recording_processing_path(failed, q: "Failed up")
+      assert_redirected_to admin_recordings_path(show: "processing", q: "Failed up")
+    end
+
     test "a non-admin is turned away from the filter and the button, as from the rest of /admin" do
       failed = failed_recording
       sign_in_as(users(:two))
