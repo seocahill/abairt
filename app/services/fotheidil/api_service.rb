@@ -85,8 +85,8 @@ module Fotheidil
 
     # Key tier, status and remaining daily quota - useful when a submission
     # starts failing and you need to know whether the key is the problem.
-    def key_status
-      request(:get, "/apikey/status")
+    def key_status(timeout: nil)
+      request(:get, "/apikey/status", **{timeout:}.compact)
     end
 
     private

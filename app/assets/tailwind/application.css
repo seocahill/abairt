@@ -180,7 +180,9 @@
    a phone, so the page itself never does. :where() keeps these at the weight
    of a utility, so a cell's own classes (font-medium, text-right) still win. */
 @utility admin-table-wrap {
-  @apply bg-white border border-rule rounded-xl overflow-x-auto;
+  /* relative: keeps a cell's absolutely placed sr-only text inside the
+     scrolling box, or it stretches the page on a phone. */
+  @apply relative bg-white border border-rule rounded-xl overflow-x-auto;
 }
 
 @utility admin-table {

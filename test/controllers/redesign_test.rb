@@ -308,13 +308,23 @@ module Admin
 
       assert_response :success
       assert_select "h1", text: "Inbox"
-      assert_select "[data-testid=inbox-item]", 3
+      assert_select "[data-testid=inbox-item]", 4
       assert_select "[data-testid=inbox-item][href=?]", admin_assistant_edits_path(kind: "waiting")
       assert_select "[data-testid=inbox-item][href=?]", admin_transcription_runs_path(status: "ready")
       assert_select "[data-testid=inbox-item][href=?]", admin_users_path(kind: "members", pending: true)
+      assert_select "[data-testid=inbox-item][href=?]", admin_recordings_path(show: "processing")
       assert_select "[data-testid=inbox-suggestion]", false
       assert_select "[data-testid=inbox-empty]", text: /Nothing waiting on you/
       assert_select "[data-testid=inbox-checking] a[href=?]", admin_recordings_path
+    end
+
+    test "processing problems: how many recordings abair.ie couldn't finish, greyed at none (#295)" do
+      get admin_root_path
+      assert_select "[data-testid=inbox-item].text-ink-3[href=?]", admin_recordings_path(show: "processing"), text: /Processing problems\s*0/
+
+      voice_recordings(:one).transcription_failed!("Abair API 503: Service Unavailable")
+      get admin_root_path
+      assert_select "[data-testid=inbox-item].text-moss-deep[href=?]", admin_recordings_path(show: "processing"), text: /Processing problems\s*1/
     end
 
     test "the oldest waiting suggestion can be used or kept from the inbox" do

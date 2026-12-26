@@ -24,11 +24,21 @@ module AdminPageHelper
     render "admin/page_header", title:, subtitle:, back:, actions: (capture(&actions) if actions)
   end
 
-  # One filter or view tab; the current one is filled in moss green.
-  def admin_filter_link(label, path, current:)
-    link_to label, path,
+  # One filter or view tab; the current one is filled in moss green. A
+  # positive `count` shows as a badge, named for screen readers by
+  # `count_label` ("2 failed").
+  def admin_filter_link(label, path, current:, count: nil, count_label: nil)
+    link_to path,
       class: [FILTER_CLASS, current ? FILTER_CURRENT_CLASS : FILTER_OTHER_CLASS],
-      aria: {current: (current ? "true" : nil)}
+      aria: {current: (current ? "true" : nil)} do
+      safe_join([label, (admin_filter_badge(count, count_label) if count.to_i.positive?)])
+    end
+  end
+
+  def admin_filter_badge(count, label)
+    tag.span(class: "ml-1.5 rounded-full bg-gorse px-2 py-0.5 text-xs font-semibold tabular-nums text-moss-deep") do
+      safe_join([count, (tag.span(" #{label}", class: "sr-only") if label)])
+    end
   end
 
   # Classes for a link_to, button_to or submit styled as an admin button.
