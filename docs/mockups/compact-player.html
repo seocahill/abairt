@@ -1,0 +1,41 @@
+<!-- Mockup: a compact docked player on phones (lens 2, 2026-12-28).
+     The docked bar of the redesign recording page (.rd-player, app/views/voice_recordings/_waveform.html.erb
+     plus _listening_controls.html.erb). Phones only (below 640px); 640px and wider stay as they are.
+
+     Today on a 390 x 844 phone (measured 2026-12-28): 211px, a quarter of the screen, in four rows
+     (waveform / Play + 5 icon buttons / time + "Share at current time" / Speed). f260 adds
+     Show Irish, Show English and "Fit whole recording" to the same bar.
+
+     Proposed, at most 112px (no video):
+
+     +--------------------------------------+
+     | ||||||||||||||||||||||||||||||||||   |  waveform 40px, tap/drag to seek (as today)
+     | (> Play)  |<<   R   >>|   0:04 / 15:09   (...) |  one row, 44px targets
+     +--------------------------------------+
+
+     "More" (...) opens a sheet upwards from the bar (same white panel as today's
+     keyboard-shortcuts pop-up, data-waveform-target="shortcuts": rounded-lg, border, shadow-lg),
+     closing on Escape, on tapping outside, or on choosing an option:
+
+     +--------------------------------------+
+     |  Loop this line              [ off ] |  same aria-pressed toggle as today
+     |  Speed            0.75x  [1x]  1.25x  |  segmented, 44px each (0.5x..2x scroll sideways)
+     |  Share at current time               |  same share-link partial
+     |  Show Irish  [x]   Show English [x]  |  (only when f260 is on)
+     |  Captions  Gaeilge / English / Off   |  (only for a video with f260 on)
+     |  Edit line boundaries                |  (only for editors)
+     +--------------------------------------+
+     The "?" keyboard-shortcuts button is hidden on touch-only devices (pointer: coarse,
+     no hover): there is no keyboard to use them with. -->
+
+<div class="flex items-center gap-1 px-3 py-2">
+  <button data-waveform-target="playButton" class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold">Play</button>
+  <div class="flex items-center" role="group" aria-label="Listening controls">
+    <button type="button" aria-label="Previous line" class="min-h-[44px] min-w-[44px] rounded-full">|&lt;&lt;</button>
+    <button type="button" aria-label="Replay line" class="min-h-[44px] min-w-[44px] rounded-full">R</button>
+    <button type="button" aria-label="Next line" class="min-h-[44px] min-w-[44px] rounded-full">&gt;&gt;|</button>
+  </div>
+  <span data-waveform-target="timeDisplay" class="ml-auto font-mono text-xs tabular-nums">0:04 / 15:09</span>
+  <button type="button" aria-label="More player options" aria-expanded="false" aria-controls="player-more"
+          class="min-h-[44px] min-w-[44px] rounded-full">⋯</button>
+</div>

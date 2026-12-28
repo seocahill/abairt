@@ -1,0 +1,39 @@
+<!-- Mockup: read along that follows without fighting (lens 2, 2026-12-28).
+     The recording page in the redesign (app/views/voice_recordings/redesign/_show.html.erb).
+     Only the new part is shown: the "Back to the current line" pill. It sits just above the
+     docked player bar (.rd-player), centred, and only while following is paused AND the
+     playing line is off screen. Same pill shape and gorse colour as the pressed Focus button
+     (rd-mode "focus" target: rounded-full, aria-pressed:bg-gorse, text-moss-deep).
+
+     Phone, 390 x 844, playing, listener has scrolled down to read ahead:
+
+     +--------------------------------------+
+     | Abairt                            =  |
+     |                                      |
+     |  ...line 41 (Irish)                  |
+     |  ...line 41 (English)                |
+     |                                      |
+     |  ...line 42                          |
+     |                                      |
+     |      ( ^  Back to the current line ) |  <- pill, 44px tall, fixed above the bar
+     +--------------------------------------+
+     | ||||||||||||||||||||||||||||||||||   |  <- docked player, unchanged
+     | (Pause)  |<<  R  L  >>|  ?           |
+     +--------------------------------------+
+-->
+
+<div class="pointer-events-none fixed inset-x-0 z-30 flex justify-center"
+     style="bottom: calc(var(--rd-player-height, 120px) + 12px)">
+  <button type="button" data-waveform-target="resumeFollow" data-action="click->waveform#resumeFollow"
+          class="pointer-events-auto inline-flex min-h-11 items-center gap-2 rounded-full bg-gorse px-4 text-sm font-semibold text-moss-deep shadow-lg hover:bg-[#f3cc5c]">
+    <!-- arrow points up when the playing line is above the screen, down when below -->
+    <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+      <path fill-rule="evenodd" d="M10 17a1 1 0 01-1-1V6.414L5.707 9.707a1 1 0 01-1.414-1.414l5-5a1 1 0 011.414 0l5 5a1 1 0 01-1.414 1.414L11 6.414V16a1 1 0 01-1 1z" clip-rule="evenodd"/>
+    </svg>
+    Back to the current line
+  </button>
+</div>
+
+<!-- The playing line also gets aria-current="true" (in addition to today's
+     waveform-active-entry highlight), so screen readers can find it. Under
+     prefers-reduced-motion the highlight drops the scale-[1.02] and the scroll is instant. -->

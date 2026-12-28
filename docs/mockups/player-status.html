@@ -1,0 +1,44 @@
+<!-- Mockup: the player says when audio is loading, buffering or can't be played (lens 2, 2026-12-28).
+     Built from app/views/voice_recordings/_waveform.html.erb (docked as .rd-player in the redesign)
+     and the Listen card (app/views/voice_recordings/redesign/_recording.html.erb).
+
+     States of the main Play button (same button, same gorse pill in the redesign):
+       1. Loading   : spinner + "Loading…"   aria-busy="true", disabled
+       2. Ready     : play icon + "Play"     (today)
+       3. Playing   : pause icon + "Pause"   (today)
+       4. Buffering : spinner + "Buffering…" (stays clickable: clicking pauses)
+       5. Failed    : play icon + "Play", disabled, and the status row below appears -->
+
+<!-- 1 / 4: the spinner is the same SVG as the "Queued"/"Importing" badge on the recording page -->
+<button data-waveform-target="playButton" aria-busy="true" disabled
+        class="bg-blue-600 text-white px-4 py-1.5 rounded-lg flex items-center gap-2 min-w-[90px] min-h-[44px] justify-center text-sm">
+  <svg class="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+  </svg>
+  <span>Loading…</span>
+</button>
+
+<!-- 5: status row, full width under the controls row, inside the player. role="status" so it is announced.
+     "Try again" matches the listening-control buttons (44px, rounded, grey; white-on-moss in the redesign). -->
+<div data-waveform-target="status" role="status"
+     class="flex w-full flex-wrap items-center gap-3 border-t border-gray-200 px-4 py-2 text-sm text-gray-700">
+  <span>Couldn't load the audio. Check your connection and try again.</span>
+  <!-- offline variant: "You're offline. It will try again when you're back online." -->
+  <button type="button" data-action="click->waveform#retry"
+          class="inline-flex items-center justify-center min-h-[44px] rounded-lg bg-gray-100 hover:bg-gray-200 px-3 text-gray-700 text-sm">
+    Try again
+  </button>
+</div>
+
+<!-- Listen card (card-player): the round moss button shows the same spinner while
+     the audio is loading or buffering; on failure the time label reads "Couldn't play"
+     and the button returns to Play. aria-label follows: "Loading <title>", "Play <title>". -->
+<button type="button" aria-label="Loading ‹title›" aria-busy="true"
+        class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-moss text-white">
+  <svg class="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+  </svg>
+</button>
+<span class="text-xs text-ink-3">Couldn't play</span>

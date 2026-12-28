@@ -4,12 +4,13 @@ Maintained by the architect (see `ARCHITECT.md`). Owner edits welcome.
 
 ## Now (approved / building)
 
-- New this week (lens 1, ranked):
-  - #293 pipeline jobs retry network failures (`retry_on`, polynomially longer, 5 attempts), URL imports stop crashing on a missing job class, abair.ie rate limits retried, failure reason kept on the recording (tier 1 `auto`)
-  - #294 deploy-safe transcription: job id saved on submission, re-enqueued 30 s checks instead of 40-minute sleeps, dead `wait_for_segments` loop removed (tier 1 `auto`)
-  - #295 admin Recordings "Processing" filter: stage, error, abair.ie quota, Try again now, inbox count (tier 1 `auto`, admin-only)
-  - #296 name the unnamed voices with a Pap Ó Murchú voiceprint (pyannoteAI identify), admin confirms each (tier 3, needs the owner)
-- Last week's #280, #281, #282 shipped (#285, #286, #290); security bumps #291 (#292)
+- New this week (lens 2, ranked):
+  - #313 read along follows without fighting: acts only when the line changes, stops when the listener scrolls, "Back to the current line" pill, reduced motion (tier 2, `f313_follow_along`)
+  - #314 the player says loading / buffering / couldn't play, with Try again, on the recording page and Listen cards (tier 2, `f314_player_status`)
+  - #315 compact docked player on phones: one row plus a More sheet, at most 112 px instead of 211 px (tier 2, `f315_compact_player`)
+  - #316 self-host the Leaflet/MarkerCluster/autoComplete stylesheets and load them only where used, so no page blocks on unpkg/jsDelivr (tier 1 `auto`)
+- Last week's #293, #294, #295 shipped (#298, #308, #310). The owner shipped retime review (#305), supersede review (#309) and the R2 checksum fix (#307). The builder shipped security bumps #299/#300, #304/#306 and #311/#312.
+- #303 mailjet 2.0.0 (major runtime bump): `needs-human`, the builder found no code changes needed
 - #276 axe in CI (#261): built, `needs-human` because it changes `.github/workflows` (the owner merges)
 - #274 two unnamed icon controls, #275 retire f258/f259/f260 once on for everyone: builder-filed, unlabelled, waiting for the owner to triage
 - #121 simplify users: steps 1, 2 and 4 shipped; step 3 `blocked` on the owner's A/B answer
@@ -17,20 +18,19 @@ Maintained by the architect (see `ARCHITECT.md`). Owner edits welcome.
 
 ## Next (proposed, awaiting decision)
 
-Tier 3 waiting: #229, #283, #296 (3 of a maximum of 6). `auto` unbuilt: #121 (blocked), #261 (built as #276), #293, #294, #295 (5 of 6).
+Tier 3 waiting: #229, #283, #296 (3 of a maximum of 6). `auto` unbuilt: #121 (blocked), #261 (built as #276), #313, #314, #315, #316 (6 of 6). Next week opens no new `auto` items unless the builder has caught up.
 
 Owner-only actions:
-1. #296: approve, and pick (or let the builder offer) 30 s of Pap from #207 for the voiceprint
-2. #283: approve, ASR or Pap Ó Murchú TTS first
-3. Merge #276 (axe gate in CI) if you're happy for it to gate deploys
-4. Switch on `f258_a11y_basics`, `f259_line_editing`, `f260_accessible_player`; then #275 retires them
+1. Switch on `f258_a11y_basics`, `f259_line_editing`, `f260_accessible_player`; then #275 retires them. Checked live 2026-12-28 with all three off for visitors: every recording page scrolls 36 px sideways at 390 wide, because the "Play this line" button is pushed off-screen (`f260` adds the missing `min-w-0`/`flex-wrap`). Without `f259`, every line also ships a hidden edit form, with the recording's speaker list, to anonymous visitors.
+2. #296: approve, and pick (or let the builder offer) 30 s of Pap from #207 for the voiceprint
+3. #283: approve, ASR or Pap Ó Murchú TTS first
+4. Merge #276 (axe gate in CI) and decide #303 (mailjet 2.0.0)
 5. #229: approve, and choose A or B for speaker edits
 6. Triage #274 (suggest `auto`)
-7. Reconnect Sentry for these sessions (refused three weeks running)
-8. Switch off Cloudflare Web Analytics on abairt.com (asked since 2026-11-23)
-9. Optional Cloudflare Cache Rule for `assets.abairt.com` (from #188)
-10. Flag rollouts: `f170_search_to_moment`, `f172_place_pages`, `f140_check_mode`, `f121_simple_signup`, `f171_mutation_search`, `f133_retranscribe`, and your own `redesign`
-11. Flag cleanup: say whether `f81_listening_controls`, `f82_moment_links`, `f125_early_play` and `f126_android_version` are on for everyone
+7. Switch off Cloudflare Web Analytics on abairt.com: the browser still requested `static.cloudflareinsights.com` on 2026-12-28 (asked since 2026-11-23)
+8. Optional Cloudflare Cache Rule for `assets.abairt.com` (from #188)
+9. Flag rollouts: `f172_place_pages`, `f140_check_mode`, `f121_simple_signup`, `f171_mutation_search`, `f133_retranscribe`
+10. Flags seen on for anonymous visitors on 2026-12-28: `f81_listening_controls`, `f82_moment_links`, `f125_early_play`, `f170_search_to_moment`, `redesign`. If they are still on at the 2027-01-11 run, the architect opens `auto` cleanup issues (`redesign` last, as its own sequence). `f126_android_version` can't be seen from outside: say if it's on.
 
 ## Later (ideas not yet worth a proposal)
 
@@ -50,6 +50,9 @@ Owner-only actions:
 - MCP OAuth tokens: consider resource indicators (RFC 8707) and per-client revocation on an admin page, per the MCP authorization spec. (Lens 6/8.)
 - Long-file handling from `TODO.md`: split uploads over ~10 minutes and set an upload size limit. (Lens 3/5.)
 - R2 public bucket and Cloudflare CDN for audio, from `TODO.md` "Asset caching": media already plays from `assets.abairt.com`; only the owner's Cache Rule is left (#188). (Lens 5.)
+- Keep listening while browsing (lens 2): a player that survives Turbo navigation (`data-turbo-permanent` mini player), as streaming apps do. Large; after #313–#315 settle.
+- Resume where you left off (lens 2, needs the owner): remember a listener's position per recording in the browser only (localStorage, never sent, like the captions choice). Ask first whether this counts as tracking under #74.
+- Placeholder voice names ("SPEAKER_03_201") show to listeners on every line. Showing "Unnamed voice" instead is presentation only; wait for #296 first. (Lens 2/3.)
 - Upgrade wavesurfer.js 6.2 → current major (v7 rewrite: native regions/peaks API). After #80, so the peaks work carries over. (Lens 2/5.)
 - Recording page: `@recording.users.each` runs a `COUNT` per speaker (N+1) in `show.html.erb`; the page is 70–100 ms today, so it's low priority. (Lens 5.)
 - `PlacePins` and `recording_pins` run on every recordings-list view (~30 ms); cache them like #208 once #207 lands. (Lens 5.)
@@ -74,3 +77,4 @@ Owner-only actions:
 | 2026-12-07 | 7. Accessibility and design polish | #258 page basics (tier 2), #259 line editing by keyboard and phone (tier 2), #260 accessible player + video captions (tier 2), #261 axe in CI (auto) |
 | 2026-12-14 | 8. Openness and integrations | #280 MCP provenance + annotations + docs (auto), #281 MCP payloads (auto), #282 API contract + attribution (auto), #283 private training datasets (tier 3) |
 | 2026-12-21 | 1. Transcription pipeline | #293 retries + import crash + kept errors (auto), #294 deploy-safe waits (auto), #295 admin Processing filter (auto), #296 voiceprint speaker matching (tier 3) |
+| 2026-12-28 | 2. Listening experience and mobile UX | #313 follow along without fighting (tier 2), #314 player loading/buffering/failure states (tier 2), #315 compact phone player (tier 2), #316 self-hosted map/autocomplete CSS (auto) |
