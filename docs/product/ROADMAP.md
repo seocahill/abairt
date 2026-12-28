@@ -50,6 +50,7 @@ Owner-only actions:
 - MCP OAuth tokens: consider resource indicators (RFC 8707) and per-client revocation on an admin page, per the MCP authorization spec. (Lens 6/8.)
 - Long-file handling from `TODO.md`: split uploads over ~10 minutes and set an upload size limit. (Lens 3/5.)
 - R2 public bucket and Cloudflare CDN for audio, from `TODO.md` "Asset caching": media already plays from `assets.abairt.com`; only the owner's Cache Rule is left (#188). (Lens 5.)
+- npm advisories aren't covered by the nightly check (lens 6, next): GitHub reported 12 Dependabot alerts (8 high) on 2026-12-28. bundler-audit sees 3 high nokogiri advisories (fixed in 1.19.8; the builder's nightly check should file these). `npm audit --package-lock-only` finds 4 high: braces, dompurify 3.4.17, picomatch, source-map-js. These are build-time packages (`csso-cli`, npm `trix`); runtime Trix comes from the `action_text-trix` gem. Add `npm audit` to the nightly check, or drop the npm packages nothing uses.
 - Keep listening while browsing (lens 2): a player that survives Turbo navigation (`data-turbo-permanent` mini player), as streaming apps do. Large; after #313–#315 settle.
 - Resume where you left off (lens 2, needs the owner): remember a listener's position per recording in the browser only (localStorage, never sent, like the captions choice). Ask first whether this counts as tracking under #74.
 - Placeholder voice names ("SPEAKER_03_201") show to listeners on every line. Showing "Unnamed voice" instead is presentation only; wait for #296 first. (Lens 2/3.)
