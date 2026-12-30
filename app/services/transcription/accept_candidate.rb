@@ -22,7 +22,8 @@ module Transcription
   #
   # `current_text` is the entry's text as the person saw it. If the entry has
   # changed since, nothing is changed, so a correction made meanwhile is never
-  # overwritten unseen.
+  # overwritten unseen. `via` is recorded on the candidate as how it was
+  # decided: TranscriptionCandidate::VIA_ASSISTANT through accept_suggestion.
   #
   #   service = Transcription::AcceptCandidate.new(candidate, by: user)
   #   service.call  # => true, or false with service.error
@@ -33,10 +34,11 @@ module Transcription
       new(...).call
     end
 
-    def initialize(candidate, by:, current_text: nil)
+    def initialize(candidate, by:, current_text: nil, via: nil)
       @candidate = candidate
       @user = by
       @current_text = current_text
+      @resolved_via = via
     end
 
     def call
@@ -58,12 +60,12 @@ module Transcription
     private
 
     def accept_retime
-      service = AcceptRetime.new(@candidate, by: @user)
+      service = AcceptRetime.new(@candidate, by: @user, via: @resolved_via)
       service.call || fail_with(service.error)
     end
 
     def accept_supersession
-      service = AcceptSupersession.new(@candidate, by: @user)
+      service = AcceptSupersession.new(@candidate, by: @user, via: @resolved_via)
       service.call || fail_with(service.error)
     end
 
@@ -114,7 +116,7 @@ module Transcription
     end
 
     def resolve!(**attrs)
-      @candidate.update!(status: :accepted, resolved_by: @user, resolved_at: Time.current, **attrs)
+      @candidate.update!(status: :accepted, resolved_by: @user, resolved_at: Time.current, resolved_via: @resolved_via, **attrs)
     end
 
     # Marks the version when the text was the assistant's suggestion, so the

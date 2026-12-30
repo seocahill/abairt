@@ -42,6 +42,13 @@ class Mcp::RetimeProposalSerializer
     candidate.resolved_at&.iso8601
   end
 
+  # "assistant" when accepted through accept_suggestion, "review page" otherwise.
+  attribute :decided_through do |candidate|
+    next if candidate.pending?
+
+    (candidate.resolved_via == TranscriptionCandidate::VIA_ASSISTANT) ? "assistant" : "review page"
+  end
+
   attribute :undone_by do |candidate|
     candidate.reverted_by&.name
   end

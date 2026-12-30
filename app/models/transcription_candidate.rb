@@ -28,6 +28,9 @@
 # Nothing here changes an entry: accepting goes through the entry's own
 # versioned update.
 #
+# `resolved_via` is "mcp" when the admin told their assistant to accept it
+# (accept_suggestion), and null when it was decided on the review page.
+#
 # `review_note` is why a person kept the current line instead (optional), so
 # the assistant can look up its rejected suggestions and learn from them
 # (list_rejected_suggestions).
@@ -43,6 +46,9 @@ class TranscriptionCandidate < ApplicationRecord
   enum :kind, {differs: 0, new_segment: 1, timing: 2, retime: 3, supersede: 4}
   enum :status, {pending: 0, accepted: 1, dismissed: 2, reverted: 3}
 
+  # Accepted by the admin's assistant, on the admin's word (accept_suggestion).
+  VIA_ASSISTANT = "mcp"
+
   validates :word_or_phrase, presence: true, unless: -> { retime? || supersede? }
   validates :region_start, numericality: {greater_than_or_equal_to: 0}
   validates :region_end, numericality: true
@@ -55,12 +61,15 @@ class TranscriptionCandidate < ApplicationRecord
   validates :resolved_by, :resolved_at, presence: true, unless: :pending?
   validates :resolved_by, :resolved_at, absence: true, if: :pending?
   validates :review_note, length: {maximum: EntryNote::MAX_LENGTH}
+  validates :resolved_via, inclusion: {in: [VIA_ASSISTANT]}, allow_nil: true
   validate :ends_after_it_starts
   validate :entry_from_the_same_recording
   validate :within_the_recording, if: :retime?
   validate :retained_entry_from_the_same_recording, if: :supersede?
 
   scope :in_time_order, -> { order(:region_start, :id) }
+  # The assistant's suggestions: every candidate in an assistant run.
+  scope :suggestions, -> { where(transcription_run: TranscriptionRun.assistant) }
   # What "Accept all" covers: differing lines on entries nobody has confirmed.
   scope :acceptable_in_bulk, -> { pending.differs.joins(:dictionary_entry).merge(DictionaryEntry.unconfirmed_accuracy) }
 
