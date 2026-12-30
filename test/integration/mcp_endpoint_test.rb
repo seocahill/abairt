@@ -94,6 +94,17 @@ class McpEndpointTest < ActionDispatch::IntegrationTest
     assert_equal [@admin.id.to_s, AssistantAttribution::VIA_TOOL], [version.whodunnit, version.via]
   end
 
+  test "accept_suggestion takes a batch over /mcp and answers for each one" do
+    post "/mcp",
+      params: rpc("tools/call", name: "accept_suggestion", arguments: {suggestions: [{suggestion_id: 0}, {suggestion_id: -1, current_text: "x"}]}),
+      headers: json_headers("Bearer #{@token.token}")
+    assert_response :success
+
+    payload = JSON.parse(mcp_result(response).fetch("content").first.fetch("text"))
+    assert_equal [0, 2], payload.values_at("accepted", "refused")
+    assert_equal [0, -1], payload["results"].pluck("suggestion_id")
+  end
+
   test "get_dictionary_entry exposes the entry audio blob url" do
     entry = dictionary_entries(:one)
     entry.media.attach(io: StringIO.new("audio"), filename: "entry.mp3", content_type: "audio/mpeg")
