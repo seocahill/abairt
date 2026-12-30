@@ -7,6 +7,8 @@ pin "@hotwired/stimulus-loading", to: "stimulus-loading.js", preload: true
 # Controllers are lazily loaded (controllers/index.js), so none is preloaded here.
 # The listening-path ones get a modulepreload from ApplicationHelper#listening_controller_preload_tags.
 pin_all_from "app/javascript/controllers", under: "controllers", preload: false
+# Plain modules the controllers import (not controllers themselves).
+pin_all_from "app/javascript/lib", under: "lib", preload: false
 pin "service_worker_registration"
 
 # Third-party modules are served from vendor/javascript, not a CDN (#188). Each

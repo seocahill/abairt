@@ -4,7 +4,8 @@ import { Controller } from "@hotwired/stimulus"
 // (app/assets/stylesheets/redesign.css.erb): this only adds .rd-focus to the
 // page and marks which button is pressed, so playback carries on untouched.
 // F toggles it, Escape leaves it. Nothing is stored: every visit starts in
-// read along.
+// read along. Each change is announced as rd-mode:change, so the player can
+// follow the playing line in Focus (f313).
 export default class extends Controller {
   static targets = ["read", "focus"]
 
@@ -42,5 +43,6 @@ export default class extends Controller {
     if (this.hasFocusTarget) this.focusTarget.setAttribute("aria-pressed", String(focused))
     const active = this.element.querySelector(".waveform-active-entry")
     if (focused && active) active.scrollIntoView({ block: "center" })
+    this.dispatch("change", { detail: { focused } })
   }
 }

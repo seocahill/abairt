@@ -2,11 +2,12 @@ import { Controller } from "@hotwired/stimulus"
 import WaveSurfer from "wavesurfer.js"
 import RegionsPlugin from "wavesurfer.js/dist/plugin/wavesurfer.regions.js";
 import TimelinePlugin from "wavesurfer.js/dist/plugin/wavesurfer.timeline.js";
+import FollowAlong from "lib/follow_along";
 
 export default class extends Controller {
   static targets = ["waveform", "playButton", "timeDisplay", "transcription", "translation",
                     "gaeSubs", "engSubs", "speed", "video", "editButton", "zoom", "timelineContainer", "startButton", "loopButton", "shortcuts",
-                    "captions", "showIrish", "showEnglish", "announcer"]
+                    "captions", "showIrish", "showEnglish", "announcer", "followPill"]
   static values = {
     url: String,
     regionsUrl: String,
@@ -19,7 +20,9 @@ export default class extends Controller {
     listening: Boolean,
     earlyPlay: Boolean,
     title: String,
-    artist: String
+    artist: String,
+    follow: Boolean,
+    searching: Boolean
   }
 
   connect() {
@@ -27,6 +30,7 @@ export default class extends Controller {
 
     if (this.listeningValue) this.bindListeningControls();
     if (this.hasCaptionsTarget) this.initCaptions();
+    if (this.followValue) this.startFollowing();
 
     if (!this.lazyValue) {
       this.initializeWaveform();
@@ -37,6 +41,7 @@ export default class extends Controller {
 
   disconnect() {
     this.unbindListeningControls();
+    this.follower?.disconnect();
     this.waveSurfer?.destroy();
   }
 
@@ -73,6 +78,7 @@ export default class extends Controller {
     }
     if (this.looping) this.loopLine = { start, end };
     this.seekSeconds(start);
+    this.follower?.resume();
     this.waveSurfer.play();
   }
 
@@ -447,7 +453,10 @@ export default class extends Controller {
     const duration = this.waveSurfer.getDuration();
     if (duration) this.waveSurfer.seekTo(Math.min(this.startAtValue / duration, 1));
 
-    if (this.hasStartEntryIdValue) {
+    if (this.hasStartEntryIdValue && this.follower) {
+      this.follower.resume();
+      this.follower.follow(this.startEntryIdValue);
+    } else if (this.hasStartEntryIdValue) {
       const el = document.getElementById(`dictionary_entry_${this.startEntryIdValue}`);
       if (el) this.highlightAndScrollToEntry(el);
     }
@@ -509,7 +518,10 @@ export default class extends Controller {
       }
     });
 
-    this.waveSurfer.on('play', () => this.updatePlayButtonState(true));
+    this.waveSurfer.on('play', () => {
+      this.updatePlayButtonState(true);
+      this.follower?.start();
+    });
     this.waveSurfer.on('pause', () => this.updatePlayButtonState(false));
     this.waveSurfer.on('finish', () => this.updatePlayButtonState(false));
 
@@ -764,25 +776,45 @@ export default class extends Controller {
   }
 
   highlightCurrentEntry(currentTime) {
+    if (this.follower) return this.follower.follow(this.regionAt(currentTime)?.data?.id);
+
     document.querySelectorAll('.waveform-active-entry').forEach(el => {
       el.classList.remove('waveform-active-entry', 'bg-blue-50', 'border-blue-500', 'border-2', 'shadow-lg', 'scale-[1.02]');
     });
 
-    const regions = this.waveSurfer.regions?.list;
-    if (!regions) return;
-
-    // When multiple regions overlap at currentTime, prefer the most specific
-    // (latest-starting) one — it's the innermost/narrowest match.
-    const matchingRegions = Object.values(regions).filter(r =>
-      currentTime >= r.start && currentTime <= r.end
-    );
-    const currentRegion = matchingRegions.length > 0
-      ? matchingRegions.reduce((best, r) => r.start > best.start ? r : best)
-      : null;
-
+    const currentRegion = this.regionAt(currentTime);
     if (currentRegion?.data?.id) {
       this.findAndHighlightEntry(currentRegion.data.id);
     }
+  }
+
+  // When multiple regions overlap at the time, prefer the most specific
+  // (latest-starting) one — it's the innermost/narrowest match.
+  regionAt(time) {
+    const regions = this.waveSurfer.regions?.list;
+    if (!regions) return null;
+
+    const matchingRegions = Object.values(regions).filter(r => time >= r.start && time <= r.end);
+    return matchingRegions.length > 0
+      ? matchingRegions.reduce((best, r) => r.start > best.start ? r : best)
+      : null;
+  }
+
+  // ─── Following the playing line (f313_follow_along) ───────────────────────
+
+  startFollowing() {
+    this.follower = new FollowAlong({
+      player: this.element,
+      pill: this.hasFollowPillTarget ? this.followPillTarget : null,
+      load: (entryId) => this.loadEntryIfNeeded(entryId),
+      searching: this.searchingValue
+    });
+    this.follower.connect();
+  }
+
+  // "Back to the current line".
+  resumeFollow() {
+    this.follower?.resumeFromPill();
   }
 
   async findAndHighlightEntry(entryId) {

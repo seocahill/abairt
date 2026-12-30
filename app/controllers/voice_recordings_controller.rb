@@ -80,6 +80,7 @@ class VoiceRecordingsController < ApplicationController
     @moment_links = moment_links?
     @listening_controls = listening_controls?
     @early_play = early_play?
+    @follow_along = follow_along?
     @captions = accessible_player? && @recording.captionable?
     @check_mode = Flipper.enabled?(:f140_check_mode, current_user)
     @retranscribe = retranscribe?
@@ -303,6 +304,11 @@ class VoiceRecordingsController < ApplicationController
 
   def early_play?
     Flipper.enabled?(:f125_early_play, current_user)
+  end
+
+  # Read along follows the playing line without fighting the listener (#313).
+  def follow_along?
+    Flipper.enabled?(:f313_follow_along, current_user)
   end
 
   def place_pages?
