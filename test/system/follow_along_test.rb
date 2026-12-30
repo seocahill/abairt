@@ -111,6 +111,51 @@ class FollowAlongTest < ApplicationSystemTestCase
     wait_until { visible_in_lines?(@lines[2]) }
   end
 
+  test "PageDown stops following, even with focus on the player's Pause button" do
+    open_recording
+    play_line(@lines[1])
+    find("[data-waveform-target='playButton']").click # Pause
+    find("[data-waveform-target='playButton']").click # Play again: focus stays on the button
+    page.driver.browser.keyboard.type(:PageDown)
+    assert_equal false, evaluate_script("#{player_js}.follower.following")
+  end
+
+  test "the right arrow key while following is paused brings the next line into view" do
+    open_recording
+    play_line(@lines[1])
+    wheel(1500)
+    assert_selector "button", text: "Back to the current line"
+
+    execute_script("document.activeElement.blur()")
+    page.driver.browser.keyboard.type(:Right)
+    assert_selector "#dictionary_entry_#{@lines[2].id}.waveform-active-entry"
+    assert_no_selector "button", text: "Back to the current line"
+    wait_until { visible_in_lines?(@lines[2]) }
+  end
+
+  test "the pill hands its focus to the playing line" do
+    open_recording
+    play_line(@lines[1])
+    wheel(1500)
+    click_on "Back to the current line"
+    playing = find(".waveform-active-entry")[:id]
+    assert_equal playing, evaluate_script("document.activeElement.id")
+  end
+
+  test "a playing line not loaded while following is paused: the pill loads it" do
+    later = (15..19).map { line(it, 6.0 + (it - 1) * 2.5, 6.0 + it * 2.5 - 0.1) }
+    open_recording
+    play_line(@lines[1])
+    find("[data-waveform-target='playButton']").click # Pause
+    wheel(300)
+    execute_script("#{player_js}.seekSeconds(#{later.last.region_start + 0.2})")
+    assert_no_selector "#dictionary_entry_#{later.last.id}"
+
+    click_on "Back to the current line"
+    assert_selector "#dictionary_entry_#{later.last.id}.waveform-active-entry[aria-current='true']"
+    wait_until { visible_in_lines?(later.last) }
+  end
+
   test "with the audio paused nothing scrolls on its own" do
     open_recording
     play_line(@lines[1])

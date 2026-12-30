@@ -29,9 +29,15 @@
         off screen. lib/follow_along.js places it just above the player bar (or the bottom of the
         lines panel in the old layout). The pressed Focus button's pill in the redesign; the old
         layout's blue primary button there. %>
+    <%# One string per line: Tailwind's scanner reads the rest of a Ruby line after a # as a comment. %>
+    <% pill_colours = if redesign?
+         "bg-gorse text-moss-deep focus-visible:outline-moss-deep hover:bg-[#f3cc5c]"
+       else
+         "bg-blue-600 text-white hover:bg-blue-700 focus-visible:outline-blue-600"
+       end %>
     <div data-waveform-target="followPill" class="pointer-events-none fixed z-30 hidden px-4 text-center in-[.rd-focus]:hidden">
       <button type="button" data-action="click->waveform#resumeFollow"
-              class="pointer-events-auto inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 <%= redesign? ? "bg-gorse text-moss-deep hover:bg-[#f3cc5c] focus-visible:outline-gorse" : "bg-blue-600 text-white hover:bg-blue-700 focus-visible:outline-blue-600" %>">
+              class="pointer-events-auto inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 <%= pill_colours %>">
         <svg class="h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
           <path fill-rule="evenodd" d="M10 17a1 1 0 01-1-1V6.414L5.707 9.707a1 1 0 01-1.414-1.414l5-5a1 1 0 011.414 0l5 5a1 1 0 01-1.414 1.414L11 6.414V16a1 1 0 01-1 1z" clip-rule="evenodd" />
         </svg>

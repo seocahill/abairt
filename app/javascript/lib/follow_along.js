@@ -7,8 +7,8 @@
 // the space between the top and the docked player.
 //
 // Following stops as soon as the listener scrolls the lines themselves
-// (wheel, touch, PageUp/PageDown/Home/End/arrow keys, or focus in a line's
-// form). Scrolls made here are not listener input, so they never stop it.
+// (wheel, touch, PageUp/PageDown/Home/End/up and down arrows, even from a
+// player button, or focus in a line's form). Scrolls made here are not listener input, so they never stop it.
 // While it is stopped and the playing line is off screen, the "Back to the
 // current line" pill shows above the player. Previous, Next, Replay, a
 // tapped line, a moment link, the pill and Focus turn it back on.
@@ -19,6 +19,8 @@ const HIGHLIGHT = ["waveform-active-entry", "bg-blue-50", "border-blue-500", "bo
 const SCALE = "scale-[1.02]"
 const SCROLL_KEYS = new Set(["PageUp", "PageDown", "Home", "End", "ArrowUp", "ArrowDown"])
 const FIELDS = "input, textarea, select, [contenteditable]"
+// Where those keys do something else: typing, and the player's sliders.
+const KEY_OWNERS = `${FIELDS}, [role=slider]`
 const PILL_GAP = 12
 // A scroll this recent is still moving: don't start another one over it.
 const SCROLL_SETTLE_MS = 800
@@ -98,6 +100,16 @@ export default class FollowAlong {
     }
   }
 
+  // The pill: like resume, and the playing line takes the focus the pill had,
+  // so a keyboard user carries on from there.
+  resumeFromPill() {
+    this.resume()
+    const el = this.activeEl
+    if (!el?.isConnected) return
+    if (!el.hasAttribute("tabindex")) el.setAttribute("tabindex", "-1")
+    el.focus({ preventScroll: true })
+  }
+
   pause() {
     if (!this.following || this.inFocus()) return
     this.following = false
@@ -107,8 +119,7 @@ export default class FollowAlong {
   // ─── The listener's own scrolling ─────────────────────────────────────────
 
   onKey(event) {
-    if (!SCROLL_KEYS.has(event.key)) return
-    if (this.player.contains(event.target) || event.target.closest?.(FIELDS)) return
+    if (!SCROLL_KEYS.has(event.key) || event.target.closest?.(KEY_OWNERS)) return
     this.pause()
   }
 
@@ -193,7 +204,11 @@ export default class FollowAlong {
     let bottom = Math.min(rect.bottom, window.innerHeight)
     const dock = this.player.closest(".rd-player")
     if (dock) bottom = Math.min(bottom, dock.getBoundingClientRect().top)
-    return { top: Math.max(rect.top, 0), bottom, left: rect.left, right: rect.right, boxBottom: rect.bottom }
+    // Centred on the lines, not the whole width (the redesign has a sidebar).
+    const lines = document.getElementById("entries-container")?.getBoundingClientRect() || rect
+    return {
+      top: Math.max(rect.top, 0), bottom, left: lines.left, right: lines.right, boxBottom: rect.bottom
+    }
   }
 
   fullyVisible(el, area = this.area()) {
@@ -208,10 +223,12 @@ export default class FollowAlong {
 
   // Puts the line in the middle of the visible space, unless it is already
   // all there. The bar's height as scroll-margin-bottom keeps it clear of
-  // the bar.
+  // the bar; scroll-margin-top is set too, so the lines' own (made for
+  // scrolling them to the top) doesn't push a line under a tall video bar.
   reveal(el) {
     const area = this.area()
     if (this.fullyVisible(el, area)) return
+    el.style.scrollMarginTop = "0px"
     el.style.scrollMarginBottom = `${Math.max(area.boxBottom - area.bottom, 0)}px`
     this.lastScrollAt = performance.now()
     el.scrollIntoView({ behavior: this.reducedMotion() ? "auto" : "smooth", block: "center" })
@@ -229,7 +246,10 @@ export default class FollowAlong {
     if (!this.pill) return
     const area = this.area()
     const el = this.activeEl?.isConnected ? this.activeEl : null
-    const show = !this.isFollowing() && el && this.outOfView(el, area)
+    // A playing line not loaded yet is further down: the pill loads it. One a
+    // search didn't list has no way back to offer.
+    const unloaded = !el && this.activeId != null && !this.searching
+    const show = !this.isFollowing() && (el ? this.outOfView(el, area) : unloaded)
     this.pill.classList.toggle("hidden", !show)
     if (!show) return
 
@@ -238,7 +258,7 @@ export default class FollowAlong {
       width: `${area.right - area.left}px`,
       bottom: `${window.innerHeight - area.bottom + PILL_GAP}px`
     })
-    const below = el.getBoundingClientRect().top >= area.bottom
+    const below = !el || el.getBoundingClientRect().top >= area.bottom
     this.pill.querySelector("svg")?.classList.toggle("rotate-180", below)
   }
 }

@@ -814,7 +814,7 @@ export default class extends Controller {
 
   // "Back to the current line".
   resumeFollow() {
-    this.follower?.resume();
+    this.follower?.resumeFromPill();
   }
 
   async findAndHighlightEntry(entryId) {
