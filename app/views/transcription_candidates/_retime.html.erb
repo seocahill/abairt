@@ -115,7 +115,7 @@
           <span class="text-gray-500">by <%= candidate.reverted_by&.name %>, <%= time_ago_in_words(candidate.reverted_at) %> ago</span>
         <% else %>
           <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800" data-testid="retime-status">Times changed</span>
-          <span class="text-gray-500">by <%= candidate.resolved_by&.name %>, <%= time_ago_in_words(candidate.resolved_at) %> ago</span>
+          <span class="text-gray-500">by <%= candidate.resolved_by&.name %><%= ", through the assistant" if candidate.resolved_via == TranscriptionCandidate::VIA_ASSISTANT %>, <%= time_ago_in_words(candidate.resolved_at) %> ago</span>
           <%= button_to "Undo", transcription_candidate_reversion_path(candidate),
               class: "text-orange-600 hover:text-orange-800 min-h-[44px] px-2",
               form: {data: {turbo_confirm: "Put back the line's earlier times and clip?"}} %>

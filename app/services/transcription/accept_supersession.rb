@@ -26,9 +26,10 @@ module Transcription
       new(...).call
     end
 
-    def initialize(candidate, by:)
+    def initialize(candidate, by:, via: nil)
       @candidate = candidate
       @user = by
+      @resolved_via = via
     end
 
     def call
@@ -41,7 +42,7 @@ module Transcription
         PaperTrail.request(whodunnit: @user.id.to_s, controller_info: {via: VIA}) do
           entry.update!(superseded_by: retained, superseded_at: Time.current)
         end
-        @candidate.update!(status: :accepted, resolved_by: @user, resolved_at: Time.current)
+        @candidate.update!(status: :accepted, resolved_by: @user, resolved_at: Time.current, resolved_via: @resolved_via)
       end
       true
     rescue Refused => e

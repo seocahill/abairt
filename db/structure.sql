@@ -240,7 +240,7 @@ FOREIGN KEY ("requested_by_id")
 CREATE INDEX "index_transcription_runs_on_voice_recording_id" ON "transcription_runs" ("voice_recording_id");
 CREATE INDEX "index_transcription_runs_on_requested_by_id" ON "transcription_runs" ("requested_by_id");
 CREATE UNIQUE INDEX "index_transcription_runs_on_fotheidil_video_id" ON "transcription_runs" ("fotheidil_video_id");
-CREATE TABLE IF NOT EXISTS "transcription_candidates" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "transcription_run_id" integer NOT NULL, "dictionary_entry_id" integer, "kind" integer DEFAULT 0 NOT NULL, "region_start" decimal NOT NULL, "region_end" decimal NOT NULL, "region_id" varchar, "speaker_label" varchar, "word_or_phrase" text NOT NULL, "status" integer DEFAULT 0 NOT NULL, "resolved_by_id" integer, "resolved_at" datetime(6), "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, "translation_at_acceptance" text, "review_note" text, "previous_region_start" decimal, "previous_region_end" decimal, "evidence" text, "previous_media_blob_id" integer, "media_blob_id" integer, "reverted_by_id" integer, "reverted_at" datetime(6), "retained_entry_id" integer, "entry_snapshot" json, "retained_entry_snapshot" json, CONSTRAINT "fk_rails_cca9f190a2"
+CREATE TABLE IF NOT EXISTS "transcription_candidates" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "transcription_run_id" integer NOT NULL, "dictionary_entry_id" integer, "kind" integer DEFAULT 0 NOT NULL, "region_start" decimal NOT NULL, "region_end" decimal NOT NULL, "region_id" varchar, "speaker_label" varchar, "word_or_phrase" text NOT NULL, "status" integer DEFAULT 0 NOT NULL, "resolved_by_id" integer, "resolved_at" datetime(6), "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, "translation_at_acceptance" text, "review_note" text, "previous_region_start" decimal, "previous_region_end" decimal, "evidence" text, "previous_media_blob_id" integer, "media_blob_id" integer, "reverted_by_id" integer, "reverted_at" datetime(6), "retained_entry_id" integer, "entry_snapshot" json, "retained_entry_snapshot" json, "resolved_via" varchar, CONSTRAINT "fk_rails_cca9f190a2"
 FOREIGN KEY ("media_blob_id")
   REFERENCES "active_storage_blobs" ("id")
  ON DELETE SET NULL, CONSTRAINT "fk_rails_e54215f0c6"
@@ -289,6 +289,7 @@ CREATE INDEX "index_dictionary_entries_on_speaker_id_and_voice_recording_id" ON 
 CREATE INDEX "index_voice_recordings_on_created_at" ON "voice_recordings" ("created_at");
 CREATE INDEX "index_transcription_candidates_on_status_and_resolved_at" ON "transcription_candidates" ("status", "resolved_at");
 INSERT INTO "schema_migrations" (version) VALUES
+('20261230090000'),
 ('20261224120000'),
 ('20261224090000'),
 ('20261212090000'),

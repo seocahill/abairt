@@ -59,9 +59,9 @@ class McpEndpointTest < ActionDispatch::IntegrationTest
 
   READ_ONLY_TOOLS = %w[search_dictionary_entries get_dictionary_entry list_recent_transcriptions context_search
     get_voice_recording list_voice_recordings get_speaker list_speakers list_tags list_locations get_location
-    list_rejected_suggestions list_retime_proposals list_supersession_proposals].freeze
+    list_rejected_suggestions list_retime_proposals list_supersession_proposals list_pending_suggestions].freeze
   IDEMPOTENT_WRITES = %w[save_translation set_entry_accuracy tag_entry update_location save_transcription propose_retime propose_supersession].freeze
-  OTHER_WRITES = %w[create_dictionary_entry create_location append_entry_note].freeze
+  OTHER_WRITES = %w[create_dictionary_entry create_location append_entry_note accept_suggestion].freeze
 
   test "tools/list gives every tool a title and annotations saying whether it only reads" do
     post "/mcp", params: rpc("tools/list"), headers: json_headers("Bearer #{@token.token}")

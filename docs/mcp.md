@@ -67,6 +67,7 @@ makes on the record it changes.
 | `get_location` | read | A place with its parent, the places within it and its recordings. | none |
 | `list_rejected_suggestions` | read | Corrections of the Irish a person rejected, and why, so they aren't suggested again. | none |
 | `list_retime_proposals` | read | New times proposed with `propose_retime` and what became of each (waiting, used, dismissed and why, undone). | none |
+| `list_pending_suggestions` | read | The assistant's suggestions still waiting for a decision (text corrections, new times, supersessions), oldest first. | none |
 | `list_supersession_proposals` | read | Repeated lines proposed for superseding with `propose_supersession` and what became of each (waiting, accepted, dismissed and why, undone). | none |
 | `rerun_abair_asr` | read (calls abair.ie) | Runs abair.ie's current recogniser over a short clip and returns what it hears. Saves nothing. | none |
 | `save_translation` | write, idempotent | Sets or replaces a translation (supplied or model-generated). Confirmed entries are locked; deconfirm first. | `DictionaryEntryPolicy#update?` |
@@ -77,6 +78,7 @@ makes on the record it changes.
 | `append_entry_note` | write | Adds a note to an entry, keeping earlier ones. | `DictionaryEntryPolicy#add_note?` |
 | `propose_retime` | write, idempotent | Proposes new times for a line whose subtitle is in the wrong place. Never changes the entry: an admin uses or dismisses it. | `TranscriptionRunPolicy#update?` |
 | `propose_supersession` | write, idempotent | Proposes superseding a line that repeats another line of its recording. Never changes either line: an admin accepts or dismisses it. | `TranscriptionRunPolicy#update?` |
+| `accept_suggestion` | write | Accepts one suggestion, on the admin's word in the conversation, with the same checks as the review page's accept button. Recorded as decided through the assistant. | `TranscriptionCandidatePolicy#update?` |
 | `create_location` | write | Adds a place. | `LocationPolicy#create?` |
 | `update_location` | write, idempotent | Corrects a place; only the fields given change. | `LocationPolicy#update?` |
 
@@ -201,6 +203,23 @@ Transcription::AcceptSupersession.new(proposal.candidate, by: admin).tap(&:call)
 Transcription::RevertSupersession.new(proposal.candidate.reload, by: admin).tap(&:call).error
 ```
 
+### Going through suggestions with the assistant
+
+`list_pending_suggestions` lists every suggestion still waiting in the assistant's runs, oldest
+first: corrections of the Irish (`kind` "text"), new times ("times") and supersessions
+("supersede"), each with what it would change, its evidence, whether the line is confirmed and
+its `review_url`. Filter by `voice_recording_id` or `kind`.
+
+`accept_suggestion` accepts one, by `suggestion_id`, when the admin tells the assistant to in the
+conversation, after hearing it on the review page or reading it. It is the review page's accept
+button: `Transcription::AcceptCandidate` with every check (already decided, confirmed line, the
+line changed since it was read or proposed; a text suggestion needs the `current_text` the
+assistant read). It takes one id, never a list, and is never used on the assistant's own
+judgment. The candidate records `resolved_by` (the admin) and `resolved_via: "mcp"`, shown on the
+review card as "through the assistant" and as `decided_through: "assistant"` in the list tools;
+versions keep the service's own `via` (`mcp_suggestion`, `retime`, `supersede`). Text changes are
+restored from the line's versions; new times and supersessions are undone on the review page.
+
 ### Who made a change
 
 Every edit made through the MCP is recorded in the PaperTrail history against the admin who
@@ -209,7 +228,7 @@ connected the assistant (`whodunnit`), with `via` saying it came through the ass
 - `via: "mcp"`: a change to an entry's Irish (`save_transcription`). Changes to places are
   marked `"mcp"` too, as they have been since the location tools shipped.
 - `via: "mcp_tool"`: every other write to an entry (translations, confirmations, new entries).
-- `via: "mcp_suggestion"`: an assistant suggestion a person used on the review page.
+- `via: "mcp_suggestion"`: an assistant suggestion a person used, on the review page or through `accept_suggestion` (the candidate's `resolved_via` says which).
 - `via: "retime"` / `"retime_undo"`: new times a person used on the review page, and their undo,
   recorded against that person.
 - `via: "supersede"` / `"supersede_undo"`: a repeated line a person superseded on the review

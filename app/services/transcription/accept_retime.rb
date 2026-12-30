@@ -21,9 +21,10 @@ module Transcription
       new(...).call
     end
 
-    def initialize(candidate, by:)
+    def initialize(candidate, by:, via: nil)
       @candidate = candidate
       @user = by
+      @resolved_via = via
     end
 
     def call
@@ -44,7 +45,7 @@ module Transcription
       @candidate.lock!
       raise PublishTiming::Refused, "These times have already been #{@candidate.status}." unless @candidate.pending?
 
-      @candidate.update!(status: :accepted, resolved_by: @user, resolved_at: Time.current,
+      @candidate.update!(status: :accepted, resolved_by: @user, resolved_at: Time.current, resolved_via: @resolved_via,
         previous_media_blob: previous_clip, media_blob: clip)
     end
 
