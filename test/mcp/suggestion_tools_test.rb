@@ -121,4 +121,64 @@ class SuggestionToolsTest < ActiveSupport::TestCase
       locals: {candidate: @supersede.reload, audio_url: nil, seen_at: Time.current, current_user: @admin})
     assert_includes html, "#{@admin.name}, through the assistant"
   end
+
+  # Batches
+
+  def accept_batch(items, context: @context)
+    AcceptSuggestionTool.call(server_context: context, suggestions: items).structured_content
+  end
+
+  test "a batch accepts each suggestion on its own, recorded through the assistant" do
+    content = accept_batch([{suggestion_id: @text.id, current_text: "the line spoken here"}, {suggestion_id: @supersede.id}])
+
+    assert_equal [2, 0], content.values_at(:accepted, :refused)
+    assert_equal %w[accepted accepted], content[:results].pluck(:outcome)
+    assert_equal "the corrected line", @spoken.reload.word_or_phrase
+    assert_equal @kept.id, @repeat.reload.superseded_by_id
+    assert_equal [TranscriptionCandidate::VIA_ASSISTANT] * 2, [@text, @supersede].map { |candidate| candidate.reload.resolved_via }
+    assert_equal 2, content[:notes].size
+  end
+
+  test "a refused suggestion in a batch says why and doesn't stop the others" do
+    @kept.update!(translation: "changed after the proposal")
+
+    content = accept_batch([{suggestion_id: @supersede.id}, {suggestion_id: @text.id}, {suggestion_id: 0},
+      {suggestion_id: @text.id, current_text: "the line spoken here"}])
+
+    assert_equal [1, 3], content.values_at(:accepted, :refused)
+    supersede, missing_text, unknown, text = content[:results]
+    assert_match(/changed since this was proposed/, supersede[:reason])
+    assert_match(/Pass current_text/, missing_text[:reason])
+    assert_equal "No suggestion with that id.", unknown[:reason]
+    assert_equal "accepted", text[:outcome]
+    assert @supersede.reload.pending?
+    assert_not @repeat.reload.superseded?
+  end
+
+  test "the same suggestion twice in a batch is accepted once" do
+    content = accept_batch([{suggestion_id: @supersede.id}, {suggestion_id: @supersede.id}])
+
+    assert_equal %w[accepted refused], content[:results].pluck(:outcome)
+    assert_match(/already been accepted/, content[:results].last[:reason])
+  end
+
+  test "a batch from someone who may not review accepts nothing" do
+    content = accept_batch([{suggestion_id: @supersede.id}], context: {user: users(:two), host: "example.com"})
+
+    assert_equal [0, 1], content.values_at(:accepted, :refused)
+    assert @supersede.reload.pending?
+  end
+
+  test "a batch too long, empty, without ids, or given with suggestion_id is refused whole" do
+    too_many = Array.new(AcceptSuggestionTool::MAX_BATCH + 1) { {suggestion_id: @supersede.id} }
+    [
+      AcceptSuggestionTool.call(server_context: @context, suggestions: too_many),
+      AcceptSuggestionTool.call(server_context: @context, suggestions: []),
+      AcceptSuggestionTool.call(server_context: @context, suggestions: [{current_text: "x"}]),
+      AcceptSuggestionTool.call(server_context: @context, suggestion_id: @supersede.id, suggestions: [{suggestion_id: @text.id}]),
+      AcceptSuggestionTool.call(server_context: @context)
+    ].each { |response| assert response.error?, response.content.inspect }
+
+    assert @supersede.reload.pending?
+  end
 end

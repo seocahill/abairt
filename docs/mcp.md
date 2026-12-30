@@ -78,7 +78,7 @@ makes on the record it changes.
 | `append_entry_note` | write | Adds a note to an entry, keeping earlier ones. | `DictionaryEntryPolicy#add_note?` |
 | `propose_retime` | write, idempotent | Proposes new times for a line whose subtitle is in the wrong place. Never changes the entry: an admin uses or dismisses it. | `TranscriptionRunPolicy#update?` |
 | `propose_supersession` | write, idempotent | Proposes superseding a line that repeats another line of its recording. Never changes either line: an admin accepts or dismisses it. | `TranscriptionRunPolicy#update?` |
-| `accept_suggestion` | write | Accepts one suggestion, on the admin's word in the conversation, with the same checks as the review page's accept button. Recorded as decided through the assistant. | `TranscriptionCandidatePolicy#update?` |
+| `accept_suggestion` | write | Accepts one suggestion, or a batch of up to 25 each on its own, on the admin's word in the conversation, with the same checks as the review page's accept button. Recorded as decided through the assistant. | `TranscriptionCandidatePolicy#update?` |
 | `create_location` | write | Adds a place. | `LocationPolicy#create?` |
 | `update_location` | write, idempotent | Corrects a place; only the fields given change. | `LocationPolicy#update?` |
 
@@ -210,12 +210,14 @@ first: corrections of the Irish (`kind` "text"), new times ("times") and superse
 ("supersede"), each with what it would change, its evidence, whether the line is confirmed and
 its `review_url`. Filter by `voice_recording_id` or `kind`.
 
-`accept_suggestion` accepts one, by `suggestion_id`, when the admin tells the assistant to in the
-conversation, after hearing it on the review page or reading it. It is the review page's accept
-button: `Transcription::AcceptCandidate` with every check (already decided, confirmed line, the
-line changed since it was read or proposed; a text suggestion needs the `current_text` the
-assistant read). It takes one id, never a list, and is never used on the assistant's own
-judgment. The candidate records `resolved_by` (the admin) and `resolved_via: "mcp"`, shown on the
+`accept_suggestion` accepts what the admin tells the assistant to accept in the conversation,
+after hearing it on the review page or reading it: one by `suggestion_id`, or a batch of up to 25
+with `suggestions` (`[{suggestion_id, current_text}]`). It is the review page's accept button:
+`Transcription::AcceptCandidate` with every check (already decided, confirmed line, the line
+changed since it was read or proposed; a text suggestion needs the `current_text` the assistant
+read). In a batch each is accepted on its own, in order: one refused doesn't stop the others, and
+the answer gives each one's `outcome` and `reason`, with counts. It is never used on the
+assistant's own judgment, nor for more than the admin named. The candidate records `resolved_by` (the admin) and `resolved_via: "mcp"`, shown on the
 review card as "through the assistant" and as `decided_through: "assistant"` in the list tools;
 versions keep the service's own `via` (`mcp_suggestion`, `retime`, `supersede`). Text changes are
 restored from the line's versions; new times and supersessions are undone on the review page.
