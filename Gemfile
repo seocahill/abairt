@@ -16,7 +16,7 @@ gem 'ostruct'
 
 # Other gems
 gem 'acts-as-taggable-on'
-gem 'aws-sdk-s3', '~> 1.249'
+gem 'aws-sdk-s3', '~> 1.250'
 gem 'diff-lcs', '~> 2.1'
 gem 'dotenv', '~> 3.2'
 gem 'geocoder', '~> 1.8'
@@ -32,11 +32,11 @@ gem 'mailjet', '~> 1.10'
 gem 'alba', '~> 4.0'
 gem 'oj', '~> 3.17', '>= 3.17.3'
 gem 'doorkeeper', '~> 5.9' # OAuth 2 provider for MCP authorization
-gem 'mcp', '~> 1.14' # Model Context Protocol server for Claude web
+gem 'mcp', '~> 1.15' # Model Context Protocol server for Claude web
 gem 'has_scope', '~> 0.9'
 gem 'mini_portile2', '~> 2.8.5'
 gem 'multi_json', '~> 1.21'
-gem 'pagy', '~> 43.8'
+gem 'pagy', '~> 43.9'
 gem 'paper_trail', '~> 17.0'
 gem 'sqlite-vec'
 gem 'pundit', '~> 2.5'
@@ -47,7 +47,7 @@ gem 'sentry-rails', '~> 7.3'
 gem 'sentry-ruby', '~> 7.3'
 gem 'sequel', '~> 5.111'
 gem 'sprockets-rails'
-gem 'sqlite3', '~> 2.10'
+gem 'sqlite3', '~> 2.12'
 gem 'tailwindcss-rails', '~> 4.7'
 gem 'tiktoken_ruby', '~> 0.0.18'
 gem 'tzinfo-data', platforms: %i[mingw mswin x64_mingw jruby]
