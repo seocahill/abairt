@@ -7,6 +7,8 @@ import PlayerStatus from "lib/player_status";
 
 // Not playable this long after the page (or Try again) asked for it: say so (f314).
 const LOAD_TIMEOUT_MS = 20000;
+// Peaks only draw the waveform: one that hangs must not hold the audio back (f314).
+const PEAKS_TIMEOUT_MS = 8000;
 
 export default class extends Controller {
   static targets = ["waveform", "playButton", "timeDisplay", "transcription", "translation",
@@ -94,6 +96,8 @@ export default class extends Controller {
 
   failLoading() {
     clearTimeout(this.loadTimer);
+    // On failure only the status row shows, not "Play from" a moment.
+    if (this.hasStartButtonTarget) this.startButtonTarget.classList.add('hidden');
     this.playable = false;
     this.pendingLine = null;
     this.shouldAutoPlay = false;
@@ -102,18 +106,18 @@ export default class extends Controller {
     this.status.fail({ offline: this.failedOffline });
   }
 
-  // Try again: a fresh player, back where the listener was.
+  // Try again: a fresh player, back where the listener was. The row stays,
+  // saying "Trying again…", so keyboard focus stays on Try again until Play works.
   async retry() {
-    if (!this.status) return;
+    if (!this.status?.failed) return;
     const position = this.currentTime();
     this.resumeAt = position > 0 ? position : null;
     this.mediaWatch?.abort();
-    this.status.clear();
+    this.status.retrying();
     this.isReady = false;
     this.playable = false;
     this.waveSurfer?.destroy();
     this.waveSurfer = null;
-    if (this.hasVideoTarget) this.videoTarget.load();
     this.armLoadTimeout();
     await this.initializeWaveform();
   }
@@ -132,12 +136,15 @@ export default class extends Controller {
     if (!this.status) return;
     clearTimeout(this.loadTimer);
     if (this.status.state === 'loading' || this.status.failed) {
+      const hadFocus = this.status.body.contains(document.activeElement);
       this.status.clear();
       this.status.show(this.waveSurfer?.isPlaying() ? 'playing' : 'ready');
+      if (hadFocus) this.playButtonTarget.focus();
     }
     if (this.resumeAt != null && this.waveSurfer?.getDuration()) {
       this.seekSeconds(this.resumeAt);
       this.resumeAt = null;
+      this.resumed = true; // a moment link must not pull the listener back
     }
   }
 
@@ -463,6 +470,9 @@ export default class extends Controller {
   // ─── Initialisation ───────────────────────────────────────────────────────
 
   async initializeWaveform() {
+    // A Try again during a slow start makes the earlier start stale (f314).
+    const attempt = this.attempt = (this.attempt || 0) + 1;
+    const stale = () => this.status && attempt !== this.attempt;
     if (this.hasPlayButtonTarget) this.playButtonTarget.disabled = true;
     this.status?.show('loading');
 
@@ -512,6 +522,7 @@ export default class extends Controller {
       // With stored peaks wavesurfer draws straight away and only reads the
       // media's metadata; without them it downloads and decodes the whole file.
       const peaks = await this.fetchPeaks();
+      if (stale()) return;
       const media = this.hasVideoTarget ? this.videoTarget : this.buildAudioElement();
       if (this.status) this.watchMedia(media);
       if (this.earlyPlayValue) this.enablePlayWhenPlayable(media);
@@ -521,6 +532,7 @@ export default class extends Controller {
       const regions = this.hasRegionsUrlValue ? this.fetchAndAddRegions() : null;
       if (this.earlyPlayValue) return;
       await regions;
+      if (stale()) return;
 
       // f314: Play waits for audio that can play, not only for the lines.
       if (this.status) return this.enablePlayWhenPlayable(media);
@@ -531,7 +543,7 @@ export default class extends Controller {
       this.removePlaceholder();
       console.error('Error initializing waveform:', error);
       if (this.hasPlayButtonTarget) this.playButtonTarget.disabled = true;
-      if (this.status) this.failLoading();
+      if (this.status && !stale()) this.failLoading();
     }
   }
 
@@ -548,6 +560,7 @@ export default class extends Controller {
   // since browsers will not start audio on their own.
   applyStartAt() {
     if (!this.hasStartAtValue || !this.hasStartButtonTarget) return;
+    if (this.resumed || this.status?.failed) return;
 
     // Early play: the listener may already be playing; don't yank the playhead.
     if (this.waveSurfer.isPlaying()) return;
@@ -567,6 +580,7 @@ export default class extends Controller {
   }
 
   playFromStart() {
+    if (this.status?.failed) return;
     this.startButtonTarget.classList.add('hidden');
     const duration = this.waveSurfer?.getDuration();
     if (duration) this.waveSurfer.seekTo(Math.min(this.startAtValue / duration, 1));
@@ -589,7 +603,8 @@ export default class extends Controller {
     if (!this.hasPeaksUrlValue || !this.peaksUrlValue) return undefined;
 
     try {
-      const response = await fetch(this.peaksUrlValue, { headers: { Accept: 'application/json' } });
+      const signal = this.status ? AbortSignal.timeout(PEAKS_TIMEOUT_MS) : undefined;
+      const response = await fetch(this.peaksUrlValue, { headers: { Accept: 'application/json' }, signal });
       if (!response.ok) return undefined;
       const { data } = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : undefined;

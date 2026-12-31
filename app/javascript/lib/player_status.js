@@ -1,7 +1,8 @@
 // The recording player says what its audio is doing (flag f314_player_status).
 //
 // One state for the Play button at a time:
-//   loading   → spinner, "Loading…", disabled, aria-busy  (until the audio is playable)
+//   loading   → spinner, "Loading…", disabled, aria-busy  (until the audio is playable;
+//               after Try again the row says "Trying again…")
 //   ready     → play icon, "Play"
 //   playing   → pause icon, "Pause"
 //   buffering → spinner, "Buffering…", aria-busy  (still a button: clicking pauses)
@@ -18,13 +19,15 @@ const BUTTON = {
   loading: { icon: "spinner", text: "Loading…", disabled: true },
   ready: { icon: PLAY, text: "Play" },
   playing: { icon: PAUSE, text: "Pause" },
-  buffering: { icon: "spinner", text: "Buffering…" },
+  // Named with what a press does, beside what it shows.
+  buffering: { icon: "spinner", text: "Buffering…", label: "Buffering… Pause" },
   failed: { icon: PLAY, text: "Play", disabled: true }
 }
 
 export const MESSAGES = {
   failed: "Couldn't load the audio. Check your connection and try again.",
-  offline: "You're offline. It will try again when you're back online."
+  offline: "You're offline. It will try again when you're back online.",
+  retrying: "Trying again…"
 }
 
 export default class PlayerStatus {
@@ -39,7 +42,7 @@ export default class PlayerStatus {
 
   show(state) {
     this.state = state
-    const { icon, text, disabled = false } = BUTTON[state]
+    const { icon, text, label: name = text, disabled = false } = BUTTON[state]
     const spinning = icon === "spinner"
     const playIcon = this.button.querySelector('[data-player-icon="play"]')
     const spinner = this.button.querySelector('[data-player-icon="spinner"]')
@@ -48,8 +51,13 @@ export default class PlayerStatus {
     spinner?.classList.toggle("hidden", !spinning)
     if (playIcon && !spinning) playIcon.innerHTML = icon
     const label = this.button.querySelector("span")
-    if (label) label.textContent = text
-    this.button.setAttribute("aria-label", text)
+    if (label) {
+      label.textContent = text
+      // On a phone the spinner alone says it, so Play keeps its width and the
+      // controls beside it don't jump; wider screens fit every label.
+      label.classList.toggle("max-sm:sr-only", spinning)
+    }
+    this.button.setAttribute("aria-label", name)
     this.button.disabled = disabled
     if (spinning) {
       this.button.setAttribute("aria-busy", "true")
@@ -61,6 +69,13 @@ export default class PlayerStatus {
   fail({ offline = false } = {}) {
     this.show("failed")
     this.message.textContent = offline ? MESSAGES.offline : MESSAGES.failed
+    this.body.hidden = false
+  }
+
+  // Try again pressed: the row stays (and keeps focus) until the audio plays or fails again.
+  retrying() {
+    this.show("loading")
+    this.message.textContent = MESSAGES.retrying
     this.body.hidden = false
   }
 

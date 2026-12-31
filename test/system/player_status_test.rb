@@ -21,10 +21,11 @@ class PlayerStatusTest < ApplicationSystemTestCase
       word_or_phrase: "line one", translation: "line one", region_start: 1.0, region_end: 5.0)
     @audio = :ok
     @extras = :ok
+    @audio_requests = 0
   end
 
   teardown do
-    %i[f314_player_status redesign f125_early_play].each { Flipper.disable(it) }
+    %i[f314_player_status redesign f125_early_play f82_moment_links].each { Flipper.disable(it) }
   end
 
   # ─── Recording page ───────────────────────────────────────────────────────
@@ -110,7 +111,72 @@ class PlayerStatusTest < ApplicationSystemTestCase
     wait_until { evaluate_script("#{player_js}.currentTime()").between?(29.5, 30.5) }
   end
 
+  test "early play (on for everyone): a missing file says so, and Try again plays once it is back" do
+    Flipper.enable(:f125_early_play)
+    @audio = :missing
+    open_recording
+    assert_text FAILED
+
+    @audio = :ok
+    click_on "Try again"
+    assert_selector play_button(":not([disabled])"), text: "Play"
+    play_button_element.click
+    wait_until { evaluate_script("#{player_js}.waveSurfer.isPlaying()") }
+  end
+
+  test "Try again keeps keyboard focus: on the button while it tries, then on Play" do
+    @audio = :hang
+    open_recording
+    execute_script("#{player_js}.failLoading()")
+    find("button", text: "Try again").click
+    assert_text "Trying again…"
+    assert_equal "Try again", evaluate_script("document.activeElement.textContent.trim()")
+
+    @audio = :ok
+    execute_script("#{player_js}.failLoading()")
+    find("button", text: "Try again").click
+    assert_selector play_button(":not([disabled])"), text: "Play"
+    assert_equal "playButton", evaluate_script("document.activeElement.dataset.waveformTarget")
+  end
+
+  test "failing again after Try again does not retry by itself" do
+    @audio = :missing
+    open_recording
+    assert_text FAILED
+    click_on "Try again"
+    assert_text FAILED
+    requests = @audio_requests
+    sleep 3
+    assert_equal requests, @audio_requests
+  end
+
+  test "a moment link: a failure hides Play from, and Try again keeps the listener's place" do
+    Flipper.enable(:f82_moment_links)
+    open_recording(path: voice_recording_path(@recording, t: 10))
+    assert_selector "[data-waveform-target='startButton']", text: "Play from 0:10"
+    execute_script("#{player_js}.seekSeconds(40)")
+    execute_script("#{player_js}.waveSurfer.backend.media.dispatchEvent(new Event('error'))")
+    assert_text FAILED
+    assert_no_selector "[data-waveform-target='startButton']"
+
+    click_on "Try again"
+    assert_selector play_button(":not([disabled])"), text: "Play"
+    wait_until { evaluate_script("#{player_js}.isReady") }
+    sleep 0.3
+    assert_in_delta 40, evaluate_script("#{player_js}.currentTime()"), 0.6
+    assert_no_selector "[data-waveform-target='startButton']"
+  end
+
+  test "peaks that hang do not hold the audio back" do
+    Waveform.stubs(:version_for).returns(1)
+    @extras = :hang
+    open_recording
+    assert_selector play_button(":not([disabled])"), text: "Play", wait: 15
+    assert_no_text FAILED
+  end
+
   test "failing peaks and lines show no message, and the audio still plays" do
+    Waveform.stubs(:version_for).returns(1)
     @extras = :fail
     open_recording
     assert_selector play_button(":not([disabled])"), text: "Play"
@@ -193,6 +259,22 @@ class PlayerStatusTest < ApplicationSystemTestCase
     end
   end
 
+  test "a card that waits for data while playing shows the spinner, then Pause" do
+    open_listen
+    within(card) do
+      find("button[aria-label='Play #{@recording.title}']").click
+      assert_selector "button[aria-label='Pause #{@recording.title}']"
+    end
+    audio = "window.Stimulus.getControllerForElementAndIdentifier(document.querySelector(\"#{card}\"), 'card-player').audio"
+    execute_script("#{audio}.dispatchEvent(new Event('waiting'))")
+    within(card) do
+      assert_selector "button[aria-label='Loading #{@recording.title}'][aria-busy='true']"
+      assert_selector "[data-card-player-target='loadingIcon']:not(.hidden)", visible: :all
+    end
+    execute_script("#{audio}.dispatchEvent(new Event('playing'))")
+    within(card) { assert_selector "button[aria-label='Pause #{@recording.title}']:not([aria-busy])" }
+  end
+
   test "a card that plays shows Pause, and tapping again pauses" do
     open_listen
     within(card) do
@@ -215,10 +297,10 @@ class PlayerStatusTest < ApplicationSystemTestCase
 
   private
 
-  def open_recording(size: [1400, 1000])
+  def open_recording(size: [1400, 1000], path: voice_recording_path(@recording))
     page.current_window.resize_to(*size)
     stub_requests
-    visit voice_recording_path(@recording)
+    visit path
     assert_selector "#dictionary_entry_#{@line.id}"
   end
 
@@ -234,13 +316,14 @@ class PlayerStatusTest < ApplicationSystemTestCase
   end
 
   # Holds (hang), fails (missing: 404) or lets through the audio; fails the
-  # peaks and lines when @extras is :fail. Read at each request, so a test can
+  # peaks and lines when @extras is :fail, holds the peaks when it is :hang. Read at each request, so a test can
   # switch the audio back on.
   def stub_requests
     browser = page.driver.browser
     browser.network.intercept
     browser.on(:request) do |request|
       if request.match?(%r{/rails/active_storage/})
+        @audio_requests += 1
         case @audio
         when :hang then request.status = :held # never answered, as on a dead connection
         when :missing then request.respond(responseCode: 404, body: "")
@@ -248,6 +331,8 @@ class PlayerStatusTest < ApplicationSystemTestCase
         end
       elsif request.match?(%r{/peaks|/regions}) && @extras == :fail
         request.respond(responseCode: 500, body: "")
+      elsif request.match?(%r{/peaks}) && @extras == :hang
+        request.status = :held
       else
         request.continue
       end
