@@ -212,6 +212,28 @@ body.rd {
   color: #14271f;
 }
 
+/* "Couldn't load the audio" (f314) in the bar: the bar's rule, its pale
+   text (as the time display), and Try again shaped like the listening
+   controls, with the Speed select's outline so the word reads as a button.
+   Full width under a docked video too. */
+.rd .rd-player [data-waveform-target="status"] {
+  grid-column: 1 / -1;
+}
+
+.rd .rd-player [data-waveform-target="statusBody"] {
+  border-color: #34493f;
+}
+
+.rd .rd-player [data-waveform-target="statusBody"] button {
+  background: transparent;
+  border: 1px solid #4c6157;
+  border-radius: 999px;
+}
+
+.rd .rd-player [data-waveform-target="statusBody"] button:hover {
+  background: #2a4438;
+}
+
 /* A video docks with the player, so the picture and the controls both stay
    on screen while the lines scroll: above the waveform on a phone, kept to
    under a third of the screen, and beside it on anything wider. */

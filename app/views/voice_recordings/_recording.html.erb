@@ -22,9 +22,9 @@
     <!-- Play button + Audio -->
     <div class="bg-linear-to-br from-indigo-600 to-indigo-800 p-5 flex items-center gap-4"
          data-controller="card-player"
-         data-card-player-url-value="<%= recording.media.url %>">
+         data-card-player-url-value="<%= recording.media.url %>"<% if player_status? %> data-card-player-status-value="true" data-card-player-title-value="<%= recording.title %>"<% end %>>
       <button data-action="click->card-player#toggle"
-              data-card-player-target="button"<% if a11y_basics? %> aria-label="Play"<% end %>
+              data-card-player-target="button"<% if player_status? %> aria-label="Play <%= recording.title %>"<% elsif a11y_basics? %> aria-label="Play"<% end %>
               class="w-12 h-12 rounded-full bg-white/20 backdrop-blur-xs text-white flex items-center justify-center hover:bg-white/30 transition-colors shrink-0">
         <svg data-card-player-target="playIcon" class="w-5 h-5 ml-0.5" fill="currentColor" viewBox="0 0 20 20">
           <path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/>
@@ -32,6 +32,7 @@
         <svg data-card-player-target="pauseIcon" class="w-5 h-5 hidden" fill="currentColor" viewBox="0 0 20 20">
           <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"/>
         </svg>
+        <% if player_status? %><%= render "shared/spinner", css: "hidden w-5 h-5", data: {card_player_target: "loadingIcon"} %><% end %>
       </button>
       <div class="flex-1 min-w-0">
         <%= content_tag a11y_tag(:h2, :h3), class: "font-semibold text-white leading-snug truncate" do %>

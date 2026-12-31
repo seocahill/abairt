@@ -1,5 +1,7 @@
 <!-- Media Player Container -->
 <% accessible = accessible_player? %>
+<%# f314: Play says Loading…/Buffering…, and a status row offers Try again when the audio fails. %>
+<% status = player_status? && @recording&.media&.attached? %>
 <div class="bg-white rounded-lg shadow-xs border border-gray-200 overflow-hidden"
      data-controller="waveform"
      data-waveform-url-value="<%= (@recording.audio_track.attached? ? @recording.audio_track : @recording.media).url if @recording&.media&.attached? %>"
@@ -13,6 +15,9 @@
        data-waveform-listening-value="true"
        data-waveform-title-value="<%= @recording.title %>"
        data-waveform-artist-value="<%= @recording.users.filter_map(&:name).to_sentence %>"
+     <% end %>
+     <% if status %>
+       data-waveform-status-value="true"
      <% end %>
      <% if @follow_along %>
        data-waveform-follow-value="true"
@@ -75,10 +80,7 @@
     <% elsif @recording&.import_status&.in?(['pending', 'processing']) %>
       <div class="flex items-center justify-center h-24 bg-gray-50 rounded-lg border-2 border-dashed border-gray-300">
         <div class="text-center">
-          <svg class="animate-spin h-8 w-8 text-gray-400 mx-auto mb-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-          </svg>
+          <%= render "shared/spinner", css: "h-8 w-8 text-gray-400 mx-auto mb-2" %>
           <p class="text-gray-500 text-sm">
             <%= @recording.import_status == 'pending' ? 'Import queued...' : 'Importing audio file...' %>
           </p>
@@ -105,12 +107,17 @@
       <!-- Play/Pause Button -->
       <button data-waveform-target="playButton"
               data-action="click->waveform#play"
-              class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-1.5 rounded-lg flex items-center gap-2 min-w-[90px] justify-center disabled:opacity-50 text-sm<%= " min-h-[44px]" if @listening_controls || accessible %>"
-              disabled>
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+              class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-1.5 rounded-lg flex items-center gap-2 <%= status ? "min-w-[90px] sm:min-w-[8.5rem]" : "min-w-[90px]" %> justify-center disabled:opacity-50 text-sm<%= " min-h-[44px]" if @listening_controls || accessible %>"
+              disabled<% if status %> aria-busy="true"<% end %>>
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4<%= " hidden" if status %>" viewBox="0 0 20 20" fill="currentColor"<% if status %> aria-hidden="true" data-player-icon="play"<% end %>>
           <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd" />
         </svg>
-        <span>Play</span>
+        <% if status %>
+          <%= render "shared/spinner", css: "h-4 w-4", data: {player_icon: "spinner"} %>
+          <span class="max-sm:sr-only">Loading…</span>
+        <% else %>
+          <span>Play</span>
+        <% end %>
       </button>
 
       <% if @moment %>
@@ -248,4 +255,20 @@
 
     </div>
   </div>
+
+  <% if status %>
+    <%# Couldn't load the audio (f314): under the controls, full width. Try again is the
+        listening controls' 44px grey button (the bar's colours in the redesign's .rd-player). %>
+    <%# The live region stays on the page so the message is read out when it is filled in. %>
+    <div data-waveform-target="status" role="status">
+      <div data-waveform-target="statusBody" hidden
+           class="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-gray-200 px-4 py-2 text-sm text-gray-600">
+        <span data-waveform-target="statusMessage"></span>
+        <button type="button" data-action="click->waveform#retry"
+                class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-lg bg-gray-100 hover:bg-gray-200 px-3 text-gray-700 text-sm">
+          Try again
+        </button>
+      </div>
+    </div>
+  <% end %>
 </div>

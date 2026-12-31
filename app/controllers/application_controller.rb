@@ -12,7 +12,7 @@ class ApplicationController < ActionController::Base
 
   PAGE_SIZE = 15
 
-  helper_method :current_user, :admin_user?, :admin_page?, :search_to_moment?, :a11y_basics?, :line_editing?, :accessible_player?, :redesign?, :redesign_available?
+  helper_method :current_user, :admin_user?, :admin_page?, :search_to_moment?, :a11y_basics?, :line_editing?, :accessible_player?, :player_status?, :redesign?, :redesign_available?
   before_action :set_paper_trail_whodunnit
   after_action :verify_authorized, except: [:index, :show], unless: :rails_engine_controller?
 
@@ -88,6 +88,13 @@ class ApplicationController < ActionController::Base
   def accessible_player?
     return @accessible_player if defined?(@accessible_player)
     @accessible_player = Flipper.enabled?(:f260_accessible_player, current_user)
+  end
+
+  # The players say when audio is loading, buffering or can't be played, with
+  # Try again on the recording page (flag f314).
+  def player_status?
+    return @player_status if defined?(@player_status)
+    @player_status = Flipper.enabled?(:f314_player_status, current_user)
   end
 
   # The 2026 redesign (flag redesign, on by default): the new look for every
