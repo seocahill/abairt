@@ -3,11 +3,16 @@ import WaveSurfer from "wavesurfer.js"
 import RegionsPlugin from "wavesurfer.js/dist/plugin/wavesurfer.regions.js";
 import TimelinePlugin from "wavesurfer.js/dist/plugin/wavesurfer.timeline.js";
 import FollowAlong from "lib/follow_along";
+import PlayerStatus from "lib/player_status";
+
+// Not playable this long after the page (or Try again) asked for it: say so (f314).
+const LOAD_TIMEOUT_MS = 20000;
 
 export default class extends Controller {
   static targets = ["waveform", "playButton", "timeDisplay", "transcription", "translation",
                     "gaeSubs", "engSubs", "speed", "video", "editButton", "zoom", "timelineContainer", "startButton", "loopButton", "shortcuts",
-                    "captions", "showIrish", "showEnglish", "announcer", "followPill"]
+                    "captions", "showIrish", "showEnglish", "announcer", "followPill",
+                    "status", "statusBody", "statusMessage"]
   static values = {
     url: String,
     regionsUrl: String,
@@ -22,7 +27,8 @@ export default class extends Controller {
     title: String,
     artist: String,
     follow: Boolean,
-    searching: Boolean
+    searching: Boolean,
+    status: Boolean
   }
 
   connect() {
@@ -31,6 +37,7 @@ export default class extends Controller {
     if (this.listeningValue) this.bindListeningControls();
     if (this.hasCaptionsTarget) this.initCaptions();
     if (this.followValue) this.startFollowing();
+    if (this.statusValue && !this.lazyValue) this.startStatus();
 
     if (!this.lazyValue) {
       this.initializeWaveform();
@@ -42,7 +49,96 @@ export default class extends Controller {
   disconnect() {
     this.unbindListeningControls();
     this.follower?.disconnect();
+    this.stopStatus();
     this.waveSurfer?.destroy();
+  }
+
+  // ─── Loading, buffering and failure (f314_player_status) ──────────────────
+
+  startStatus() {
+    this.status = new PlayerStatus({
+      button: this.playButtonTarget,
+      body: this.statusBodyTarget,
+      message: this.statusMessageTarget
+    });
+    this._onOnline = () => this.retryWhenOnline();
+    this._onOffline = () => { if (!this.playable) this.failLoading(); };
+    window.addEventListener('online', this._onOnline);
+    window.addEventListener('offline', this._onOffline);
+    this.armLoadTimeout();
+    if (!navigator.onLine) queueMicrotask(() => this.failLoading());
+  }
+
+  stopStatus() {
+    if (!this.status) return;
+    clearTimeout(this.loadTimer);
+    this.mediaWatch?.abort();
+    window.removeEventListener('online', this._onOnline);
+    window.removeEventListener('offline', this._onOffline);
+  }
+
+  armLoadTimeout() {
+    clearTimeout(this.loadTimer);
+    this.loadTimer = setTimeout(() => { if (!this.playable) this.failLoading(); }, LOAD_TIMEOUT_MS);
+  }
+
+  // Buffering while playing, and a media error at any time.
+  watchMedia(media) {
+    this.mediaWatch?.abort();
+    this.mediaWatch = new AbortController();
+    const signal = this.mediaWatch.signal;
+    media.addEventListener('error', () => this.failLoading(), { signal });
+    media.addEventListener('waiting', () => { if (!media.paused && !this.status.failed) this.status.show('buffering'); }, { signal });
+    media.addEventListener('playing', () => { if (!this.status.failed) this.status.show('playing'); }, { signal });
+  }
+
+  failLoading() {
+    clearTimeout(this.loadTimer);
+    this.playable = false;
+    this.pendingLine = null;
+    this.shouldAutoPlay = false;
+    this.removePlaceholder();
+    this.failedOffline = !navigator.onLine;
+    this.status.fail({ offline: this.failedOffline });
+  }
+
+  // Try again: a fresh player, back where the listener was.
+  async retry() {
+    if (!this.status) return;
+    const position = this.currentTime();
+    this.resumeAt = position > 0 ? position : null;
+    this.mediaWatch?.abort();
+    this.status.clear();
+    this.isReady = false;
+    this.playable = false;
+    this.waveSurfer?.destroy();
+    this.waveSurfer = null;
+    if (this.hasVideoTarget) this.videoTarget.load();
+    this.armLoadTimeout();
+    await this.initializeWaveform();
+  }
+
+  // Offline when it failed: back online, it tries again once by itself.
+  retryWhenOnline() {
+    if (!this.status?.failed || !this.failedOffline) return;
+    this.failedOffline = false;
+    this.retry();
+  }
+
+  // The audio can play: Play works, and a failure shown for it goes away.
+  markPlayable() {
+    this.playable = true;
+    if (this.hasPlayButtonTarget) this.playButtonTarget.disabled = false;
+    if (!this.status) return;
+    clearTimeout(this.loadTimer);
+    if (this.status.state === 'loading' || this.status.failed) {
+      this.status.clear();
+      this.status.show(this.waveSurfer?.isPlaying() ? 'playing' : 'ready');
+    }
+    if (this.resumeAt != null && this.waveSurfer?.getDuration()) {
+      this.seekSeconds(this.resumeAt);
+      this.resumeAt = null;
+    }
   }
 
   // ─── Listening controls (f81_listening_controls) ──────────────────────────
@@ -354,6 +450,7 @@ export default class extends Controller {
   // ─── Playback ─────────────────────────────────────────────────────────────
 
   async play() {
+    if (this.status?.failed) return;
     if (!this.waveSurfer) {
       this.shouldAutoPlay = true;
       await this.initializeWaveform();
@@ -367,6 +464,7 @@ export default class extends Controller {
 
   async initializeWaveform() {
     if (this.hasPlayButtonTarget) this.playButtonTarget.disabled = true;
+    this.status?.show('loading');
 
     try {
       this.showDummyWaveform();
@@ -404,6 +502,8 @@ export default class extends Controller {
         normalize: true,
         backend: 'MediaElement',
         mediaControls: false,
+        // Try again (f314) loads the same <video> again, so it must stay on the page.
+        ...(this.status ? { removeMediaElementOnDestroy: false } : {}),
         plugins
       });
 
@@ -413,6 +513,7 @@ export default class extends Controller {
       // media's metadata; without them it downloads and decodes the whole file.
       const peaks = await this.fetchPeaks();
       const media = this.hasVideoTarget ? this.videoTarget : this.buildAudioElement();
+      if (this.status) this.watchMedia(media);
       if (this.earlyPlayValue) this.enablePlayWhenPlayable(media);
       await this.waveSurfer.load(media, peaks, 'metadata');
 
@@ -421,20 +522,23 @@ export default class extends Controller {
       if (this.earlyPlayValue) return;
       await regions;
 
-      if (this.hasPlayButtonTarget) this.playButtonTarget.disabled = false;
+      // f314: Play waits for audio that can play, not only for the lines.
+      if (this.status) return this.enablePlayWhenPlayable(media);
+      this.markPlayable();
 
     } catch (error) {
       this.pendingLine = null;
       this.removePlaceholder();
       console.error('Error initializing waveform:', error);
       if (this.hasPlayButtonTarget) this.playButtonTarget.disabled = true;
+      if (this.status) this.failLoading();
     }
   }
 
   // Early play (f125_early_play): the button works as soon as the browser
   // can play the audio, without waiting for the waveform or the regions.
   enablePlayWhenPlayable(media) {
-    const enable = () => { if (this.hasPlayButtonTarget) this.playButtonTarget.disabled = false; };
+    const enable = () => this.markPlayable();
     if (media.readyState >= 1) return enable();
     media.addEventListener('loadedmetadata', enable, { once: true });
     media.addEventListener('canplay', enable, { once: true });
@@ -502,7 +606,7 @@ export default class extends Controller {
 
     this.waveSurfer.on('ready', () => {
       this.isReady = true;
-      if (this.hasPlayButtonTarget) this.playButtonTarget.disabled = false;
+      this.markPlayable();
       this.setupPitchPreservation();
       setTimeout(() => this.removePlaceholder(), 100);
       this._initZoom();
@@ -853,6 +957,10 @@ export default class extends Controller {
 
   updatePlayButtonState(isPlaying) {
     if (!this.hasPlayButtonTarget) return;
+    if (this.status) {
+      if (!this.status.failed) this.status.show(isPlaying ? 'playing' : 'ready');
+      return;
+    }
     const btn = this.playButtonTarget;
     const svg = btn.querySelector('svg');
     const span = btn.querySelector('span');
