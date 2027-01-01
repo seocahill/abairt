@@ -147,7 +147,7 @@ GEM
     et-orbi (1.4.2)
       tzinfo
     event_stream_parser (1.0.1)
-    faraday (2.16.0)
+    faraday (2.17.0)
       faraday-net_http (>= 2.0, < 3.6)
       json
       logger
@@ -236,9 +236,10 @@ GEM
       net-imap
       net-pop
       net-smtp
-    mailjet (1.10.0)
+    mailjet (2.0.0)
       activesupport (>= 5.0.0)
       faraday (~> 2.1)
+      mail (>= 2.8)
       rack (>= 1.4.0)
       yajl-ruby
     marcel (1.2.1)
@@ -267,7 +268,7 @@ GEM
     multi_xml (0.9.1)
       bigdecimal (>= 3.1, < 5)
     multipart-post (2.4.1)
-    net-http (0.10.0)
+    net-http (0.11.1)
       net-protocol (>= 0.3.0)
       uri (>= 0.11.1)
     net-imap (0.6.8)
@@ -533,7 +534,7 @@ GEM
     websocket-extensions (0.3.0)
     xpath (3.2.0)
       nokogiri (~> 1.8)
-    yajl-ruby (1.4.4)
+    yajl-ruby (1.4.6)
     yaml (0.4.0)
     zeitwerk (2.8.4)
 
@@ -566,7 +567,7 @@ DEPENDENCIES
   httparty
   importmap-rails (~> 2.2.3)
   listen (~> 3.10)
-  mailjet (~> 1.10)
+  mailjet (~> 2.0)
   mcp (~> 1.15)
   mini_portile2 (~> 2.8.5)
   minitest (~> 6.1)
