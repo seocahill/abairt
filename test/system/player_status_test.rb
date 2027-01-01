@@ -101,7 +101,7 @@ class PlayerStatusTest < ApplicationSystemTestCase
 
   test "Try again keeps the listener's place" do
     open_recording
-    wait_until { evaluate_script("#{player_js}.isReady") }
+    wait_until { evaluate_script("#{player_js}?.isReady") }
     execute_script("#{player_js}.seekSeconds(30)")
     execute_script("#{player_js}.waveSurfer.backend.media.dispatchEvent(new Event('error'))")
     assert_text FAILED
@@ -161,7 +161,7 @@ class PlayerStatusTest < ApplicationSystemTestCase
 
     click_on "Try again"
     assert_selector play_button(":not([disabled])"), text: "Play"
-    wait_until { evaluate_script("#{player_js}.isReady") }
+    wait_until { evaluate_script("#{player_js}?.isReady") }
     sleep 0.3
     assert_in_delta 40, evaluate_script("#{player_js}.currentTime()"), 0.6
     assert_no_selector "[data-waveform-target='startButton']"
@@ -302,6 +302,7 @@ class PlayerStatusTest < ApplicationSystemTestCase
     stub_requests
     visit path
     assert_selector "#dictionary_entry_#{@line.id}"
+    wait_until { connected?("[data-controller~='waveform']", "waveform") }
   end
 
   def open_listen
@@ -309,6 +310,18 @@ class PlayerStatusTest < ApplicationSystemTestCase
     stub_requests
     visit voice_recordings_path(view: "list")
     assert_selector card
+    wait_until { connected?(card, "card-player") }
+  end
+
+  # The page's markup arrives before its JavaScript: a test that drives a
+  # player waits until Stimulus has connected its controller (#327).
+  def connected?(selector, identifier)
+    evaluate_script(<<~JS)
+      (() => {
+        const element = document.querySelector(#{selector.to_json});
+        return !!(element && window.Stimulus && window.Stimulus.getControllerForElementAndIdentifier(element, #{identifier.to_json}));
+      })()
+    JS
   end
 
   def card
