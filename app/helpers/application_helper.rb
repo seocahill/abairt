@@ -7,7 +7,7 @@ module ApplicationHelper
   # the player never waits on a chain of round trips.
   LISTENING_CONTROLLERS = %w[waveform audio_player card_player infinite_scroll line_seek drawer collapse].freeze
   # Modules those controllers import, so they don't wait on a second round trip.
-  LISTENING_MODULES = %w[lib/follow_along].freeze
+  LISTENING_MODULES = %w[lib/follow_along lib/compact_player].freeze
 
   def listening_controller_preload_tags
     modules = %w[controllers/index controllers/application] + LISTENING_CONTROLLERS.map { "controllers/#{it}_controller" } + LISTENING_MODULES

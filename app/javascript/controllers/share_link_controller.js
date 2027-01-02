@@ -2,7 +2,8 @@ import { Controller } from "@hotwired/stimulus"
 
 // Shares a link: the phone's share sheet where there is one, the clipboard
 // otherwise. A "Share at current time" button passes `useCurrentTime` and the
-// link is built from where the player is.
+// link is built from where the player is. It says share-link:shared once the
+// link is shared or copied (the player's More sheet closes on it, f315).
 export default class extends Controller {
   static targets = ["label"]
   static values = { url: String, title: String, label: String, useCurrentTime: Boolean }
@@ -13,6 +14,7 @@ export default class extends Controller {
     if (navigator.share) {
       try {
         await navigator.share({ title: this.titleValue, url })
+        this.dispatch("shared", { detail: { copied: false } })
         return
       } catch (error) {
         if (error.name === "AbortError") return
@@ -41,6 +43,7 @@ export default class extends Controller {
     try {
       await navigator.clipboard.writeText(url)
       this.flash("Link copied")
+      this.dispatch("shared", { detail: { copied: true } })
     } catch {
       window.prompt("Copy this link", url)
     }

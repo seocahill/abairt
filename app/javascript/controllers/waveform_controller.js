@@ -4,6 +4,7 @@ import RegionsPlugin from "wavesurfer.js/dist/plugin/wavesurfer.regions.js";
 import TimelinePlugin from "wavesurfer.js/dist/plugin/wavesurfer.timeline.js";
 import FollowAlong from "lib/follow_along";
 import PlayerStatus from "lib/player_status";
+import { COMPACT_PLAYER_QUERY } from "lib/compact_player";
 
 // Not playable this long after the page (or Try again) asked for it: say so (f314).
 const LOAD_TIMEOUT_MS = 20000;
@@ -14,7 +15,7 @@ export default class extends Controller {
   static targets = ["waveform", "playButton", "timeDisplay", "transcription", "translation",
                     "gaeSubs", "engSubs", "speed", "video", "editButton", "zoom", "timelineContainer", "startButton", "loopButton", "shortcuts",
                     "captions", "showIrish", "showEnglish", "announcer", "followPill",
-                    "status", "statusBody", "statusMessage"]
+                    "status", "statusBody", "statusMessage", "duration"]
   static values = {
     url: String,
     regionsUrl: String,
@@ -30,12 +31,15 @@ export default class extends Controller {
     artist: String,
     follow: Boolean,
     searching: Boolean,
-    status: Boolean
+    status: Boolean,
+    compact: Boolean
   }
 
   connect() {
     if (!this.hasWaveformTarget) return;
 
+    // f315: on a phone the time reads h:mm:ss past an hour; wider, as before.
+    if (this.compactValue) this.compactQuery = window.matchMedia(COMPACT_PLAYER_QUERY);
     if (this.listeningValue) this.bindListeningControls();
     if (this.hasCaptionsTarget) this.initCaptions();
     if (this.followValue) this.startFollowing();
@@ -132,6 +136,7 @@ export default class extends Controller {
   // The audio can play: Play works, and a failure shown for it goes away.
   markPlayable() {
     this.playable = true;
+    this.showDuration();
     if (this.hasPlayButtonTarget) this.playButtonTarget.disabled = false;
     if (!this.status) return;
     clearTimeout(this.loadTimer);
@@ -226,9 +231,8 @@ export default class extends Controller {
 
   toggleLoop() {
     this.looping = !this.looping;
-    if (this.hasLoopButtonTarget) {
-      this.loopButtonTarget.setAttribute('aria-pressed', String(this.looping));
-    }
+    // The bar's Loop and, with f315, the one in the More sheet.
+    this.loopButtonTargets.forEach(button => button.setAttribute('aria-pressed', String(this.looping)));
     this.loopLine = this.looping ? this.activeLine() : null;
   }
 
@@ -991,8 +995,18 @@ export default class extends Controller {
     }
   }
 
-  formatTime(seconds) {
+  formatTime(seconds, { hours = this.compactQuery?.matches } = {}) {
     const s = Math.floor(seconds);
+    if (hours && s >= 3600) {
+      const m = Math.floor(s / 60) % 60;
+      return `${Math.floor(s / 3600)}:${String(m).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    }
     return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  }
+
+  // The recording's length beside the time (f315, phones only).
+  showDuration() {
+    const duration = this.waveSurfer?.getDuration();
+    if (this.hasDurationTarget && duration) this.durationTarget.textContent = `/ ${this.formatTime(duration, { hours: true })}`;
   }
 }

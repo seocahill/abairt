@@ -2,8 +2,15 @@
 <% accessible = accessible_player? %>
 <%# f314: Play says Loading…/Buffering…, and a status row offers Try again when the audio fails. %>
 <% status = player_status? && @recording&.media&.attached? %>
-<div class="bg-white rounded-lg shadow-xs border border-gray-200 overflow-hidden"
-     data-controller="waveform"
+<%# f315: on phones the docked bar is one row, the rest in a More sheet (player-sheet controller and
+    the .rd-compact rules in redesign.css.erb). Only the redesign docks the player. %>
+<% compact = compact_player? && redesign? && @listening_controls %>
+<div class="bg-white rounded-lg shadow-xs border border-gray-200 overflow-hidden<%= " rd-compact" if compact %>"
+     data-controller="waveform<%= " player-sheet" if compact %>"
+     <% if compact %>
+       data-waveform-compact-value="true"
+       data-action="keydown.esc->player-sheet#escape share-link:shared->player-sheet#shared"
+     <% end %>
      data-waveform-url-value="<%= (@recording.audio_track.attached? ? @recording.audio_track : @recording.media).url if @recording&.media&.attached? %>"
      data-waveform-peaks-url-value="<%= waveform_peaks_path(@recording) if @recording %>"
      data-waveform-regions-url-value="<%= regions_voice_recording_path(@recording) if @recording %>"
@@ -136,7 +143,25 @@
       <% end %>
 
       <!-- Time Display -->
+      <% if compact %><span class="rd-time"><% end %>
       <span data-waveform-target="timeDisplay" class="font-mono text-sm text-gray-600 min-w-[48px]">0:00</span>
+      <% if compact %>
+        <%# The total drops to a hidden second line when the row is too narrow for it. %>
+        <span class="rd-total" data-waveform-target="duration"></span></span>
+        <%# The listening controls' round button, in the bar's colours (redesign.css.erb). %>
+        <button type="button" data-player-sheet-target="button" data-action="player-sheet#toggle"
+                aria-label="More player options" aria-haspopup="dialog" aria-expanded="false" aria-controls="player-options"
+                class="rd-more items-center justify-center min-w-[44px] min-h-[44px] rounded-full text-sm">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M6 10a2 2 0 11-4 0 2 2 0 014 0zM12 10a2 2 0 11-4 0 2 2 0 014 0zM16 12a2 2 0 100-4 2 2 0 000 4z"/></svg>
+        </button>
+        <%# The More sheet on phones; from 640px it is display: contents, so its controls sit in the row as before. %>
+        <div id="player-options" class="rd-sheet" data-player-sheet-target="sheet">
+          <button type="button" class="rd-sheet-only" aria-pressed="false"
+                  data-waveform-target="loopButton" data-action="click->waveform#toggleLoop">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M8 5a1 1 0 100 2h5.586l-1.293 1.293a1 1 0 001.414 1.414l3-3a1 1 0 000-1.414l-3-3a1 1 0 10-1.414 1.414L13.586 5H8zM12 15a1 1 0 100-2H6.414l1.293-1.293a1 1 0 10-1.414-1.414l-3 3a1 1 0 000 1.414l3 3a1 1 0 001.414-1.414L6.414 15H12z"/></svg>
+            Loop this line
+          </button>
+      <% end %>
 
       <% if @recording && controller.action_name == "show" && @moment_links %>
         <%= render "voice_recordings/share_link",
@@ -147,18 +172,27 @@
       <% end %>
 
       <!-- Speed -->
+      <% speeds = {"0.5" => "0.5×", "0.75" => "0.75×", "1.0" => "1×", "1.25" => "1.25×", "1.5" => "1.5×", "2.0" => "2×"} %>
       <div class="flex items-center gap-1.5">
-        <label class="text-xs text-gray-500 whitespace-nowrap"<% if a11y_basics? || accessible || redesign? %> for="waveform-speed"<% end %>>Speed</label>
+        <label class="text-xs text-gray-500 whitespace-nowrap<%= " rd-bar-only" if compact %>"<% if a11y_basics? || accessible || redesign? %> for="waveform-speed"<% end %>>Speed</label>
         <select data-waveform-target="speed"<% if a11y_basics? || accessible || redesign? %> id="waveform-speed"<% end %>
-                data-action="change->waveform#changeSpeed"
-                class="form-select rounded-sm border-gray-300 <%= accessible ? "text-sm min-h-[44px] md:min-h-0 md:text-xs" : "text-xs" %> py-1">
-          <option value="0.5">0.5×</option>
-          <option value="0.75">0.75×</option>
-          <option value="1.0" selected>1×</option>
-          <option value="1.25">1.25×</option>
-          <option value="1.5">1.5×</option>
-          <option value="2.0">2×</option>
+                data-action="change->waveform#changeSpeed<%= " change->player-sheet#syncSpeed" if compact %>"
+                <% if compact %>data-player-sheet-target="speed"<% end %>
+                class="form-select rounded-sm border-gray-300 <%= accessible ? "text-sm min-h-[44px] md:min-h-0 md:text-xs" : "text-xs" %> py-1<%= " rd-bar-only" if compact %>">
+          <% speeds.each do |value, label| %>
+            <option value="<%= value %>"<%= " selected" if value == "1.0" %>><%= label %></option>
+          <% end %>
         </select>
+        <% if compact %>
+          <%# In the sheet: the Read along / Focus segmented control's shape, 44px choices. %>
+          <span class="rd-sheet-only" id="player-speed-label">Speed</span>
+          <div class="rd-sheet-only rd-speed-choices" role="group" aria-labelledby="player-speed-label">
+            <% speeds.each do |value, label| %>
+              <button type="button" class="rd-speed-choice" aria-pressed="<%= value == "1.0" %>" data-speed="<%= value %>"
+                      data-player-sheet-target="speedChoice" data-action="player-sheet#chooseSpeed"><%= label %></button>
+            <% end %>
+          </div>
+        <% end %>
       </div>
 
       <% if @captions %>
@@ -225,6 +259,7 @@
           <svg xmlns="http://www.w3.org/2000/svg" class="<%= accessible ? "h-4 w-4" : "h-5 w-5" %>" viewBox="0 0 20 20" fill="currentColor"<% if accessible %> aria-hidden="true"<% end %>>
             <path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z" />
           </svg>
+          <% if compact %><span class="rd-sheet-only">Edit line boundaries</span><% end %>
         </button>
       <% end %>
 
@@ -252,6 +287,7 @@
           </label>
         </div>
       <% end %>
+      <% if compact %></div><% end %>
 
     </div>
   </div>
