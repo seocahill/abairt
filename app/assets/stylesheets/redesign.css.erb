@@ -286,6 +286,259 @@ body.rd {
 }
 
 /* ---------------------------------------------------------------------------
+ * The compact bar on phones (f315_compact_player, .rd-compact on the waveform
+ * controller): the waveform above one row (Play, Previous, Replay, Next, the
+ * time and More), with Loop, Speed, Share, Captions, Show Irish/English and
+ * Edit line boundaries in a More sheet (player-sheet controller). From 640px
+ * (and taller than a phone on its side) the sheet is display: contents, so the
+ * bar is exactly as before. The media query matches COMPACT_PLAYER_QUERY in
+ * app/javascript/lib/compact_player.js.
+ * ------------------------------------------------------------------------ */
+
+.rd .rd-player .rd-compact .rd-sheet {
+  display: contents;
+}
+
+.rd .rd-player .rd-compact :is(.rd-more, .rd-sheet-only, .rd-total) {
+  display: none;
+}
+
+.rd .rd-player .rd-compact .rd-time {
+  display: contents;
+}
+
+/* More is shaped and coloured like the listening controls beside it. */
+.rd .rd-player .rd-compact .rd-more {
+  background: transparent;
+  color: #fff;
+}
+
+.rd .rd-player .rd-compact .rd-more:hover,
+.rd .rd-player .rd-compact .rd-more[aria-expanded="true"] {
+  background: #2a4438;
+}
+
+@media (max-width: 639px), (max-height: 480px) and (pointer: coarse) {
+  /* A focused or playing line is scrolled clear of the docked bar (WCAG 2.2
+     2.4.11); the player-sheet controller keeps the height up to date. On the
+     lines, not as scroll-padding on the page, which would scroll the page
+     whenever a control in the sticky bar itself took focus. */
+  .rd:has(.rd-compact) .rd-transcript [id^="dictionary_entry_"],
+  .rd:has(.rd-compact) .rd-transcript [id^="dictionary_entry_"] :is(a[href], button, input, select, textarea, [tabindex]) {
+    scroll-margin-bottom: calc(var(--rd-player-height, 0px) + 0.5rem);
+  }
+
+  .rd .rd-player .rd-compact {
+    --wave-height: 40;
+  }
+
+  .rd .rd-player .rd-compact [data-waveform-target="waveform"] {
+    height: 40px !important;
+  }
+
+  .rd .rd-player .rd-compact > div:has(> [data-waveform-target="waveform"]) {
+    padding: 0.5rem 0.75rem 0;
+  }
+
+  .rd .rd-player .rd-compact > .border-t {
+    padding: 0.25rem 0.75rem;
+  }
+
+  .rd .rd-player .rd-compact > .border-t > div {
+    flex-wrap: nowrap;
+    column-gap: 0.25rem;
+  }
+
+
+  .rd .rd-player .rd-compact [data-waveform-target="startButton"] {
+    min-height: 44px;
+    white-space: nowrap;
+  }
+
+  .rd .rd-player .rd-compact .rd-more {
+    display: inline-flex;
+    flex-shrink: 0;
+  }
+
+  /* 0:04 / 15:09, right by More. One line high: when the total doesn't fit it
+     wraps onto a hidden second line, so the row never wraps. */
+  .rd .rd-player .rd-compact .rd-time {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    min-width: 0;
+    height: 1rem;
+    overflow: hidden;
+    margin-left: auto;
+    font-size: 0.75rem;
+    line-height: 1rem;
+    font-variant-numeric: tabular-nums;
+    color: #c9d6cf;
+    white-space: nowrap;
+  }
+
+  .rd .rd-player .rd-compact .rd-time [data-waveform-target="timeDisplay"] {
+    min-width: 0;
+    font-size: inherit;
+    line-height: inherit;
+  }
+
+  .rd .rd-player .rd-compact .rd-total:not(:empty) {
+    display: block;
+    margin-left: 0.3em;
+  }
+
+  /* The sheet: the keyboard-shortcuts pop-up's white panel, opening upwards
+     from the bar, above More. */
+  .rd .rd-player .rd-compact .rd-sheet {
+    display: none;
+  }
+
+  .rd .rd-player .rd-compact .rd-sheet[data-open] {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.25rem;
+    position: fixed;
+    z-index: 40;
+    right: 0.5rem;
+    bottom: calc(var(--rd-player-height, 100px) + 0.5rem);
+    width: min(22rem, calc(100vw - 1rem));
+    max-height: calc(100dvh - var(--rd-player-height, 100px) - 1rem);
+    overflow-y: auto;
+    padding: 0.5rem;
+    border: 1px solid #e5e7eb;
+    border-radius: 0.5rem;
+    background: #fff;
+    box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+    color: #1b1f1d;
+    font-size: 0.875rem;
+  }
+
+  .rd .rd-player .rd-compact .rd-sheet :is(.rd-sheet-only, .rd-speed-choice) {
+    display: inline-flex;
+  }
+
+  .rd .rd-player .rd-compact .rd-sheet :is(button, label, a, span, .text-gray-500, .text-gray-600, .text-gray-700):not(.rd-speed-choice) {
+    color: #1b1f1d;
+  }
+
+  /* Every row 44px high, text beside its icon, like a menu. */
+  .rd .rd-player .rd-compact .rd-sheet > :is(button, div) {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.5rem;
+    min-height: 44px;
+    margin: 0;
+    padding: 0 0.5rem;
+    border-radius: 0.5rem;
+    background: transparent;
+    font-size: 0.875rem;
+    text-align: left;
+  }
+
+  .rd .rd-player .rd-compact .rd-sheet > button:hover {
+    background: #f3f1eb;
+  }
+
+  .rd .rd-player .rd-compact .rd-sheet > button[aria-pressed="true"] {
+    background: #e8b931;
+    color: #14271f;
+  }
+
+  .rd .rd-player .rd-compact .rd-sheet label {
+    font-size: 0.875rem;
+  }
+
+  .rd .rd-player .rd-compact .rd-sheet select {
+    min-height: 44px;
+    background-color: #fff;
+    border-color: #d1d5db;
+    color: #1b1f1d;
+    font-size: 0.875rem;
+  }
+
+  /* Speed: the Read along / Focus control's shape, 44px choices that scroll
+     sideways if the sheet is narrower than six of them. */
+  .rd .rd-player .rd-compact .rd-speed-choices {
+    display: flex;
+    min-width: 0;
+    overflow-x: auto;
+    margin-left: auto;
+    padding: 3px;
+    border-radius: 999px;
+    background: #f3f1eb;
+  }
+
+  .rd .rd-player .rd-compact .rd-speed-choice {
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 0.25rem;
+    border-radius: 999px;
+    color: #3e4743;
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  .rd .rd-player .rd-compact .rd-speed-choice[aria-pressed="true"] {
+    background: #fff;
+    color: #14271f;
+    box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  }
+
+  /* Not on a phone: the time ruler, zoom (with Fit whole recording), the
+     Speed select (the sheet has choices instead) and the bar's own Loop.
+     After the sheet's rules, so zoom stays out of the sheet too. */
+  .rd .rd-player .rd-compact :is([data-waveform-target="timelineContainer"], div:has(> [data-waveform-target="zoom"]), .rd-bar-only),
+  .rd .rd-player .rd-compact [role="group"][aria-label="Listening controls"] [data-waveform-target="loopButton"] {
+    display: none;
+  }
+
+  /* A moment link's "Play from 1:23" takes Replay's place until it is used,
+     and says the time itself, so the time steps aside for it too (and "?",
+     in a narrow window with a mouse). */
+  .rd .rd-player .rd-compact:has([data-waveform-target="startButton"]:not(.hidden)) :is([aria-label="Replay line"], [aria-label="Keyboard shortcuts"], .rd-time) {
+    display: none;
+  }
+
+  .rd .rd-player .rd-compact:has([data-waveform-target="startButton"]:not(.hidden)) .rd-more {
+    margin-left: auto;
+  }
+
+  /* ... and Play keeps only its icon (its name stays for screen readers), so
+     a long "Play from 1:06:40" still leaves More on screen at 360px. */
+  .rd .rd-player .rd-compact:has([data-waveform-target="startButton"]:not(.hidden)) [data-waveform-target="playButton"] {
+    min-width: 44px;
+    padding-inline: 0;
+  }
+
+  .rd .rd-player .rd-compact:has([data-waveform-target="startButton"]:not(.hidden)) [data-waveform-target="playButton"] span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* With a video, the picture and the bar stay under half the screen. */
+  .rd .rd-player .rd-compact .waveform-video video {
+    max-height: 25vh;
+  }
+}
+
+/* There is no keyboard on a touch-only phone to use the shortcuts with. */
+@media (hover: none) and (pointer: coarse) {
+  .rd .rd-player .rd-compact [aria-label="Keyboard shortcuts"] {
+    display: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------
  * Focus mode: one big line at a time, the lines either side dimmed, on moss.
  * Turned on by the rd-mode controller adding .rd-focus to the page.
  * ------------------------------------------------------------------------ */

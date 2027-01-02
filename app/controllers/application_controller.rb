@@ -12,7 +12,7 @@ class ApplicationController < ActionController::Base
 
   PAGE_SIZE = 15
 
-  helper_method :current_user, :admin_user?, :admin_page?, :search_to_moment?, :a11y_basics?, :line_editing?, :accessible_player?, :player_status?, :redesign?, :redesign_available?
+  helper_method :current_user, :admin_user?, :admin_page?, :search_to_moment?, :a11y_basics?, :line_editing?, :accessible_player?, :player_status?, :compact_player?, :redesign?, :redesign_available?
   before_action :set_paper_trail_whodunnit
   after_action :verify_authorized, except: [:index, :show], unless: :rails_engine_controller?
 
@@ -95,6 +95,13 @@ class ApplicationController < ActionController::Base
   def player_status?
     return @player_status if defined?(@player_status)
     @player_status = Flipper.enabled?(:f314_player_status, current_user)
+  end
+
+  # On phones the docked recording player is one slim row, with the rest in a
+  # More sheet (flag f315).
+  def compact_player?
+    return @compact_player if defined?(@compact_player)
+    @compact_player = Flipper.enabled?(:f315_compact_player, current_user)
   end
 
   # The 2026 redesign (flag redesign, on by default): the new look for every
