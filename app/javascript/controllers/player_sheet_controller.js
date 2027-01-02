@@ -4,7 +4,7 @@ import { COMPACT_PLAYER_QUERY } from "lib/compact_player"
 // The compact docked player on phones (f315_compact_player), on the same
 // element as the waveform controller. More opens a sheet with the controls
 // that don't fit the row; Escape, a tap outside or sharing closes it and puts
-// focus back on More. From 640px the sheet is display: contents (CSS), so its
+// focus back on More; tabbing out of it closes it too. From 640px the sheet is display: contents (CSS), so its
 // controls sit in the bar as before and it is not a dialog.
 // It also publishes the bar's height as --rd-player-height, which keeps a
 // focused line clear of the bar (scroll-padding in redesign.css.erb).
@@ -62,6 +62,14 @@ export default class extends Controller {
     event.preventDefault()
     event.stopPropagation()
     this.close()
+  }
+
+  // Tabbing out of the sheet closes it, so it never covers the focused line.
+  focusLeft(event) {
+    const next = event.relatedTarget
+    if (!this.isOpen || !next) return
+    if (this.sheetTarget.contains(next) || this.buttonTarget.contains(next)) return
+    this.close({ restoreFocus: false })
   }
 
   closeIfOutside(event) {

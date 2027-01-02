@@ -318,13 +318,16 @@ body.rd {
   background: #2a4438;
 }
 
-/* A focused or playing line is scrolled clear of the docked bar (WCAG 2.2
-   2.4.11); the player-sheet controller keeps the height up to date. */
-html:has(.rd .rd-player .rd-compact) {
-  scroll-padding-bottom: calc(var(--rd-player-height, 0px) + 0.5rem);
-}
+@media (max-width: 639px), (max-height: 480px) and (pointer: coarse) {
+  /* A focused or playing line is scrolled clear of the docked bar (WCAG 2.2
+     2.4.11); the player-sheet controller keeps the height up to date. On the
+     lines, not as scroll-padding on the page, which would scroll the page
+     whenever a control in the sticky bar itself took focus. */
+  .rd:has(.rd-compact) .rd-transcript [id^="dictionary_entry_"],
+  .rd:has(.rd-compact) .rd-transcript [id^="dictionary_entry_"] :is(a[href], button, input, select, textarea, [tabindex]) {
+    scroll-margin-bottom: calc(var(--rd-player-height, 0px) + 0.5rem);
+  }
 
-@media (max-width: 639px), (max-height: 480px) {
   .rd .rd-player .rd-compact {
     --wave-height: 40;
   }
@@ -496,13 +499,30 @@ html:has(.rd .rd-player .rd-compact) {
   }
 
   /* A moment link's "Play from 1:23" takes Replay's place until it is used,
-     and says the time itself, so the time steps aside for it too. */
-  .rd .rd-player .rd-compact:has([data-waveform-target="startButton"]:not(.hidden)) :is([aria-label="Replay line"], .rd-time) {
+     and says the time itself, so the time steps aside for it too (and "?",
+     in a narrow window with a mouse). */
+  .rd .rd-player .rd-compact:has([data-waveform-target="startButton"]:not(.hidden)) :is([aria-label="Replay line"], [aria-label="Keyboard shortcuts"], .rd-time) {
     display: none;
   }
 
   .rd .rd-player .rd-compact:has([data-waveform-target="startButton"]:not(.hidden)) .rd-more {
     margin-left: auto;
+  }
+
+  /* ... and Play keeps only its icon (its name stays for screen readers), so
+     a long "Play from 1:06:40" still leaves More on screen at 360px. */
+  .rd .rd-player .rd-compact:has([data-waveform-target="startButton"]:not(.hidden)) [data-waveform-target="playButton"] {
+    min-width: 44px;
+    padding-inline: 0;
+  }
+
+  .rd .rd-player .rd-compact:has([data-waveform-target="startButton"]:not(.hidden)) [data-waveform-target="playButton"] span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   /* With a video, the picture and the bar stay under half the screen. */

@@ -127,6 +127,41 @@ class CompactPlayerTest < ApplicationSystemTestCase
     assert_operator rect(":focus")["bottom"], :<=, rect(".rd-player")["top"]
   end
 
+  test "focusing a control in the bar does not scroll the page, on a phone or a desktop" do
+    [PHONE, DESKTOP].each do |size|
+      open_recording(size:)
+      execute_script("window.scrollTo(0, 0)")
+      ["[data-waveform-target='playButton']", "[aria-label='Previous line']", "[aria-label='Next line']"].each do |control|
+        execute_script("document.querySelector(\".rd-player #{control}\").focus()")
+        assert_equal 0, evaluate_script("window.scrollY"), "#{control} at #{size.join("x")}"
+      end
+    end
+  end
+
+  test "tabbing out of the sheet closes it" do
+    open_recording
+    more.click
+    assert_selector "#player-options", visible: true
+    find("#dictionary_entry_#{@lines[0].id} button[aria-label='Play this line']").execute_script("this.focus()")
+    assert_no_selector "#player-options", visible: true
+    assert_equal "false", more["aria-expanded"]
+  end
+
+  test "a long moment link at 360px: Play keeps its icon and More stays on screen" do
+    @recording.update!(duration_seconds: 4800)
+    open_recording(size: [360, 800], path: voice_recording_path(@recording, t: 50))
+    assert_selector ".rd-player [data-waveform-target='startButton']", text: "Play from 0:50"
+    execute_script("document.querySelector('.rd-player [data-waveform-target=\"startButton\"]').textContent = 'Play from 1:06:40'")
+    assert_operator rect(".rd-player [aria-label='More player options']")["right"], :<=, 360
+    assert_operator rect(".rd-player [data-waveform-target='playButton']")["width"], :<, 60
+  end
+
+  test "a short desktop window keeps the full bar" do
+    open_recording(size: [1400, 450])
+    assert_no_selector "[aria-label='More player options']"
+    assert_selector "select[data-waveform-target='speed']"
+  end
+
   test "on a touch-only phone the keyboard shortcuts button is hidden" do
     page.driver.browser.page.command("Emulation.setTouchEmulationEnabled", enabled: true, maxTouchPoints: 1)
     page.driver.browser.page.command("Emulation.setEmulatedMedia", features: [{name: "hover", value: "none"}])
@@ -183,7 +218,7 @@ class CompactPlayerTest < ApplicationSystemTestCase
   end
 
   def rect(selector)
-    evaluate_script("(() => { const r = document.querySelector(#{selector.to_json}).getBoundingClientRect(); return { top: r.top, bottom: r.bottom, width: r.width, height: r.height }; })()")
+    evaluate_script("(() => { const r = document.querySelector(#{selector.to_json}).getBoundingClientRect(); return { top: r.top, bottom: r.bottom, right: r.right, width: r.width, height: r.height }; })()")
   end
 
   def player_js
